@@ -22,3 +22,18 @@ extension View {
         }
     }
 }
+
+/// Keeps list and form rows in a readable column when the window is regular width,
+/// such as an unfolded iPhone Duo or an iPad, instead of stretching phone rows edge to edge.
+struct ReadableScrollColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @ScaledMetric(relativeTo: .body) private var readableWidth: CGFloat = 672
+    @State private var width: CGFloat = 0
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content
+                .contentMargins(.horizontal, sizeClass == .regular ? max(0, (width - readableWidth) / 2) : 0, for: .scrollContent)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        } else { content }
+    }
+}

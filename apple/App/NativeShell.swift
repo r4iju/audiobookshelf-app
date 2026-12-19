@@ -81,12 +81,10 @@ private struct NativeShellNavigation: View {
     }
 
     #if ABS_SDK_18
-    @available(iOS 18, *) @ViewBuilder private var adaptiveModernTabs: some View {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            searchableModernTabs.tabViewStyle(.sidebarAdaptable)
-        } else {
-            searchableModernTabs
-        }
+    /// The style follows the window's size class: a sidebar in regular width (unfolded iPhone Duo, iPad)
+    /// and a tab bar in compact width, keeping every tab's stack across folds and resizes.
+    @available(iOS 18, *) private var adaptiveModernTabs: some View {
+        searchableModernTabs.tabViewStyle(.sidebarAdaptable)
     }
 
     @available(iOS 18, *) @ViewBuilder private var searchableModernTabs: some View {

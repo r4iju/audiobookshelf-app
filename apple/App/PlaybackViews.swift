@@ -112,8 +112,11 @@ struct NowListening: View {
     var body: some View {
         NativeNavigation {
             GeometryReader { geometry in
+                if let fold = FoldSplit(geometry), !sizeCategory.isAccessibilityCategory {
+                    foldedLayout(fold, size: geometry.size)
+                } else {
                     ScrollView {
-                        if geometry.size.width >= 780 && !sizeCategory.isAccessibilityCategory {
+                        if geometry.size.width > geometry.size.height && !sizeCategory.isAccessibilityCategory {
                             HStack(alignment: .center, spacing: 48) {
                                 artworkContext(width: min(360, geometry.size.width * 0.35))
                                     .frame(width: min(360, geometry.size.width * 0.35))
@@ -127,7 +130,7 @@ struct NowListening: View {
                         }
                     }
                 }
-
+            }
                 .background(appearance.background).navigationTitle(l10n("Now listening")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button(l10n("Done")) { presentation.wrappedValue.dismiss() } } }
         }
@@ -135,27 +138,59 @@ struct NowListening: View {
             .onAppear { loadArtwork() }
             .onChange(of: player.itemID) { _ in loadArtwork() }
     }
+    /// Half folded, the book stays on one side of the fold and every control on the other, so nothing sits on the curve.
+    @ViewBuilder private func foldedLayout(_ fold: FoldSplit, size: CGSize) -> some View {
+        if fold.horizontal {
+            VStack(spacing: 0) {
+                HStack(spacing: 24) {
+                    artworkImage(width: max(0, min(fold.leading - 48, size.width * 0.4)))
+                    nowPlayingText(alignment: .leading).frame(maxWidth: 420, alignment: .leading)
+                }.padding(.horizontal, 24).frame(width: size.width, height: fold.leading)
+                Color.clear.frame(height: fold.gap)
+                ScrollView {
+                    listeningSurface(width: min(620, size.width) - 48).padding(.horizontal, 24).padding(.vertical, 16)
+                        .frame(maxWidth: 620).frame(maxWidth: .infinity)
+                }.frame(height: fold.trailing)
+            }
+        } else {
+            HStack(spacing: 0) {
+                artworkContext(width: max(0, min(fold.leading - 48, size.height * 0.55)))
+                    .padding(24).frame(width: fold.leading, height: size.height)
+                Color.clear.frame(width: fold.gap)
+                ScrollView {
+                    listeningSurface(width: min(500, fold.trailing - 48)).padding(24)
+                        .frame(maxWidth: .infinity, minHeight: size.height)
+                }.frame(width: fold.trailing)
+            }
+        }
+    }
     private func artworkContext(width: CGFloat) -> some View {
         VStack(spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 32).fill(ShelfStyle.accent.opacity(0.12))
-                if let artwork { Image(uiImage: artwork).resizable().scaledToFit() }
-                else { Image(systemName: "books.vertical.fill").font(.system(size: 90)).foregroundColor(ShelfStyle.accent) }
-            }.frame(width: width, height: width).clipped().cornerRadius(24).accessibilityHidden(true)
-            VStack(spacing: 10) {
-                Text(player.title).font(.title2.bold()).multilineTextAlignment(.center)
-                Text(player.author).foregroundColor(ShelfStyle.secondaryText)
-                if let chapter = player.currentChapter {
-                    Text(chapter.title).font(.headline)
-                    Text(l10n("{0} of {1}", ShelfTime.describe(player.currentTime - chapter.start), ShelfTime.describe(chapter.end - chapter.start)))
-                        .font(.caption).foregroundColor(ShelfStyle.secondaryText).accessibilityIdentifier("chapter-elapsed")
-                }
-                if let session = player.session {
-                    Text(l10n("File {0} of {1}", player.trackIndex + 1, session.audioTracks.count)).font(.caption).foregroundColor(ShelfStyle.secondaryText)
-                }
-                Text(l10n(player.preparing ? "Preparing audio…" : player.seeking ? "Seeking…" : player.playing ? "Playing" : "Paused"))
-                    .font(.caption).foregroundColor(ShelfStyle.secondaryText).accessibilityIdentifier("playback-status")
+            artworkImage(width: width)
+            nowPlayingText(alignment: .center)
+        }
+    }
+    private func artworkImage(width: CGFloat) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 32).fill(ShelfStyle.accent.opacity(0.12))
+            if let artwork { Image(uiImage: artwork).resizable().scaledToFit() }
+            else { Image(systemName: "books.vertical.fill").font(.system(size: 90)).foregroundColor(ShelfStyle.accent) }
+        }.frame(width: width, height: width).clipped().cornerRadius(24).accessibilityHidden(true)
+    }
+    private func nowPlayingText(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 10) {
+            Text(player.title).font(.title2.bold()).multilineTextAlignment(alignment == .center ? .center : .leading)
+            Text(player.author).foregroundColor(ShelfStyle.secondaryText)
+            if let chapter = player.currentChapter {
+                Text(chapter.title).font(.headline)
+                Text(l10n("{0} of {1}", ShelfTime.describe(player.currentTime - chapter.start), ShelfTime.describe(chapter.end - chapter.start)))
+                    .font(.caption).foregroundColor(ShelfStyle.secondaryText).accessibilityIdentifier("chapter-elapsed")
             }
+            if let session = player.session {
+                Text(l10n("File {0} of {1}", player.trackIndex + 1, session.audioTracks.count)).font(.caption).foregroundColor(ShelfStyle.secondaryText)
+            }
+            Text(l10n(player.preparing ? "Preparing audio…" : player.seeking ? "Seeking…" : player.playing ? "Playing" : "Paused"))
+                .font(.caption).foregroundColor(ShelfStyle.secondaryText).accessibilityIdentifier("playback-status")
         }
     }
     private func listeningSurface(width: CGFloat) -> some View {
@@ -268,6 +303,31 @@ struct NowListening: View {
             guard player.itemID == id, account == connection.api.signIn?.account, !Task.isCancelled else { return }
             artwork = image
         }
+    }
+}
+
+/// Where a partially folded display's division crosses this view. The system reports the fold, including
+/// the margins interactive content must keep, as a division region; content goes on either side of it.
+struct FoldSplit {
+    let horizontal: Bool
+    let leading: CGFloat
+    let gap: CGFloat
+    let trailing: CGFloat
+    init?(_ geometry: GeometryProxy) {
+        #if ABS_SDK_27_1
+        guard #available(iOS 27.1, *) else { return nil }
+        let bounds = CGRect(origin: .zero, size: geometry.size)
+        guard let region = geometry.reservedRegions(kind: .division).first(where: { $0.frame.intersects(bounds) }) else { return nil }
+        let divider = region.frame.intersection(bounds)
+        horizontal = divider.width >= divider.height
+        leading = horizontal ? divider.minY : divider.minX
+        gap = horizontal ? divider.height : divider.width
+        trailing = horizontal ? bounds.maxY - divider.maxY : bounds.maxX - divider.maxX
+        // A window that only touches the fold, such as one side of split view, keeps the regular layout.
+        guard min(leading, trailing) > (horizontal ? bounds.height : bounds.width) * 0.2 else { return nil }
+        #else
+        return nil
+        #endif
     }
 }
 
