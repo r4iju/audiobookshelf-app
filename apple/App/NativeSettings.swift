@@ -26,12 +26,12 @@ private struct ShelfScrollSurface: ViewModifier {
 struct ShelfList<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { List { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { List { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 struct ShelfForm<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { Form { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { Form { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 
 enum NativeHaptic: String, CaseIterable {
