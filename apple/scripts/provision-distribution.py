@@ -15,12 +15,17 @@ def main():
     bundle = api.request('bundleIds?filter[identifier]=com.forkzed.leafwake')['data']
     if len(bundle) != 1:
         raise RuntimeError('Expected the existing independent app bundle registration')
-    certificate = subprocess.check_output(['security', 'find-certificate', '-c', 'Apple Distribution: Emanuel Franzen', '-p'])
+    identity = 'Apple Distribution: Emanuel Franzen'
     from cryptography import x509
-    from cryptography.hazmat.primitives import serialization
-    der = x509.load_pem_x509_certificate(certificate).public_bytes(serialization.Encoding.DER)
+    from cryptography.hazmat.primitives import hashes, serialization
+    # Expired certificates can stay in the keychain beside the current one, so
+    # only consider certificates backing a valid code-signing identity.
+    identities = subprocess.check_output(['security', 'find-identity', '-v', '-p', 'codesigning'], text=True)
+    valid = {line.split()[1].upper() for line in identities.splitlines() if '"' + identity in line}
+    pem = subprocess.check_output(['security', 'find-certificate', '-a', '-c', identity, '-p'])
+    installed = {c.public_bytes(serialization.Encoding.DER) for c in x509.load_pem_x509_certificates(pem) if c.fingerprint(hashes.SHA1()).hex().upper() in valid}
     certificates = api.request('certificates?limit=200')['data']
-    matches = [c for c in certificates if 'DISTRIBUTION' in c['attributes']['certificateType'] and base64.b64decode(c['attributes']['certificateContent']) == der]
+    matches = [c for c in certificates if 'DISTRIBUTION' in c['attributes']['certificateType'] and base64.b64decode(c['attributes']['certificateContent']) in installed]
     if len(matches) != 1:
         raise RuntimeError('Installed distribution certificate must match one active Apple certificate')
     profiles = {}
@@ -35,6 +40,7 @@ def main():
         (destination / (a['uuid'] + '.mobileprovision')).write_bytes(base64.b64decode(a['profileContent']))
         profiles[platform] = {'uuid': a['uuid'], 'name': a['name'], 'type': a['profileType'], 'expiration': a['expirationDate']}
     output = Path('/tmp/loft-independent-apple/distribution-profiles.json')
+    output.parent.mkdir(mode=0o700, exist_ok=True)
     output.write_text(json.dumps(profiles, indent=2) + '\n')
     print('Verified independent iOS/tvOS distribution profiles; metadata saved privately.')
 
