@@ -68,7 +68,7 @@ struct ConnectionForm: View {
                         Text(l10n("Your books. Your server.\nListen wherever the day takes you."))
                             .font(.body).foregroundColor(ShelfStyle.secondaryText)
                     }.padding(.vertical, 12)
-                }.listRowBackground(appearance.card)
+                }
                 Section {
                     field(l10n("Server address")) {
                         TextField("https://audiobookshelf.nginx.lan", text: $connection.server)
@@ -87,7 +87,7 @@ struct ConnectionForm: View {
                             .font(.callout).foregroundColor(.primary).accessibilityIdentifier("connection-error")
                             .accessibilityElement(children: .combine)
                     }
-                }.listRowBackground(appearance.card)
+                }
                 Section {
                     Button {
                         NativeHaptic.impact("connect")
@@ -106,7 +106,7 @@ struct ConnectionForm: View {
                     if connection.api.credentials != nil {
                         Button(l10n("Cancel")) { Task { await connection.cancelConnection() } }
                     }
-                }.listRowBackground(appearance.card)
+                }
                 Section(footer: Text(l10n("Connect directly to your Audiobook Loft or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported."))) {
                     Button(l10n("Import previous app data")) { NativeHaptic.impact("migration"); panel = .migration }
                     Button(l10n("Diagnostics")) { panel = .diagnostics }.accessibilityIdentifier("connection-diagnostics")
@@ -115,8 +115,7 @@ struct ConnectionForm: View {
                         Button(l10n("Saved connections")) { connection.refreshSavedConnections(); connection.savedConnectionsPresented = true }
                     }
                 }
-            }.listRowBackground(appearance.card)
-                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+            }
                 .nativeConnectionFormBackground(appearance.background)
                 .navigationTitle(l10n("Connect"))
                 .navigationBarTitleDisplayMode(.inline)
