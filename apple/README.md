@@ -29,6 +29,8 @@ Packaging reuses Xcode's local dependency cache and automatically retries a clea
 
 The provisioning helper uses the existing developer certificate and App Store Connect signing key to register the internal preview and devices. Signing, compilation, packaging and installation execute on the Studio; there is no hosted build or public release. The resulting internal IPA is `apple/build-release/AudiobookshelfNative.ipa`.
 
+TestFlight builds of the public identity `com.forkzed.leafwake` use the shared `testflight` tool, not these scripts: `~/.ai/bin/testflight ios` (or `tvos`) from a clean committed checkout. See [release state](../docs/apple-independent-release/STATE.md#release-path).
+
 Source deployment minimum remains iOS 14. Xcode 27 needs a build-only iOS 15 override; iOS 14 runtime compatibility remains unverified until an appropriate SDK/runtime is available. The override does not authorize changing the final supported audience. TLS uses platform certificate validation; allowing HTTP servers does not accept untrusted HTTPS certificates. Certificate failures explain installation and full-trust recovery.
 
 ## Saved accounts and browser sign-in
