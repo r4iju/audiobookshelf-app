@@ -1,5 +1,11 @@
 # Independent Apple internal beta, October 9, 2026
 
+## Release path
+
+TestFlight = `~/.ai/bin/testflight` per the shared `testflight` skill, run on the Mac from a clean committed checkout of this branch. `testflight.json` at the repository root holds two targets, `ios` (`apple/`, scheme `AudiobookshelfNative`) and `tvos` (`tvos/`, scheme `AudiobookshelfTV`); upload each with `~/.ai/bin/testflight ios` and `~/.ai/bin/testflight tvos`, and run `--check` first when the config, targets or signing change. Repository-specific settings live in that file: `xcodegen generate` as the prepare step, the public bundle ID `com.forkzed.leafwake` and `apple/AppStore.entitlements` in place of the preview identity, the build-only iOS 15 deployment override Xcode 27 needs, and only the "Owner internal beta" group. The tool picks the build number from App Store Connect, so none is committed. External groups and App Store submission stay the owner's decision.
+
+## History
+
 Frozen app source: b16355f42ed6619164f85c606775c5b80b51b95d, build 2, version 1.0.0, separate public identity com.forkzed.leafwake. Both distribution archives and extracted IPA payloads passed strict signature verification. Source/resource manifests are in COMPILED-INPUTS.json and package checks in CANDIDATES.json.
 
 The native localization loader regression was observed failing against inherited-root loading before implementation, then passed. Localization tests passed 15/15. Existing production mobile account restoration and TV notices/Back journeys each passed 1/1, no skips; their production source matches this candidate. This is targeted verification, not comprehensive redesign acceptance.

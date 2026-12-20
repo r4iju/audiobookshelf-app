@@ -82,7 +82,7 @@ xcodebuild -project tvos/AudiobookshelfTV.xcodeproj \
   -derivedDataPath tvos/build build
 ```
 
-Journeys omit screenshots by default. Set `ABS_TV_CAPTURE_SCREENSHOTS=1` only when screenshots are explicitly wanted. For a TV-only internal TestFlight archive, use `LEAFWAKE_APPLE_PRODUCTS=tv LEAFWAKE_APPLE_BUILD_NUMBER=<next-build> apple/scripts/archive-testflight.sh` from a clean committed checkout.
+Journeys omit screenshots by default. Set `ABS_TV_CAPTURE_SCREENSHOTS=1` only when screenshots are explicitly wanted. TestFlight uploads use the shared `testflight` tool: `~/.ai/bin/testflight tvos` from a clean committed checkout (see [release state](../docs/apple-independent-release/STATE.md#release-path)).
 
 `verify-ui.sh` leases a fresh pooled TV with `sim acquire tv --fresh` and releases it on exit. To retain it for inspection, lease one yourself, set `ABS_TV_QA_SIMULATOR` to its UDID, then release it with `sim release <UDID>`. Never create or clone a task simulator. The verifier refuses busy fixture ports. `ABS_TV_HTTP_PORT` and `ABS_TV_HTTPS_PORT` choose other fixture ports so a second simulator can run journeys in parallel. Debug builds accept a `--reset-tv-state` launch argument that clears the saved login, listening journal (the legacy file and the `NativeListeningJournal` defaults key), language choice and diagnostics log so each journey starts signed out; Release builds, including every signed device build, do not contain it.
 
