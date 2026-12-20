@@ -78,8 +78,12 @@ struct CatalogShelf: View {
                                             ContinueCard(item: item, catalog: catalog, progress: progress(item, content))
                                         }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("continue-\(item.id)")
                                     }
-                                }
+                                }.padding(.horizontal, 20)
                             }
+                            // Let the carousel run to the screen edges, under side safe areas such as the
+                            // iPhone Duo status column, while its first and last cards keep the page margin.
+                            .padding(.horizontal, -20)
+                            .ignoresSafeArea(.container, edges: .horizontal)
                         }
                     }
                     if listenNow && content.continuing.isEmpty {
