@@ -32,6 +32,7 @@ struct NativeShell: View {
 
 private struct NativeShellNavigation: View {
     @EnvironmentObject private var connection: ConnectionStore
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selected = ShellDestination.library
@@ -84,6 +85,8 @@ private struct NativeShellNavigation: View {
     @available(iOS 18, *) @ViewBuilder private var adaptiveModernTabs: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
             searchableModernTabs.tabViewStyle(.tabBarOnly)
+                // The light selection material darkens the background beneath the small tab label.
+                .tint(colorScheme == .light ? Color(red: 0.59, green: 0.20, blue: 0.07) : ShelfStyle.accent)
         } else {
             searchableModernTabs.tabViewStyle(.sidebarAdaptable)
         }

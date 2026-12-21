@@ -442,12 +442,13 @@ struct CatalogScrollEdge: ViewModifier {
                 content.overlay(alignment: .bottom) {
                     let inset = geometry.safeAreaInsets.bottom
                     if inset > 0 {
+                        let height = inset > 44 ? inset + 16 : inset
                         LinearGradient(stops: [
                             .init(color: appearance.background.opacity(0), location: 0),
-                            .init(color: appearance.background.opacity(0.95), location: min(0.35, 32 / (inset + 16))),
+                            .init(color: appearance.background.opacity(0.95), location: min(0.35, 32 / height)),
                             .init(color: appearance.background, location: 1)
                         ], startPoint: .top, endPoint: .bottom)
-                        .frame(height: inset + min(16, inset))
+                        .frame(height: height)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
                     }
