@@ -91,9 +91,9 @@ struct CatalogShelf: View {
         return [GridItem(.adaptive(minimum: range.lowerBound, maximum: range.upperBound), spacing: 16, alignment: .top)]
     }
 
-    private var lastBookID: String? {
-        guard !listenNow, case .content(let content) = catalog.state, !content.hasMore else { return nil }
-        return content.items.last?.id
+    private var libraryComplete: Bool {
+        guard !listenNow, case .content(let content) = catalog.state else { return false }
+        return !content.hasMore
     }
 
     private var grid: some View {
@@ -119,6 +119,7 @@ struct CatalogShelf: View {
                             NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
                                 BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory)
                             }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
+                                .background(CatalogMarker(bookID: item.id))
                                 .onAppear {
                                     if !listenNow && item.id == content.items.last?.id { Task { await catalog.loadMore() } }
                                 }
@@ -131,8 +132,9 @@ struct CatalogShelf: View {
 
                     }
                 }.padding(20).frame(maxWidth: 1400).frame(maxWidth: .infinity)
+                    .id(CatalogBoundary.content)
             }
-        }.modifier(CatalogPosition(lastBookID: lastBookID))
+        }.modifier(CatalogPosition(libraryComplete: libraryComplete))
             .modifier(CatalogScrollEdge(hasCarousel: fold == nil && !sizeCategory.isAccessibilityCategory))
             .modifier(PhonePage())
             .overlay(FacingPage {
@@ -247,14 +249,43 @@ private extension View {
     }
 }
 
+private enum CatalogBoundary { case content, viewport }
+
+private struct FirstVisibleBook: PreferenceKey {
+    struct Entry: Equatable {
+        let id: String
+        let origin: CGPoint
+    }
+
+    static let defaultValue: Entry? = nil
+    static func reduce(value: inout Entry?, nextValue: () -> Entry?) {
+        guard let item = nextValue() else { return }
+        if let old = value, (old.origin.y, old.origin.x) <= (item.origin.y, item.origin.x) { return }
+        value = item
+    }
+}
+
+private struct CatalogMarker: View {
+    let bookID: String
+
+    var body: some View {
+        if #available(iOS 18, *) {
+            GeometryReader { geometry in
+                let frame = geometry.frame(in: .named(CatalogBoundary.viewport))
+                Color.clear.preference(key: FirstVisibleBook.self, value: frame.maxY > 0 ? .init(id: bookID, origin: frame.origin) : nil)
+            }
+        }
+    }
+}
+
 private struct CatalogPosition: ViewModifier {
-    let lastBookID: String?
+    let libraryComplete: Bool
     @State private var firstVisibleBook: String?
 
     func body(content: Content) -> some View {
         #if ABS_SDK_18
         if #available(iOS 18, *) {
-            content.modifier(ResizableCatalogPosition(lastBookID: lastBookID))
+            content.modifier(ResizableCatalogPosition(libraryComplete: libraryComplete))
         } else { legacyPosition(content) }
         #else
         legacyPosition(content)
@@ -269,27 +300,59 @@ private struct CatalogPosition: ViewModifier {
 #if ABS_SDK_18
 @available(iOS 18, *)
 private struct ResizableCatalogPosition: ViewModifier {
-    let lastBookID: String?
-    @State private var position = ScrollPosition(idType: String.self)
+    let libraryComplete: Bool
+    @State private var firstVisibleID: String?
     @State private var scrolling = false
-    @State private var atEnd = false
+    @State private var pending: Destination?
+
+    private enum Destination: Equatable {
+        case end
+        case book(String)
+    }
+
+    private struct Viewport: Equatable {
+        let width: CGFloat
+        let atTop: Bool
+        let atEnd: Bool
+
+        init(_ geometry: ScrollGeometry) {
+            width = geometry.containerSize.width
+            atTop = geometry.contentOffset.y + geometry.contentInsets.top <= 2
+            atEnd = geometry.visibleRect.maxY - geometry.contentInsets.bottom >= geometry.contentSize.height - 2
+        }
+    }
 
     func body(content: Content) -> some View {
-        content.scrollPosition($position, anchor: .top)
-            .defaultScrollAnchor(position.edge == .bottom ? .bottom : nil, for: .sizeChanges)
-            .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
-                return end > -geometry.contentInsets.top + 2 && geometry.contentOffset.y >= end - 2
-            } action: { _, reachedEnd in atEnd = reachedEnd }
-            .onChange(of: atEnd && !scrolling && lastBookID != nil) { _, settledAtEnd in
-                // The first visible ID can land several rows above the last book after a reflow.
-                guard settledAtEnd, position.edge != .bottom else { return }
-                position.scrollTo(edge: .bottom)
-            }
-            .onChange(of: lastBookID) { previousID, _ in
-                if previousID != nil, position.edge == .bottom { position = ScrollPosition(idType: String.self) }
-            }
+        ScrollViewReader { reader in
+            content
+                .coordinateSpace(name: CatalogBoundary.viewport)
+                .onPreferenceChange(FirstVisibleBook.self) { book in
+                    if firstVisibleID != book?.id { firstVisibleID = book?.id }
+                }
+                .onScrollPhaseChange { _, phase in
+                    scrolling = phase.isScrolling
+                    if scrolling { pending = nil }
+                }
+                .onScrollGeometryChange(for: Viewport.self, of: Viewport.init) { old, new in
+                    guard old.width != new.width, !old.atTop, !scrolling else { return }
+                    if old.atEnd, libraryComplete {
+                        pending = .end
+                    } else if let firstVisibleID {
+                        pending = .book(firstVisibleID)
+                    }
+                }
+                .task(id: pending) {
+                    // Restore once after the grid reflows. A persistent edge anchor can override a later swipe.
+                    guard let pending else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled, !scrolling, self.pending == pending else { return }
+                    switch pending {
+                    case .end: reader.scrollTo(CatalogBoundary.content, anchor: .bottomLeading)
+                    case .book(let id): reader.scrollTo(id, anchor: .topLeading)
+                    }
+                    self.pending = nil
+                }
+        }
     }
 }
 #endif

@@ -118,6 +118,7 @@ struct ConnectionForm: View {
                     introduction
                 }, alignment: .trailing)
                 .nativeConnectionFormBackground(appearance.background)
+                .modifier(ConnectionScrollBoundary())
         }
     }
 
@@ -216,6 +217,31 @@ struct ConnectionForm: View {
                 content().accessibilityLabel(title).frame(minHeight: 44)
             }
         }.listRowInsets(EdgeInsets(top: 5, leading: 20, bottom: 5, trailing: 20))
+    }
+}
+
+private struct ConnectionScrollBoundary: ViewModifier {
+    @Environment(\.verticalSizeClass) private var heightClass
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
+            GeometryReader { geometry in
+                let insets = geometry.safeAreaInsets
+                let compact = heightClass == .compact
+                let spacing: CGFloat = compact ? 16 : 0
+                // Form draws through the keyboard and indicator. Keep the status column continuous
+                // while ending the short viewport in the space between actions.
+                let bounds = Path(CGRect(
+                    x: -insets.leading, y: -insets.top,
+                    width: geometry.size.width + insets.leading + insets.trailing,
+                    height: geometry.size.height + insets.top + (compact ? -spacing : insets.bottom)
+                ))
+                content.safeAreaPadding(.bottom, spacing)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipShape(bounds)
+                    .contentShape(bounds)
+            }
+        } else { content }
     }
 }
 
