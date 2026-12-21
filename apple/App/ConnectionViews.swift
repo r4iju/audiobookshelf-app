@@ -65,8 +65,8 @@ struct ConnectionForm: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.sizeCategory) private var sizeCategory
 
-    var body: some View {
-        NativeNavigation {
+    private var connectionForm: some View {
+        ScrollViewReader { scroll in
             ShelfForm {
                 if verticalSizeClass != .compact && !sizeCategory.isAccessibilityCategory {
                     InlinePageContent {
@@ -77,7 +77,7 @@ struct ConnectionForm: View {
                     }
                 }
                 Section {
-                    inputs
+                    inputs(scroll)
                     if let error {
                         Label { Text(error).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle") }
                             .font(.callout).foregroundColor(.primary).accessibilityIdentifier("connection-error")
@@ -118,6 +118,12 @@ struct ConnectionForm: View {
                     introduction
                 }, alignment: .trailing)
                 .nativeConnectionFormBackground(appearance.background)
+        }
+    }
+
+    var body: some View {
+        NativeNavigation {
+            connectionForm
                 .navigationTitle(l10n("Connect"))
                 .navigationBarTitleDisplayMode(.inline)
                 .accessibilityIdentifier("connection-screen")
@@ -166,9 +172,9 @@ struct ConnectionForm: View {
         Task { await connection.connect(server: connection.server, username: connection.username, password: secret) }
     }
 
-    @ViewBuilder private var inputs: some View {
+    @ViewBuilder private func inputs(_ scroll: ScrollViewProxy) -> some View {
         if #available(iOS 16, *) {
-            ConnectionInputs(server: serverField, username: usernameField, password: passwordField, submit: connect)
+            ConnectionInputs(scroll: scroll, server: serverField, username: usernameField, password: passwordField, submit: connect)
         } else {
             Group {
                 serverField
@@ -223,6 +229,8 @@ private struct ConnectionLinkStyle: ButtonStyle {
 private struct ConnectionInputs<Server: View, Username: View, Password: View>: View {
     private enum Field { case server, username, password }
     @FocusState private var focus: Field?
+    @Environment(\.verticalSizeClass) private var heightClass
+    let scroll: ScrollViewProxy
     let server: Server
     let username: Username
     let password: Password
@@ -232,6 +240,10 @@ private struct ConnectionInputs<Server: View, Username: View, Password: View>: V
         server.focused($focus, equals: .server).submitLabel(.next).onSubmit { focus = .username }
         username.focused($focus, equals: .username).submitLabel(.next).onSubmit { focus = .password }
         password.focused($focus, equals: .password).submitLabel(.go).onSubmit(submit)
+            .id(Field.password)
+            .onChange(of: focus == .password && heightClass == .compact) { revealSubmit in
+                if revealSubmit { scroll.scrollTo(Field.password, anchor: .top) }
+            }
     }
 }
 

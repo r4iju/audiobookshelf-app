@@ -10,7 +10,6 @@ struct CatalogShelf: View {
     @EnvironmentObject private var realtime: NativeRealtime
     @StateObject private var catalog: CatalogStore
     @AppStorage("previewListLayout") private var listLayout = false
-    @State private var firstVisibleBook: String?
     @State private var filterOptions = false
     @State private var addingPodcast = false
     @State private var libraryChooser = false
@@ -92,6 +91,11 @@ struct CatalogShelf: View {
         return [GridItem(.adaptive(minimum: range.lowerBound, maximum: range.upperBound), spacing: 16, alignment: .top)]
     }
 
+    private var lastBookID: String? {
+        guard !listenNow, case .content(let content) = catalog.state, !content.hasMore else { return nil }
+        return content.items.last?.id
+    }
+
     private var grid: some View {
         ScrollView {
             switch catalog.state {
@@ -128,7 +132,7 @@ struct CatalogShelf: View {
                     }
                 }.padding(20).frame(maxWidth: 1400).frame(maxWidth: .infinity)
             }
-        }.catalogPosition($firstVisibleBook)
+        }.modifier(CatalogPosition(lastBookID: lastBookID))
             .modifier(CatalogScrollEdge(hasCarousel: fold == nil && !sizeCategory.isAccessibilityCategory))
             .modifier(PhonePage())
             .overlay(FacingPage {
@@ -241,11 +245,54 @@ private extension View {
     @ViewBuilder func catalogTargets() -> some View {
         if #available(iOS 17, *) { scrollTargetLayout() } else { self }
     }
+}
 
-    @ViewBuilder func catalogPosition(_ id: Binding<String?>) -> some View {
-        if #available(iOS 17, *) { scrollPosition(id: id, anchor: .top) } else { self }
+private struct CatalogPosition: ViewModifier {
+    let lastBookID: String?
+    @State private var firstVisibleBook: String?
+
+    func body(content: Content) -> some View {
+        #if ABS_SDK_18
+        if #available(iOS 18, *) {
+            content.modifier(ResizableCatalogPosition(lastBookID: lastBookID))
+        } else { legacyPosition(content) }
+        #else
+        legacyPosition(content)
+        #endif
+    }
+
+    @ViewBuilder private func legacyPosition(_ content: Content) -> some View {
+        if #available(iOS 17, *) { content.scrollPosition(id: $firstVisibleBook, anchor: .top) } else { content }
     }
 }
+
+#if ABS_SDK_18
+@available(iOS 18, *)
+private struct ResizableCatalogPosition: ViewModifier {
+    let lastBookID: String?
+    @State private var position = ScrollPosition(idType: String.self)
+    @State private var scrolling = false
+    @State private var atEnd = false
+
+    func body(content: Content) -> some View {
+        content.scrollPosition($position, anchor: .top)
+            .defaultScrollAnchor(position.edge == .bottom ? .bottom : nil, for: .sizeChanges)
+            .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
+                return end > -geometry.contentInsets.top + 2 && geometry.contentOffset.y >= end - 2
+            } action: { _, reachedEnd in atEnd = reachedEnd }
+            .onChange(of: atEnd && !scrolling && lastBookID != nil) { _, settledAtEnd in
+                // The first visible ID can land several rows above the last book after a reflow.
+                guard settledAtEnd, position.edge != .bottom else { return }
+                position.scrollTo(edge: .bottom)
+            }
+            .onChange(of: lastBookID) { previousID, _ in
+                if previousID != nil, position.edge == .bottom { position = ScrollPosition(idType: String.self) }
+            }
+    }
+}
+#endif
 
 struct BookArtwork: View {
     @Environment(\.sizeCategory) private var sizeCategory
@@ -435,27 +482,16 @@ struct CatalogStatus: View {
 }
 
 /// Preserve the native bar contrast as covers and rows scroll underneath.
-struct CatalogScrollEdge: ViewModifier {
+private struct CatalogScrollEdge: ViewModifier {
     @Environment(\.shelfAppearance) private var appearance
-    var hasCarousel = false
+    let hasCarousel: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
             GeometryReader { geometry in
                 let insets = geometry.safeAreaInsets
                 content.overlay(alignment: .bottom) {
-                    let inset = insets.bottom
-                    if inset > 0 {
-                        let height = inset > 44 ? inset + 16 : inset
-                        LinearGradient(stops: [
-                            .init(color: appearance.background.opacity(0), location: 0),
-                            .init(color: appearance.background.opacity(0.95), location: min(0.35, 32 / height)),
-                            .init(color: appearance.background, location: 1)
-                        ], startPoint: .top, endPoint: .bottom)
-                        .frame(height: height)
-                        .ignoresSafeArea(edges: [.horizontal, .bottom])
-                        .allowsHitTesting(false)
-                    }
+                    CatalogBottomFade(insets: insets, background: appearance.background)
                 }
                 .overlay {
                     if hasCarousel {
@@ -481,6 +517,27 @@ struct CatalogScrollEdge: ViewModifier {
                 .init(color: appearance.background.opacity(0.95), location: 0.28)
             ], startPoint: edge == .leading ? .trailing : .leading, endPoint: edge)
             .frame(width: width)
+        }
+    }
+}
+
+struct CatalogBottomFade: View {
+    let insets: EdgeInsets
+    let background: Color
+
+    var body: some View {
+        if insets.bottom > 0 {
+            // The overlay ends at the safe edge. Only a bottom tab bar needs a lead-in above it.
+            let height = insets.bottom + (insets.bottom > 44 ? 12 : 0)
+            LinearGradient(stops: [
+                .init(color: background.opacity(0), location: 0),
+                .init(color: background, location: min(0.5, 24 / height))
+            ], startPoint: .top, endPoint: .bottom)
+            .frame(height: height)
+            .padding(.leading, -insets.leading)
+            .padding(.trailing, -insets.trailing)
+            .offset(y: insets.bottom)
+            .allowsHitTesting(false)
         }
     }
 }

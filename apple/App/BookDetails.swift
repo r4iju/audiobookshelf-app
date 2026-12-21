@@ -64,11 +64,22 @@ struct BookDetails: View {
         self.item = item; self.catalog = catalog; self.progress = progress; self.episode = episode
     }
 
-    var body: some View {
+    private func details(table: FoldSplit?) -> some View {
         ShelfList {
             Section {
-                header.padding(.vertical, heightClass == .compact ? 0 : 12).buttonStyle(BorderlessButtonStyle())
-                if !regularActions, book.mediaType != "podcast" || episode != nil { detailActions }
+                if let table {
+                    // Keep the metadata on the upper display and start the actions below the division.
+                    header(embedActions: false)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: table.leading)
+                        .padding(.bottom, table.gap)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                } else {
+                    header(embedActions: regularActions)
+                        .padding(.vertical, heightClass == .compact ? 0 : 12)
+                        .buttonStyle(BorderlessButtonStyle())
+                }
+                if !regularActions || table != nil, book.mediaType != "podcast" || episode != nil { detailActions }
                 if !showsNarrationInHeader { narration }
                 if episode == nil {
                     ForEach(book.supplementaryEbooks.filter { ["pdf", "epub"].contains($0.ebook?.format ?? "") }) { file in
@@ -132,7 +143,24 @@ struct BookDetails: View {
                 }
             }.buttonStyle(BorderlessButtonStyle())
         }.overlay(FacingPage { BookArtwork(item: book, catalog: catalog) }, alignment: .trailing)
-            .modifier(CatalogScrollEdge())
+    }
+
+    @ViewBuilder private var detailPages: some View {
+        if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
+            GeometryReader { geometry in
+                let split = FoldSplit(geometry)
+                let table = split?.horizontal == true ? split : nil
+                details(table: table)
+                    .contentMargins(.top, table == nil ? nil : 0, for: .scrollContent)
+                    .overlay(alignment: .bottom) {
+                        CatalogBottomFade(insets: geometry.safeAreaInsets, background: appearance.background)
+                    }
+            }
+        } else { details(table: nil) }
+    }
+
+    var body: some View {
+        detailPages
             .background(appearance.background).navigationTitle(l10n("Details")).navigationBarTitleDisplayMode(.inline)
             .onAppear { writesWaiting.activate(); load(monitorDownloads: true) }
             .onDisappear { request?.cancel(); progressRequest?.cancel(); downloadRequest?.cancel(); writesWaiting.stop() }
@@ -166,7 +194,7 @@ struct BookDetails: View {
             }
     }
 
-    @ViewBuilder private var header: some View {
+    @ViewBuilder private func header(embedActions: Bool) -> some View {
         if fold != nil {
             metadata(alignment: .leading)
         } else if regularActions {
@@ -174,7 +202,7 @@ struct BookDetails: View {
                 BookArtwork(item: book, catalog: catalog).frame(width: 200)
                 VStack(alignment: .leading, spacing: 24) {
                     metadata(alignment: .leading)
-                    if book.mediaType != "podcast" || episode != nil { detailActions }
+                    if embedActions, book.mediaType != "podcast" || episode != nil { detailActions }
                 }
             }
         } else if sizeCategory.isAccessibilityCategory {
