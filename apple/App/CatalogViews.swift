@@ -32,7 +32,9 @@ struct CatalogShelf: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     if !listenNow && heightClass != .compact {
-                        Button { libraryChooser = true } label: { Label(l10n("Change library"), systemImage: "books.vertical") }.accessibilityLabel(l10n("Change library"))
+                        Button { libraryChooser = true } label: {
+                            Label(l10n("Change library"), systemImage: changeLibrarySymbol)
+                        }.accessibilityLabel(l10n("Change library"))
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -65,6 +67,11 @@ struct CatalogShelf: View {
             .sheet(isPresented: $addingPodcast) { AddPodcast(catalog: catalog, presented: $addingPodcast) }
             .sheet(isPresented: $libraryChooser) { ShellLibraryChooser(presented: $libraryChooser) }
 
+    }
+
+    private var changeLibrarySymbol: String {
+        if #available(iOS 15, *) { return "rectangle.2.swap" }
+        return "arrow.left.arrow.right"
     }
 
     private var emptyShelf: some View {
@@ -136,7 +143,7 @@ struct CatalogShelf: View {
                     .id(CatalogBoundary.content)
             }
         }.modifier(CatalogPosition(libraryComplete: libraryComplete))
-            .modifier(CatalogScrollEdge(hasCarousel: fold == nil && !sizeCategory.isAccessibilityCategory))
+            .modifier(CatalogScrollEdge())
             .modifier(PhonePage())
             .overlay(FacingPage {
                 if case .content(let content) = catalog.state { highlights(content) }
@@ -146,16 +153,21 @@ struct CatalogShelf: View {
     @ViewBuilder private func highlights(_ content: CatalogStore.Catalog) -> some View {
         if !content.continuing.isEmpty {
             Text(l10n("Continue listening")).font(.headline)
-            if fold != nil {
+            if fold != nil || content.continuing.count == 1 {
                 VStack(alignment: .leading, spacing: 16) { continuing(content) }
             } else if sizeCategory.isAccessibilityCategory {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 16) { continuing(content) }
+            } else if content.continuing.count == 2 {
+                let pair = GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)
+                LazyVGrid(columns: [pair], spacing: 16) { continuing(content) }
+                    .frame(maxWidth: 832)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) { continuing(content) }.padding(.horizontal, 20)
+                    HStack(alignment: .top, spacing: 16) {
+                        continuing(content, carousel: true)
+                    }.fixedSize(horizontal: false, vertical: true).catalogTargets()
                 }
-                .padding(.horizontal, -20)
-                .ignoresSafeArea(.container, edges: .horizontal)
+                .alignContinueCards().clipped()
             }
         }
         if listenNow && content.continuing.isEmpty {
@@ -176,11 +188,12 @@ struct CatalogShelf: View {
         }
     }
 
-    private func continuing(_ content: CatalogStore.Catalog) -> some View {
+    private func continuing(_ content: CatalogStore.Catalog, carousel: Bool = false) -> some View {
         ForEach(content.continuing) { item in
             NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
                 ContinueCard(item: item, catalog: catalog, progress: progress(item, content))
             }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("continue-\(item.id)")
+                .modifier(ContinueCardWidth(carousel: carousel))
         }
     }
 
@@ -247,6 +260,10 @@ struct CatalogShelf: View {
 private extension View {
     @ViewBuilder func catalogTargets() -> some View {
         if #available(iOS 17, *) { scrollTargetLayout() } else { self }
+    }
+
+    @ViewBuilder func alignContinueCards() -> some View {
+        if #available(iOS 17, *) { scrollTargetBehavior(.viewAligned) } else { self }
     }
 }
 
@@ -487,9 +504,24 @@ struct BookCard: View {
     }
 }
 
+private struct ContinueCardWidth: ViewModifier {
+    static let minimum: CGFloat = 268
+    let carousel: Bool
+
+    func body(content: Content) -> some View {
+        if !carousel { content }
+        else if #available(iOS 17, *) {
+            content.containerRelativeFrame(.horizontal) { width, _ in
+                // Leave the next cover visible inside the scroller, clear of the toolbar.
+                let available = max(0, width - 48)
+                let count = max(1, floor(available / (Self.minimum + 16)))
+                return max(0, available / count - 16)
+            }
+        } else { content.frame(width: 285) }
+    }
+}
+
 struct ContinueCard: View {
-    @Environment(\.bookFold) private var fold
-    @Environment(\.pageWidth) private var pageWidth
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.sizeCategory) private var sizeCategory
@@ -515,19 +547,11 @@ struct ContinueCard: View {
                     Text(l10n("{0}% listened", Int((progress?.fraction ?? 0) * 100))).font(.caption).foregroundColor(ShelfStyle.secondaryText)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.padding(16).frame(width: cardWidth).background(appearance.card).cornerRadius(18)
+        }.padding(16).frame(maxHeight: .infinity).background(appearance.card).cornerRadius(18)
     }
 
     private var heading: some View {
         Text(title).font(.subheadline.weight(.semibold)).foregroundColor(.primary).fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var cardWidth: CGFloat? {
-        if fold != nil || sizeCategory.isAccessibilityCategory { return nil }
-        guard let pageWidth else { return 285 }
-        let available = max(0, pageWidth - 64)
-        let pairWidth = (available - 16) / 2
-        return pairWidth >= 250 ? pairWidth : available
     }
 }
 
@@ -591,7 +615,6 @@ struct CatalogStatus: View {
 /// Preserve the native bar contrast as covers and rows scroll underneath.
 private struct CatalogScrollEdge: ViewModifier {
     @Environment(\.shelfAppearance) private var appearance
-    let hasCarousel: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
@@ -600,31 +623,8 @@ private struct CatalogScrollEdge: ViewModifier {
                 content.overlay(alignment: .bottom) {
                     CatalogBottomFade(insets: insets, background: appearance.background)
                 }
-                .overlay {
-                    if hasCarousel {
-                        // The carousel scrolls under either status column. Leave the cards at full
-                        // contrast up to the safe edge, then soften only the art under native controls.
-                        HStack(spacing: 0) {
-                            sideFade(width: insets.leading, toward: .leading)
-                            Spacer(minLength: 0)
-                            sideFade(width: insets.trailing, toward: .trailing)
-                        }
-                        .ignoresSafeArea(.container, edges: .horizontal)
-                        .allowsHitTesting(false)
-                    }
-                }
             }
         } else { content }
-    }
-
-    @ViewBuilder private func sideFade(width: CGFloat, toward edge: UnitPoint) -> some View {
-        if width >= 44 {
-            LinearGradient(stops: [
-                .init(color: appearance.background.opacity(0), location: 0),
-                .init(color: appearance.background.opacity(0.95), location: 0.28)
-            ], startPoint: edge == .leading ? .trailing : .leading, endPoint: edge)
-            .frame(width: width)
-        }
     }
 }
 

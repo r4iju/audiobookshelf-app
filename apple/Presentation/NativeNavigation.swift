@@ -51,7 +51,6 @@ private struct PhonePages: ViewModifier {
             GeometryReader { geometry in
                 let fold = FoldSplit(geometry)
                 content.environment(\.bookFold, fold?.horizontal == false ? fold : nil)
-                    .environment(\.pageWidth, geometry.size.width)
             }
         } else { content }
     }
@@ -61,16 +60,7 @@ private struct BookFoldKey: EnvironmentKey {
     static let defaultValue: FoldSplit? = nil
 }
 
-private struct PageWidthKey: EnvironmentKey {
-    static let defaultValue: CGFloat? = nil
-}
-
 extension EnvironmentValues {
-    var pageWidth: CGFloat? {
-        get { self[PageWidthKey.self] }
-        set { self[PageWidthKey.self] = newValue }
-    }
-
     var bookFold: FoldSplit? {
         get { self[BookFoldKey.self] }
         set { self[BookFoldKey.self] = newValue }

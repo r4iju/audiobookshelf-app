@@ -132,6 +132,7 @@ private struct NativeShellNavigation: View {
         if #available(iOS 26, *) {
             NativeNavigation { LibrarySearch(search: search, shellOwnsSearch: true).id(library.id) }
                 .searchable(text: $search.query, isPresented: $search.presented, prompt: Text(l10n("Search")).foregroundColor(ShelfStyle.secondaryText))
+                .modifier(SearchTabVisibility())
                 .onSubmit(of: .search, search.submit)
         } else { legacySearchDestination }
         #else
@@ -160,6 +161,21 @@ private struct NativeShellNavigation: View {
         }
     }
 }
+
+#if ABS_SDK_26
+@available(iOS 26, *)
+private struct SearchTabVisibility: ViewModifier {
+    @FocusState private var editing: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
+            // Search can stay presented after the keyboard leaves. Only focus should hide the tabs.
+            content.searchFocused($editing)
+                .toolbarVisibility(editing ? .hidden : .automatic, for: .tabBar)
+        } else { content }
+    }
+}
+#endif
 
 /// A contextual chooser never clears the stored library merely to open a sheet.
 struct ShellLibraryChooser: View {
