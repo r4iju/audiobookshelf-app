@@ -32,9 +32,11 @@ struct NativeShell: View {
 
 private struct NativeShellNavigation: View {
     @EnvironmentObject private var connection: ConnectionStore
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selected = ShellDestination.library
+    @State private var beforeSearch = ShellDestination.library
     let api: APIClient
     let library: Library
     @StateObject private var search: LibrarySearchStore
@@ -81,17 +83,22 @@ private struct NativeShellNavigation: View {
     }
 
     #if ABS_SDK_18
-    /// The style follows the window's size class: a sidebar in regular width (unfolded iPhone Duo, iPad)
-    /// and a tab bar in compact width, keeping every tab's stack across folds and resizes.
-    @available(iOS 18, *) private var adaptiveModernTabs: some View {
-        searchableModernTabs.tabViewStyle(.sidebarAdaptable)
+    @available(iOS 18, *) @ViewBuilder private var adaptiveModernTabs: some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            searchableModernTabs.tabViewStyle(.tabBarOnly)
+                // The light selection material darkens the background beneath the small tab label.
+                .tint(colorScheme == .light ? Color(red: 0.59, green: 0.20, blue: 0.07) : ShelfStyle.accent)
+        } else {
+            searchableModernTabs.tabViewStyle(.sidebarAdaptable)
+        }
     }
 
     @available(iOS 18, *) @ViewBuilder private var searchableModernTabs: some View {
         #if ABS_SDK_26
         if #available(iOS 26, *) {
-            modernTabs.tabViewSearchActivation(.searchTabSelection)
-                .onChange(of: selected) { destination in
+            modernTabs.tabViewSearchActivation(usesInlineSearch ? .automatic : .searchTabSelection)
+                .onChange(of: selected) { previous, destination in
+                    if destination == .search { beforeSearch = previous }
                     search.presented = destination == .search
                 }
         } else {
@@ -122,11 +129,23 @@ private struct NativeShellNavigation: View {
         }
     }
 
+    private var usesInlineSearch: Bool {
+        if #available(iOS 27.1, *) { return UIDevice.current.userInterfaceIdiom == .phone }
+        return false
+    }
+
     @ViewBuilder private var searchDestination: some View {
         #if ABS_SDK_26
-        if #available(iOS 26, *) {
-            NativeNavigation { LibrarySearch(search: search, shellOwnsSearch: true).id(library.id) }
-                .searchable(text: $search.query, isPresented: $search.presented, prompt: l10n("Books, podcasts, authors, series…"))
+        if usesInlineSearch {
+            NativeNavigation {
+                LibrarySearch(search: search, presentation: .inline {
+                    search.query = ""
+                    selected = beforeSearch
+                }).id(library.id)
+            }
+        } else if #available(iOS 26, *) {
+            NativeNavigation { LibrarySearch(search: search, presentation: .tab).id(library.id) }
+                .searchable(text: $search.query, isPresented: $search.presented, prompt: Text(l10n("Search")).foregroundColor(ShelfStyle.secondaryText))
                 .onSubmit(of: .search, search.submit)
         } else { legacySearchDestination }
         #else
@@ -148,7 +167,7 @@ private struct NativeShellNavigation: View {
             NativeNavigation { CatalogShelf(api: api, library: library) }.id(library.id)
         case .listenNow:
             NativeNavigation { CatalogShelf(api: api, library: library, listenNow: true) }.id(library.id)
-        case .downloads: DownloadsView(embedded: true)
+        case .downloads: DownloadsView(openLibrary: { selected = .library })
         case .search:
             searchDestination
         case .settings: NativeNavigation { NativeSettings() }

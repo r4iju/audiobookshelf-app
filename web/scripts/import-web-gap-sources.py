@@ -32,6 +32,10 @@ def usable(value, english):
 native = table(web/'src/i18n/native-equivalents.json')
 native.update(table(web/'src/i18n/native-gap-equivalents.json'))
 server = table(web/'src/i18n/server-equivalents.json')
+legacy_fallbacks = {
+    ('ko', 'WebStats'): 'HeaderYourStats',
+    ('ko', 'WebNewPlaylist'): 'HeaderNewPlaylist',
+}
 english_android = android('en-us')
 output = web/'src/i18n/source-fallbacks'
 output.mkdir(exist_ok=True)
@@ -58,6 +62,10 @@ for path in sorted((web/'src/i18n/strings').glob('*.json')):
             if usable(value, english):
                 result[key]=value
                 entry_sources[key]=match
+        fallback = legacy_fallbacks.get((code, key))
+        if key not in result and fallback and usable(legacy.get(fallback), english):
+            result[key] = legacy[fallback]
+            entry_sources[key] = {'source': 'legacy', 'key': fallback}
     (output/f'{code}.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n')
     reuse[code]=entry_sources
 (output/'provenance.json').write_text(json.dumps({'sourceSha256':hashes, 'entries':reuse, 'outputSha256':{p.stem:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(output.glob('*.json')) if p.stem!='provenance'}}, ensure_ascii=False, indent=2)+'\n')
