@@ -54,17 +54,57 @@ import UIKit
 }
 
 struct LibrarySearch: View {
+    enum Presentation {
+        case navigation, tab
+        #if ABS_SDK_26
+        case inline(close: () -> Void)
+        #endif
+    }
+
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.bookFold) private var fold
     @ObservedObject var search: LibrarySearchStore
-    var shellOwnsSearch = false
+    var presentation: Presentation = .navigation
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
-        systemSearch.onDisappear(perform: search.cancelPending)
+        systemSearch.navigationTitle(l10n("Search")).navigationBarTitleDisplayMode(.inline)
+            .onDisappear(perform: search.cancelPending)
     }
     @ViewBuilder private var systemSearch: some View {
-        if shellOwnsSearch {
+        switch presentation {
+        #if ABS_SDK_26
+        case .inline(let close):
+            if #available(iOS 26, *) {
+                // The native search tab hides its own editor with the bar. Keep this field in the page.
+                GeometryReader { geometry in
+                    VStack(spacing: 0) {
+                        HStack(spacing: 8) {
+                            PhoneSearchField(search: search, prompt: l10n("Search"))
+                                .frame(maxWidth: .infinity)
+                            Button(role: .close, action: close) {
+                                Label(l10n("Cancel"), systemImage: "xmark")
+                                    .labelStyle(.iconOnly).font(.body.weight(.medium))
+                                    .foregroundStyle(.primary)
+                            }
+                            .controlSize(.large).buttonStyle(.bordered).buttonBorderShape(.circle)
+                            .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .padding(.leading, max(20, 32 - geometry.safeAreaInsets.leading))
+                        .padding(.trailing, fold == nil ? max(20, 32 - geometry.safeAreaInsets.trailing) : 20)
+                        .padding(.vertical, 8)
+                        .frame(width: fold?.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        resultList.contentMargins(.top, 0, for: .scrollContent)
+                    }
+                    .background(appearance.background)
+                    .overlay(preview, alignment: .trailing)
+                }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .toolbarVisibility(search.presented ? .hidden : .automatic, for: .tabBar)
+            } else { results }
+        #endif
+        case .tab:
             if #available(iOS 17, *) {
                 results.navigationBarHidden(search.presented)
                     .overlay(alignment: .bottomTrailing) {
@@ -82,14 +122,19 @@ struct LibrarySearch: View {
                     .contentMargins(.top, 0, for: .scrollContent)
                     .contentMargins(.bottom, search.presented ? searchClearance : nil, for: .scrollContent)
             } else { results }
-        } else if #available(iOS 15, *) {
-            results.searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))
-                .onSubmit(of: .search, submit)
-        } else {
-            results.background(LegacyNavigationSearch(query: $search.query, prompt: l10n("Books, podcasts, authors, series…"), submit: submit).frame(width: 0, height: 0))
+        case .navigation:
+            if #available(iOS 15, *) {
+                results.searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))
+                    .onSubmit(of: .search, submit)
+            } else {
+                results.background(LegacyNavigationSearch(query: $search.query, prompt: l10n("Books, podcasts, authors, series…"), submit: submit).frame(width: 0, height: 0))
+            }
         }
     }
     private var results: some View {
+        resultList.overlay(preview, alignment: .trailing)
+    }
+    private var resultList: some View {
         ShelfList {
             Section {
                 switch search.state {
@@ -172,14 +217,17 @@ struct LibrarySearch: View {
                 }
                 if search.canShowMore(results) { Button(l10n("Show more results")) { Task { await search.search(more: true) } } }
             }
-        }.overlay(FacingPage {
+        }
+    }
+
+    private var preview: some View {
+        FacingPage {
             Label(search.catalog.library.name, systemImage: "books.vertical").font(.headline)
             if case .results(let results) = search.state, let item = results.items.first {
                 BookArtwork(item: item, catalog: search.catalog)
                 Text(item.title).font(.headline)
             }
-        }, alignment: .trailing)
-        .navigationTitle(l10n("Search")).navigationBarTitleDisplayMode(.inline)
+        }
     }
     private var searchClearance: CGFloat { shortSearch ? 64 : 80 }
     private var shortSearch: Bool { heightClass == .compact && search.presented }
@@ -201,6 +249,75 @@ struct LibrarySearch: View {
         }.accessibilityIdentifier(identifier)
     }
 }
+
+#if ABS_SDK_26
+@available(iOS 26, *)
+private struct PhoneSearchField: UIViewControllerRepresentable {
+    @ObservedObject var search: LibrarySearchStore
+    let prompt: String
+
+    func makeUIViewController(context: Context) -> Controller { Controller(search: search) }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        let field = controller.field
+        if field.placeholder != prompt {
+            field.accessibilityLabel = prompt
+            field.attributedPlaceholder = NSAttributedString(string: prompt, attributes: [.foregroundColor: UIColor(ShelfStyle.secondaryText)])
+        }
+        // Echoing the user's edits back into UIKit disrupts marked text and the insertion point.
+        if field.text != search.query, field.markedTextRange == nil { field.text = search.query }
+        controller.focusIfNeeded()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiViewController: Controller, context: Context) -> CGSize? {
+        guard let width = proposal.width, width.isFinite else { return nil }
+        let line = uiViewController.field.font?.lineHeight ?? 0
+        return CGSize(width: width, height: max(44, ceil(line) + 16))
+    }
+
+    final class Controller: UIViewController, UISearchTextFieldDelegate {
+        let field = UISearchTextField()
+        let search: LibrarySearchStore
+
+        init(search: LibrarySearchStore) {
+            self.search = search
+            super.init(nibName: nil, bundle: nil)
+            field.accessibilityIdentifier = "library-search"
+            field.accessibilityTraits.insert(.searchField)
+            field.delegate = self
+            field.font = .preferredFont(forTextStyle: .body)
+            field.adjustsFontForContentSizeCategory = true
+            field.clearButtonMode = .always
+            field.returnKeyType = .search
+            field.enablesReturnKeyAutomatically = true
+            field.autocorrectionType = .no
+            field.autocapitalizationType = .none
+            field.addTarget(self, action: #selector(edited), for: .editingChanged)
+        }
+        required init?(coder: NSCoder) { nil }
+        override func loadView() { view = field }
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            focusIfNeeded()
+        }
+        func focusIfNeeded() {
+            if search.presented, field.window != nil, !field.isFirstResponder { field.becomeFirstResponder() }
+        }
+        @objc private func edited() { search.query = field.text ?? "" }
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            if !search.presented { search.presented = true }
+        }
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            if search.presented { search.presented = false }
+        }
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            search.submit()
+            textField.resignFirstResponder()
+            return false
+        }
+    }
+}
+#endif
 
 /// On iOS 14 the navigation controller, rather than an embedded fixed-height bar, owns search.
 private struct LegacyNavigationSearch: UIViewControllerRepresentable {
