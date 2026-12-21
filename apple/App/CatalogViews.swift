@@ -129,7 +129,8 @@ struct CatalogShelf: View {
                 }.padding(20).frame(maxWidth: 1400).frame(maxWidth: .infinity)
             }
         }.catalogPosition($firstVisibleBook)
-            .modifier(CatalogScrollEdge()).modifier(PhonePage())
+            .modifier(CatalogScrollEdge(hasCarousel: fold == nil && !sizeCategory.isAccessibilityCategory))
+            .modifier(PhonePage())
             .overlay(FacingPage {
                 if case .content(let content) = catalog.state { highlights(content) }
             }, alignment: .trailing)
@@ -436,11 +437,14 @@ struct CatalogStatus: View {
 /// Preserve the native bar contrast as covers and rows scroll underneath.
 struct CatalogScrollEdge: ViewModifier {
     @Environment(\.shelfAppearance) private var appearance
+    var hasCarousel = false
+
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
             GeometryReader { geometry in
+                let insets = geometry.safeAreaInsets
                 content.overlay(alignment: .bottom) {
-                    let inset = geometry.safeAreaInsets.bottom
+                    let inset = insets.bottom
                     if inset > 0 {
                         let height = inset > 44 ? inset + 16 : inset
                         LinearGradient(stops: [
@@ -449,11 +453,34 @@ struct CatalogScrollEdge: ViewModifier {
                             .init(color: appearance.background, location: 1)
                         ], startPoint: .top, endPoint: .bottom)
                         .frame(height: height)
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea(edges: [.horizontal, .bottom])
+                        .allowsHitTesting(false)
+                    }
+                }
+                .overlay {
+                    if hasCarousel {
+                        // The carousel scrolls under either status column. Leave the cards at full
+                        // contrast up to the safe edge, then soften only the art under native controls.
+                        HStack(spacing: 0) {
+                            sideFade(width: insets.leading, toward: .leading)
+                            Spacer(minLength: 0)
+                            sideFade(width: insets.trailing, toward: .trailing)
+                        }
+                        .ignoresSafeArea(.container, edges: .horizontal)
                         .allowsHitTesting(false)
                     }
                 }
             }
         } else { content }
+    }
+
+    @ViewBuilder private func sideFade(width: CGFloat, toward edge: UnitPoint) -> some View {
+        if width >= 44 {
+            LinearGradient(stops: [
+                .init(color: appearance.background.opacity(0), location: 0),
+                .init(color: appearance.background.opacity(0.95), location: 0.28)
+            ], startPoint: edge == .leading ? .trailing : .leading, endPoint: edge)
+            .frame(width: width)
+        }
     }
 }
