@@ -81,10 +81,12 @@ private struct NativeShellNavigation: View {
     }
 
     #if ABS_SDK_18
-    /// The style follows the window's size class: a sidebar in regular width (unfolded iPhone Duo, iPad)
-    /// and a tab bar in compact width, keeping every tab's stack across folds and resizes.
-    @available(iOS 18, *) private var adaptiveModernTabs: some View {
-        searchableModernTabs.tabViewStyle(.sidebarAdaptable)
+    @available(iOS 18, *) @ViewBuilder private var adaptiveModernTabs: some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            searchableModernTabs.tabViewStyle(.tabBarOnly)
+        } else {
+            searchableModernTabs.tabViewStyle(.sidebarAdaptable)
+        }
     }
 
     @available(iOS 18, *) @ViewBuilder private var searchableModernTabs: some View {
@@ -126,7 +128,7 @@ private struct NativeShellNavigation: View {
         #if ABS_SDK_26
         if #available(iOS 26, *) {
             NativeNavigation { LibrarySearch(search: search, shellOwnsSearch: true).id(library.id) }
-                .searchable(text: $search.query, isPresented: $search.presented, prompt: l10n("Books, podcasts, authors, series…"))
+                .searchable(text: $search.query, isPresented: $search.presented, prompt: Text(l10n("Search")).foregroundColor(ShelfStyle.secondaryText))
                 .onSubmit(of: .search, search.submit)
         } else { legacySearchDestination }
         #else
@@ -148,7 +150,7 @@ private struct NativeShellNavigation: View {
             NativeNavigation { CatalogShelf(api: api, library: library) }.id(library.id)
         case .listenNow:
             NativeNavigation { CatalogShelf(api: api, library: library, listenNow: true) }.id(library.id)
-        case .downloads: DownloadsView(embedded: true)
+        case .downloads: DownloadsView(openLibrary: { selected = .library })
         case .search:
             searchDestination
         case .settings: NativeNavigation { NativeSettings() }

@@ -1,22 +1,30 @@
 import SwiftUI
 
 struct DownloadsView: View {
-    var embedded = false
+    @AppStorage(AppleNetworkPolicy.downloadsKey) private var downloadPolicy = AppleNetworkPolicy.read(AppleNetworkPolicy.downloadsKey)
+    var openLibrary: (() -> Void)? = nil
     @EnvironmentObject private var downloads: NativeDownloads
     @EnvironmentObject private var player: ApplePlayback
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
         NativeNavigation {
             ShelfList {
+                if downloads.visible.isEmpty {
+                    VStack(spacing: 0) {
+                        CatalogStatus(title: l10n("No downloads yet"), message: l10n("Save books or episodes from your library to listen offline."), symbol: "arrow.down.circle")
+                        if let openLibrary {
+                            Button(action: openLibrary) {
+                                Label(l10n("Library"), systemImage: "books.vertical").frame(minHeight: 44)
+                            }.nativeGlassButton()
+                        }
+                    }
+                }
                 Section {
-                    NavigationLink(l10n("Network preferences"), destination: NativeNetworkSettings())
+                    InlinePageContent { network }
                     if let error = downloads.error { Label(error, systemImage: "exclamationmark.triangle").foregroundColor(.red) }
                 }
-                if downloads.visible.isEmpty {
-                    CatalogStatus(title: l10n("No downloads yet"), message: l10n("Save books or episodes from your library to listen offline."), symbol: "arrow.down.circle")
-                }
                 if !downloads.visible.isEmpty {
-                Section(header: Text(l10n("Saved on this device"))) {
+                Section(header: Text(l10n("Saved on this device")).foregroundColor(ShelfStyle.secondaryText)) {
                 ForEach(downloads.visible) { entry in
                     if entry.state == .ready {
                         NavigationLink(destination: OfflineDetails(entry: entry)) {
@@ -45,9 +53,30 @@ struct DownloadsView: View {
                 }
                 }
                 }
-            }.listStyle(InsetGroupedListStyle()).buttonStyle(BorderlessButtonStyle()).navigationTitle(l10n("Downloads"))
-                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { if !embedded { Button(l10n("Done")) { downloads.presented = false } } } }
+            }.overlay(FacingPage {
+                Text(l10n("Saved on this device")).font(.title2.bold())
+                HStack {
+                    Label(l10n("Available offline"), systemImage: "checkmark.circle")
+                    Spacer()
+                    Text(String(downloads.visible.filter { $0.state == .ready }.count)).font(.headline)
+                }.accessibilityElement(children: .combine)
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(l10n("Use cellular data?")).font(.headline)
+                    Text(l10n(downloadPolicy == .never ? "Wi-Fi only" : downloadPolicy.title))
+                        .foregroundColor(ShelfStyle.secondaryText)
+                }
+                network
+            }, alignment: .trailing)
+                .listStyle(InsetGroupedListStyle()).buttonStyle(BorderlessButtonStyle()).navigationTitle(l10n("Downloads")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { if openLibrary == nil { Button(l10n("Done")) { downloads.presented = false } } } }
         }.onAppear { downloads.refresh() }.nativeLocalization()
+    }
+
+    private var network: some View {
+        NavigationLink(destination: NativeNetworkSettings()) {
+            Label(l10n("Network preferences"), systemImage: "network").frame(minHeight: 44)
+        }
     }
 }
 
