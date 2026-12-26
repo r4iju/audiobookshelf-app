@@ -6,6 +6,7 @@ The replacement owns these settings; no old administrator frontend or backend is
 | --- | --- | --- |
 | Owner, accounts, library/tag permissions | Accounts | Current SQLite authority on HTTP, media, realtime and jobs (#152) |
 | Libraries, mounted folders, name, order, cover ratio, archive | Libraries | Confined paths, stable IDs, producer commit validation, scan/edit exclusion, archive policy on all item projections (#154, #165) |
+| Automatic library scans | `LEAFWAKE_AUTO_SCAN_SECONDS` | Book libraries are checked every 60 seconds by default (0 turns this off). A change is scanned once two checks in a row see the same files; an empty mount is ignored, and a scan with errors is retried after 5 minutes, doubling up to a day |
 | Scanner capacity | Server settings | Bounded entries, depth and FFprobe concurrency (#165) |
 | Server identity, language and sign-in message | Server settings | Persisted login/status values (#165); translated UI belongs to #171 |
 | Password attempt count/window | Server settings | Persisted attempt buckets; changing the window atomically resets old buckets (#165) |
