@@ -1,3 +1,5 @@
+import Combine
+import UIKit
 import XCTest
 
 /// Recovery of finished downloads when a later part of the same entry fails.
@@ -121,5 +123,80 @@ import XCTest
         let unsized = try XCTUnwrap(downloads.visible.first { $0.media.libraryItemID == "book-2" })
         XCTAssertEqual(unsized.state, .ready, "Without a Content-Length or a listed size the transfer is accepted")
         XCTAssertEqual(try downloads.audio(unsized).files.map { try Data(contentsOf: $0) }, [audio])
+    }
+
+    /// The library, the open title and the app itself observe the store. If bytes arriving published it, they would all
+    /// redraw many times a second and scrolling would stutter for as long as a download runs.
+    func testBytesArrivingUpdateTheProgressWithoutPublishingTheStore() async throws {
+        let audio = AdoptionHarness.wav(seconds: 40, tone: 220)
+        stub.route("GET", "/abs/api/items/book-1/file/ino-1/download") { _ in .arrivingFile("audio/wav", audio, pieces: 100) }
+        serveItem(ebook: false)
+        let api = APIClient(store: credentials, session: stub.session())
+        try api.restoreSavedCredentials()
+        let downloads = store(api)
+        await downloads.enqueue(item: try book(), episode: nil)
+        var fractions: [Double] = []
+        var published = 0
+        let progress = downloads.transfers.$parts.sink { parts in fractions += parts.values.map { Double($0.received) / Double($0.expected ?? 0) } }
+        try await wait(downloads) { _ in !fractions.isEmpty }
+        let changes = downloads.objectWillChange.sink { if downloads.visible.first?.state == .queued { published += 1 } }
+        try await wait(downloads) { $0?.state == .ready }
+        withExtendedLifetime((progress, changes)) {}
+        XCTAssertEqual(downloads.visible.first?.state, .ready)
+        XCTAssertGreaterThan(fractions.count, 2)
+        XCTAssertEqual(fractions, fractions.sorted())
+        XCTAssertLessThanOrEqual(published, 1, "Only saving the finished file may publish the store")
+    }
+
+    /// A downloaded title shows its cover without a connection, also one downloaded before covers were saved.
+    func testCoverIsSavedWithTheDownloadAndAddedToAnOlderOne() async throws {
+        let cover = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        let audio = AdoptionHarness.wav(seconds: 1, tone: 220)
+        stub.route("GET", "/abs/api/items/book-1/file/ino-1/download") { _ in .file(200, "audio/wav", audio) }
+        serveItem(ebook: false)
+        let api = APIClient(store: credentials, session: stub.session())
+        try api.restoreSavedCredentials()
+        let older = store(api)
+        await older.enqueue(item: try book(), episode: nil)
+        try await wait(older) { $0?.state == .ready }
+        let entry = try XCTUnwrap(older.visible.first)
+        let file = try XCTUnwrap(older.audio(entry).cover)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "The server had no cover yet")
+
+        stub.route("GET", "/abs/api/items/book-1/cover") { _ in .file(200, "image/png", cover) }
+        let relaunched = store(api)
+        for _ in 0..<50 where !FileManager.default.fileExists(atPath: file.path) { try await Task.sleep(nanoseconds: 100_000_000) }
+        stub.route("GET", "/abs/api/items/book-1/cover") { _ in .lost }
+        let saved = await relaunched.cover(for: entry)
+        XCTAssertEqual(saved, cover)
+    }
+
+    /// Stopping keeps what is already on the device for a retry, and otherwise leaves no entry behind.
+    func testStoppingADownloadKeepsOnlyOneThatHasSavedFiles() async throws {
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal(); gate.signal() }
+        let audio = AdoptionHarness.wav(seconds: 1, tone: 220)
+        stub.route("GET", "/abs/api/items/book-1/file/ino-1/download") { _ in .held(gate, .status(503)) }
+        stub.route("GET", "/abs/api/items/book-1/file/ino-pdf/download") { _ in .held(gate, .status(503)) }
+        serveItem(ebook: true)
+        let api = APIClient(store: credentials, session: stub.session())
+        try api.restoreSavedCredentials()
+        let downloads = store(api)
+        let player = ApplePlayback(api: api, progressResets: root.appendingPathComponent("resets.json"))
+        await downloads.enqueue(item: try book(), episode: nil)
+        await downloads.stop(try XCTUnwrap(downloads.visible.first), player: player)
+        XCTAssertTrue(downloads.visible.isEmpty)
+
+        stub.route("GET", "/abs/api/items/book-1/file/ino-1/download") { _ in .file(200, "audio/wav", audio) }
+        await downloads.enqueue(item: try book(), episode: nil)
+        try await wait(downloads) { $0?.finished.isEmpty == false }
+        await downloads.stop(try XCTUnwrap(downloads.visible.first), player: player)
+        let stopped = try XCTUnwrap(downloads.visible.first)
+        XCTAssertEqual(stopped.state, .cancelled)
+        XCTAssertEqual(try downloads.audio(stopped).files.map { try Data(contentsOf: $0) }, [audio])
+    }
+
+    private func book() throws -> LibraryItem {
+        try JSONDecoder().decode(LibraryItem.self, from: JSONSerialization.data(withJSONObject: ["id": "book-1", "mediaType": "book", "media": ["metadata": ["title": "Synthetic book"]]]))
     }
 }

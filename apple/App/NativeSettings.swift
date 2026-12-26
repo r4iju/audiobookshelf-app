@@ -26,12 +26,12 @@ private struct ShelfScrollSurface: ViewModifier {
 struct ShelfList<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { List { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { List { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 struct ShelfForm<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { Form { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { Form { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 
 enum NativeHaptic: String, CaseIterable {
@@ -78,12 +78,13 @@ enum NativeHaptic: String, CaseIterable {
 #endif
 
 struct NativeSettings: View {
+    @Environment(\.bookFold) private var fold
     @EnvironmentObject private var connection: ConnectionStore
     @AppStorage("previewTheme") private var theme = "system"
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
         ShelfForm {
-            Section(header: Text(l10n("Account"))) {
+            Section(header: Text(l10n("Account")).foregroundColor(ShelfStyle.secondaryText)) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(connection.username).font(.headline)
                     Text(connection.activeAccount?.server ?? connection.api.credentials?.server ?? connection.server)
@@ -92,13 +93,13 @@ struct NativeSettings: View {
                 Button(l10n("Saved connections")) { connection.refreshSavedConnections(); connection.savedConnectionsPresented = true }
                 Button(l10n("Sign out")) { NativeHaptic.impact("sign-out"); connection.signOut() }.accessibilityIdentifier("account-signout")
             }
-            Section(header: Text(l10n("Listening"))) {
+            Section(header: Text(l10n("Listening")).foregroundColor(ShelfStyle.secondaryText)) {
                 NavigationLink(destination: NativeListeningSettings()) { Label(l10n("Playback preferences"), systemImage: "slider.horizontal.3") }.accessibilityIdentifier("listening-settings")
             }
-            Section(header: Text(l10n("Reading"))) {
+            Section(header: Text(l10n("Reading")).foregroundColor(ShelfStyle.secondaryText)) {
                 NavigationLink(destination: NativeReadingSettings()) { Label(l10n("Reading preferences"), systemImage: "text.book.closed") }.accessibilityIdentifier("reading-settings")
             }
-            Section(header: Text(l10n("Appearance"))) {
+            Section(header: Text(l10n("Appearance")).foregroundColor(ShelfStyle.secondaryText)) {
                 NavigationLink(destination: NativeAppearanceSettings()) {
                     summary(l10n("Theme and feedback"), value: l10n((NativeAppearance(rawValue: theme) ?? .system).name, context: .theme))
                 }.accessibilityIdentifier("appearance-settings")
@@ -106,17 +107,26 @@ struct NativeSettings: View {
                     summary(l10n("Language"), value: l10n.language.name)
                 }.accessibilityIdentifier("language-settings")
             }
-            Section(header: Text(l10n("Utilities"))) {
-                NavigationLink(destination: StatisticsView(api: connection.api)) { Label(l10n("Statistics"), systemImage: "chart.bar") }
-                NavigationLink(destination: YearReviewView(api: connection.api)) { Label(l10n("Year in review"), systemImage: "calendar") }
-                NavigationLink(destination: NativeNetworkSettings()) { Label(l10n("Network preferences"), systemImage: "network") }
-                NavigationLink(destination: NativeDiagnosticsView()) { Label(l10n("Diagnostics"), systemImage: "stethoscope") }.accessibilityIdentifier("diagnostics-settings")
-                NavigationLink(destination: NativeMigrationImport()) { Label(l10n("Import previous app data"), systemImage: "square.and.arrow.down") }
+            if fold == nil { utilities }
+        }.overlay(Group {
+            if let fold {
+                ShelfForm { utilities }.environment(\.bookFold, nil).frame(width: fold.trailing)
             }
-            Section(header: Text(l10n("About"))) {
-                NavigationLink(destination: NativeAboutSettings()) { Label(l10n("Source and license notices"), systemImage: "info.circle") }
-            }
-        }.navigationTitle(l10n("Settings")).navigationBarTitleDisplayMode(.inline)
+        }, alignment: .trailing)
+        .navigationTitle(l10n("Settings")).navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder private var utilities: some View {
+        Section(header: Text(l10n("Utilities")).foregroundColor(ShelfStyle.secondaryText)) {
+            NavigationLink(destination: StatisticsView(api: connection.api)) { Label(l10n("Statistics"), systemImage: "chart.bar") }
+            NavigationLink(destination: YearReviewView(api: connection.api)) { Label(l10n("Year in review"), systemImage: "calendar") }
+            NavigationLink(destination: NativeNetworkSettings()) { Label(l10n("Network preferences"), systemImage: "network") }
+            NavigationLink(destination: NativeDiagnosticsView()) { Label(l10n("Diagnostics"), systemImage: "stethoscope") }.accessibilityIdentifier("diagnostics-settings")
+            NavigationLink(destination: NativeMigrationImport()) { Label(l10n("Import previous app data"), systemImage: "square.and.arrow.down") }
+        }
+        Section(header: Text(l10n("About")).foregroundColor(ShelfStyle.secondaryText)) {
+            NavigationLink(destination: NativeAboutSettings()) { Label(l10n("Source and license notices"), systemImage: "info.circle") }
+        }
     }
     private func summary(_ title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -160,10 +170,10 @@ struct NativeAboutSettings: View {
     var body: some View {
         ShelfList {
             Section(header: Text("Audiobook Loft")) {
-                Text(l10n("Audiobook Loft began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project."))
+                Text(l10n("Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."))
             }
             Section(header: Text(l10n("License"))) {
-                Text(l10n("Open source under GPLv3, with applicable third-party licenses retained."))
+                Text(l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses."))
                 Link(l10n("Source and license notices"), destination: URL(string: "https://github.com/r4iju/audiobookshelf-app/releases")!)
             }
         }.navigationTitle(l10n("About")).navigationBarTitleDisplayMode(.inline)
