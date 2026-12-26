@@ -53,7 +53,6 @@
 "Authors" = "Authors";
 "Automatic" = "Automatic";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Available files and unresolved records remain saved, including formats this app cannot open yet.";
-"Available media" = "Available media";
 "Available offline" = "Available offline";
 "Back {0} seconds" = "Back {0} seconds";
 "Backward interval" = "Backward interval";
@@ -150,7 +149,9 @@
 "Download new episodes automatically" = "Download new episodes automatically";
 "Download {0}" = "Download {0}";
 "Downloaded" = "Downloaded";
+"Downloading" = "Downloading";
 "Downloading on server" = "Downloading on server";
+"Downloading {0}%" = "Downloading {0}%";
 "Downloads" = "Downloads";
 "Downloads are waiting: {0}" = "Downloads are waiting: {0}";
 "Downloads could not be restored: {0}" = "Downloads could not be restored: {0}";
@@ -640,6 +641,8 @@
 "Utilities" = "Utilities";
 "Version" = "Version";
 "Volume buttons" = "Volume buttons";
+"Waiting for Wi-Fi" = "Waiting for Wi-Fi";
+"Waiting for a connection" = "Waiting for a connection";
 "While listening" = "While listening";
 "Wi-Fi only" = "Wi-Fi only";
 "Working on your import…" = "Working on your import…";

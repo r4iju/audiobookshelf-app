@@ -5,21 +5,19 @@ import UIKit
 
 @MainActor final class ApplePlayback: ObservableObject {
     @Published private(set) var session: PlaybackSession?
-    #if os(tvOS)
-    let clock = TVPlaybackClock()
+    let clock = PlaybackClock()
     private(set) var currentTime: Double {
         get { clock.currentTime }
         set {
             let chapters = session?.chapters ?? []
-            if chapters.lastIndex(where: { $0.start <= clock.currentTime }) != chapters.lastIndex(where: { $0.start <= newValue }) {
+            func started(at time: Double) -> Int? { chapters.lastIndex { $0.start <= time } }
+            func playing(at time: Double) -> Int? { chapters.lastIndex { $0.start <= time && time < $0.end } }
+            if started(at: currentTime) != started(at: newValue) || playing(at: currentTime) != playing(at: newValue) {
                 objectWillChange.send()
             }
             clock.currentTime = newValue
         }
     }
-    #else
-    @Published private(set) var currentTime: Double = 0
-    #endif
     @Published private(set) var playing = false
     @Published private(set) var wantsPlayback = false
     @Published private(set) var preparing = false
@@ -57,7 +55,6 @@ import UIKit
     @Published private(set) var bookmarks: [Bookmark] = []
     @Published private(set) var bookmarkBusy = false
     @Published private(set) var bookmarkError: String?
-    #if os(tvOS)
     private(set) var sleepRemaining: Double? {
         get { clock.sleepRemaining }
         set {
@@ -65,9 +62,6 @@ import UIKit
             clock.sleepRemaining = newValue
         }
     }
-    #else
-    @Published private(set) var sleepRemaining: Double?
-    #endif
     @Published private(set) var sleepChapterEnd: Double?
     var audioVolume: Float { player.volume }
     private var sleepTask: Task<Void, Never>?
@@ -102,6 +96,7 @@ import UIKit
     }
     @Published private(set) var offlineID: String?
     private var offlineFiles: [URL]?
+    private var offlineCover: URL?
     #if os(iOS)
     private var streamCellularConsent: Bool?
     private var networkEpoch = UUID()
@@ -257,17 +252,28 @@ import UIKit
             listeningID = try await listening.begin(media: ListeningMedia(item: item, episode: episode, session: result), deviceID: deviceID)
             lastTick = Date(); lastSync = Date()
             try await seek(to: result.currentTime, autoplay: wantsPlayback)
-            Task { @MainActor [weak self] in
-                guard let self, let data = try? await self.api.coverData(itemID: item.id),
-                      self.session?.id == result.id, let image = await ArtworkImage.decode(data),
-                      self.session?.id == result.id else { return }
-                self.nowPlayingArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                self.updateNowPlaying()
-            }
+            loadNowPlayingArtwork()
         } catch {
             guard preparationID == preparation else { return }
             wantsPlayback = false
             failed(error)
+        }
+    }
+
+    /// The cover of the open media, from the download when it is one.
+    func coverData() async -> Data? {
+        if offlineID != nil, let offlineCover, let data = try? Data(contentsOf: offlineCover) { return data }
+        guard let itemID else { return nil }
+        return try? await api.coverData(itemID: itemID)
+    }
+
+    private func loadNowPlayingArtwork() {
+        let id = session?.id
+        Task { @MainActor [weak self] in
+            guard let self, let data = await self.coverData(), self.session?.id == id,
+                  let image = await ArtworkImage.decode(data), self.session?.id == id else { return }
+            self.nowPlayingArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            self.updateNowPlaying()
         }
     }
 
@@ -309,7 +315,7 @@ import UIKit
                 AudioTrack(contentUrl: file.absoluteString, metadata: nil, startOffset: track.startOffset, duration: track.duration)
             }
             session = PlaybackSession(id: "offline-" + UUID().uuidString, currentTime: position, duration: audio.media.duration, audioTracks: tracks, chapters: audio.chapters, displayTitle: audio.media.title, displayAuthor: audio.media.author)
-            offlineID = audio.id; offlineFiles = audio.files
+            offlineID = audio.id; offlineFiles = audio.files; offlineCover = audio.cover
             itemID = audio.media.libraryItemID; episodeID = audio.media.episodeID
             title = audio.media.title; author = audio.media.author; currentTime = position
             bookmarkSupported = false; nowPlayingArtwork = nil
@@ -318,6 +324,7 @@ import UIKit
             listeningID = try listening.beginOffline(audio, position: position, deviceID: deviceID)
             lastTick = Date(); lastSync = Date()
             try await seek(to: position, autoplay: wantsPlayback)
+            loadNowPlayingArtwork()
         } catch {
             guard preparationID == preparation else { return }
             wantsPlayback = false; failed(error)
@@ -1144,10 +1151,9 @@ extension ApplePlayback {
 }
 #endif
 
-#if os(tvOS)
-/// Clock updates belong to the timeline, not to the native focus and menu presentation hierarchy.
-@MainActor final class TVPlaybackClock: ObservableObject {
+/// Clock updates belong to the views that show time, not to every screen that observes the player: redrawing those each
+/// second interrupts scrolling and, on tvOS, the native focus and menu presentation hierarchy.
+@MainActor final class PlaybackClock: ObservableObject {
     @Published fileprivate(set) var currentTime: Double = 0
     @Published fileprivate(set) var sleepRemaining: Double?
 }
-#endif

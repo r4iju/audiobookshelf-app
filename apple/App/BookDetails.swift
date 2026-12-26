@@ -91,12 +91,12 @@ struct BookDetails: View {
                                         catch { recordLoadFailure(error.localizedDescription) }
                                     }
                                 }.buttonStyle(BorderlessButtonStyle())
-                                Button(l10n("Download {0}", file.metadata?.filename ?? l10n("supplementary PDF"))) { NativeHaptic.impact("download"); Task { await localDownloads.enqueue(item: book, episode: nil, supplementaryID: file.ino) } }.buttonStyle(BorderlessButtonStyle())
+                                DownloadControl(item: book, episode: nil, supplementaryID: file.ino, fileName: file.metadata?.filename ?? l10n("supplementary PDF"))
                             }
                         }
                     }
                 }
-            }.listRowBackground(Color.clear)
+            }.listRowBackground(Color.clear).modifier(HiddenRowSeparators())
             Group {
                 if let error {
                     RecoveryCard(message: error.message) {
@@ -124,7 +124,7 @@ struct BookDetails: View {
                 if episode == nil { ItemServerActionsSection(itemID: book.id, catalog: catalog).buttonStyle(BorderlessButtonStyle()) }
                 if let description = episode?.description ?? book.media.metadata.description, !description.isEmpty {
                     Section(header: Text(l10n(episode != nil ? "About this episode" : book.mediaType == "podcast" ? "About this podcast" : "About this book")).foregroundColor(ShelfStyle.secondaryText)) {
-                        Text(Self.plainDescription(description)).font(.body).lineSpacing(5).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: 720, alignment: .leading)
+                        PlainDescription(html: description)
                     }
                 }
                 if book.mediaType == "podcast", episode == nil {
@@ -132,13 +132,7 @@ struct BookDetails: View {
                 }
                 if let chapters = book.media.chapters, !chapters.isEmpty {
                     Section(header: Text(l10n("Chapters")).foregroundColor(ShelfStyle.secondaryText)) {
-                        ForEach(chapters) { chapter in
-                            HStack(alignment: .top) {
-                                Text(chapter.title).font(.body)
-                                Spacer()
-                                Text(ShelfTime.describe(chapter.end - chapter.start)).font(.caption).foregroundColor(ShelfStyle.secondaryText)
-                            }.padding(.vertical, 8)
-                        }
+                        ForEach(chapters) { chapter in ChapterRow(title: chapter.title, duration: chapter.end - chapter.start) }
                     }
                 }
             }.buttonStyle(BorderlessButtonStyle())
@@ -240,7 +234,7 @@ struct BookDetails: View {
                 }.nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint()).disabled(player.preparing || progressBusy).accessibilityIdentifier("play-book")
             }
             readingAction
-            VStack(alignment: .leading, spacing: 4) { secondaryDetailActions }.buttonStyle(BorderlessButtonStyle())
+            VStack(alignment: .leading, spacing: 4) { secondaryDetailActions }.buttonStyle(BorderlessButtonStyle()).multilineTextAlignment(.leading)
             if let progress = selectedProgress, (progress.currentTime ?? 0) > 0 {
                 VStack(alignment: .leading, spacing: 10) {
                     ProgressView(value: progress.fraction).accentColor(ShelfStyle.accent)
@@ -265,13 +259,10 @@ struct BookDetails: View {
 
     @ViewBuilder private var secondaryDetailActions: some View {
         if episode != nil || book.mediaType == "book" {
+            DownloadControl(item: book, episode: episode, ebookFormat: episode == nil ? book.media.ebookFile?.format : nil)
             Button(action: toggleFinished) {
                 Text(l10n(selectedProgress?.isFinished == true ? "Mark unfinished" : "Mark finished")).frame(minHeight: 44)
             }.disabled(progressBusy)
-            Button {
-                NativeHaptic.impact("download")
-                Task { await localDownloads.enqueue(item: book, episode: episode) }
-            } label: { Text(l10n("Download for offline")).frame(minHeight: 44) }
             if let progress = selectedProgress, (progress.progress ?? 0) > 0 || (progress.ebookProgress ?? 0) > 0 {
                 if #available(iOS 15, *) {
                     Button(role: .destructive) {
@@ -485,9 +476,10 @@ struct BookDetails: View {
             }
             }
         }
+        let episodes = visibleEpisodes
         Section(header: Text(l10n("Episode list")).foregroundColor(ShelfStyle.secondaryText)) {
-            if visibleEpisodes.isEmpty { CatalogStatus(title: l10n("No episodes found"), message: book.title, symbol: "waveform") }
-            ForEach(visibleEpisodes) { episode in
+            if episodes.isEmpty { CatalogStatus(title: l10n("No episodes found"), message: book.title, symbol: "waveform") }
+            ForEach(episodes) { episode in
                 NavigationLink(destination: BookDetails(item: book, catalog: catalog, progress: progress(for: episode), episode: episode)) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(episode.title).font(.headline).foregroundColor(.primary)
@@ -576,8 +568,33 @@ struct BookDetails: View {
             }
         }
     }
+}
 
-    private static func plainDescription(_ html: String) -> String {
+struct ChapterRow: View {
+    let title: String
+    let duration: Double
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title).font(.body)
+            Spacer(minLength: 0)
+            Text(ShelfTime.describe(duration)).font(.subheadline.monospacedDigit()).foregroundColor(ShelfStyle.secondaryText)
+        }.padding(.vertical, 8).accessibilityElement(children: .combine)
+    }
+}
+
+struct HiddenRowSeparators: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 15, *) { content.listRowSeparator(.hidden) } else { content }
+    }
+}
+
+/// A view of its own, so the markup is only stripped again when the description changes.
+private struct PlainDescription: View {
+    let html: String
+    var body: some View {
+        Text(Self.plain(html)).font(.body).lineSpacing(5).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: 720, alignment: .leading)
+    }
+    private static func plain(_ html: String) -> String {
         var value = html.replacingOccurrences(of: "(?i)<br\\s*/?>|</p>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
         for (entity, replacement) in [("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&amp;", "&")] {

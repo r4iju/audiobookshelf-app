@@ -5,7 +5,6 @@ struct CatalogShelf: View {
     @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.sizeCategory) private var sizeCategory
     @Environment(\.shelfAppearance) private var appearance
-    @EnvironmentObject private var downloads: NativeDownloads
     @EnvironmentObject private var connection: ConnectionStore
     @EnvironmentObject private var realtime: NativeRealtime
     @StateObject private var catalog: CatalogStore
@@ -427,6 +426,8 @@ struct BookArtwork: View {
     @State private var request: Task<Void, Never>?
     private var pixelDimension: Int { sizeCategory.isAccessibilityCategory ? 1280 : 640 }
     var body: some View {
+        // A cover that is already loaded shows at once, so a row scrolled back into view does not flash its placeholder.
+        let image = image ?? catalog.loadedArtwork(for: item, maximumPixelDimension: pixelDimension)
         RoundedRectangle(cornerRadius: 12).fill(image == nil ? appearance.card : .clear)
             .aspectRatio(1, contentMode: .fit)
             .overlay(Group {
@@ -439,7 +440,7 @@ struct BookArtwork: View {
             })
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .accessibilityHidden(true)
-            .onAppear { if image == nil { loadArtwork() } }
+            .onAppear { if self.image == nil { loadArtwork() } }
             .onChange(of: pixelDimension) { _ in loadArtwork() }
             .onDisappear { request?.cancel(); request = nil }
     }
