@@ -277,6 +277,9 @@ enum CatalogSort: String, CaseIterable {
         return (result, items.count - result.count)
     }
 
+    func loadedArtwork(for item: LibraryItem, maximumPixelDimension: Int) -> UIImage? {
+        covers.object(forKey: "\(item.id):\(maximumPixelDimension)" as NSString)
+    }
     func artwork(for item: LibraryItem, maximumPixelDimension: Int = 640) async -> UIImage? {
         let key = "\(item.id):\(maximumPixelDimension)" as NSString
         if let cached = covers.object(forKey: key) { return cached }

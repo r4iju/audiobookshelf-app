@@ -331,7 +331,6 @@ struct LibraryChooser: View {
 
 struct SavedConnectionsView: View {
     @Environment(\.nativeStrings) private var l10n
-    @EnvironmentObject private var downloads: NativeDownloads
     @EnvironmentObject private var connection: ConnectionStore
     var body: some View {
         NativeNavigation {

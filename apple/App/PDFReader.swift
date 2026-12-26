@@ -233,7 +233,7 @@ struct ReaderAudioControls: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(player.title).font(.caption).lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2)
             HStack(spacing: 4) {
-                Text(String(Int(player.currentTime))).font(.caption.monospacedDigit()).accessibilityIdentifier("reader-audio-elapsed")
+                PlaybackTime(player) { Text(String(Int(player.currentTime))).font(.caption.monospacedDigit()).accessibilityIdentifier("reader-audio-elapsed") }
                 Text(l10n("sec")).font(.caption).foregroundColor(ShelfStyle.secondaryText)
             }
         }
