@@ -76,17 +76,18 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
 /// The values a listening session was sent with.
 public struct SentListening {
     let id: String
-    let revision: UInt64
+    /// Nil when sent by a build that did not number its syncs.
+    let revision: UInt64?
     let currentTime: Double
     let timeListening: Double
     let updatedAt: Double
 
     /// `session` is an entry of a `local-all` request body.
     public init?(session: [String: Any]) {
-        guard let id = session["id"] as? String, let revision = (session["revision"] as? NSNumber)?.uint64Value,
+        guard let id = session["id"] as? String,
               let currentTime = session["currentTime"] as? Double, let timeListening = session["timeListening"] as? Double,
               let updatedAt = session["updatedAt"] as? Double else { return nil }
-        self.id = id; self.revision = revision; self.currentTime = currentTime; self.timeListening = timeListening; self.updatedAt = updatedAt
+        self.id = id; revision = (session["revision"] as? NSNumber)?.uint64Value; self.currentTime = currentTime; self.timeListening = timeListening; self.updatedAt = updatedAt
     }
 }
 
@@ -102,6 +103,8 @@ public struct SentListening {
         let episodeID: String?
         let time: Double
         let updatedAt: Double
+        /// How often the progress had been discarded when this position was reached; nil when not known.
+        var generation: Int?
     }
     public enum Failure: LocalizedError {
         case invalidData, storageFull
@@ -192,6 +195,41 @@ public struct SentListening {
         positions.first { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && $0.updatedAt >= newerThan }?.time
     }
 
+    /// The newest known position, unless the progress was discarded after it was reached.
+    public func cachedPosition(for media: ListeningMedia, account: AccountIdentity) -> Double? {
+        guard let position = positions.first(where: { $0.account == account && $0.itemID == media.libraryItemID && $0.episodeID == media.episodeID }),
+              position.generation.map({ $0 == media.progressGeneration ?? 0 }) ?? true else { return nil }
+        return position.time
+    }
+
+    /// Whether the session is still kept, so it may be sent again.
+    public func holds(id: String) -> Bool { records.contains { $0.id == id } }
+
+    /// Remembers every position of the server that is newer than the one known here, in one save.
+    public func rememberRemoteProgress(_ rows: [MediaProgress], account: AccountIdentity) throws {
+        struct Title: Hashable { let itemID: String, episodeID: String? }
+        var next = positions
+        var known: [Title: Int] = [:]
+        for (index, position) in next.enumerated() where position.account == account { known[Title(itemID: position.itemID, episodeID: position.episodeID)] = index }
+        var changed = false
+        for row in rows {
+            guard let time = row.currentTime, let updatedAt = row.lastUpdate else { continue }
+            guard time.isFinite, time >= 0, updatedAt.isFinite else { throw Failure.invalidData }
+            let position = Position(account: account, itemID: row.libraryItemId, episodeID: row.episodeId, time: time, updatedAt: updatedAt, generation: row.progressGeneration)
+            let title = Title(itemID: position.itemID, episodeID: position.episodeID)
+            if let index = known[title] {
+                let old = next[index]
+                guard old.updatedAt < updatedAt || old.updatedAt == updatedAt && (old.time != time || old.generation != position.generation) else { continue }
+                next[index] = position
+            } else {
+                known[title] = next.count
+                next.append(position)
+            }
+            changed = true
+        }
+        if changed { try commit(records, positions: next) }
+    }
+
     public func rememberRemotePosition(account: AccountIdentity, itemID: String, episodeID: String?, time: Double, updatedAt: Double) throws {
         guard time.isFinite, time >= 0, updatedAt.isFinite else { throw Failure.invalidData }
         var next = positions
@@ -214,25 +252,34 @@ public struct SentListening {
     public func freeze(_ sent: SentListening, account: AccountIdentity) throws {
         guard let index = records.firstIndex(where: { $0.id == sent.id && $0.account == account && $0.frozen != true }) else { return }
         let current = records[index]
-        guard sent.revision > 0, sent.revision <= current.revision else { throw Failure.invalidData }
+        let revision: UInt64, changed: Bool
+        if let known = sent.revision {
+            guard known > 0, known <= current.revision else { throw Failure.invalidData }
+            revision = known; changed = current.revision > known
+        } else {
+            changed = sent.currentTime != current.currentTime || sent.timeListening != current.timeListening || sent.updatedAt != current.updatedAt
+            revision = changed ? current.acknowledged + 1 : current.revision
+        }
+        guard revision < .max - 1 else { throw Failure.invalidData }
         var next = records
         next[index].currentTime = sent.currentTime
         next[index].timeListening = sent.timeListening
         next[index].updatedAt = sent.updatedAt
-        next[index].revision = sent.revision
-        next[index].acknowledged = min(current.acknowledged, sent.revision)
+        next[index].revision = revision
+        next[index].acknowledged = min(current.acknowledged, revision)
         next[index].closed = true
         next[index].player = nil
         next[index].frozen = true
-        if !current.closed || current.revision > sent.revision {
+        if !current.closed || changed {
             let media = current.media
             next.insert(ListeningRecord(
                 id: UUID().uuidString.lowercased(), account: account,
                 media: ListeningMedia(itemID: media.libraryItemID, episodeID: media.episodeID, title: media.title, author: media.author, mediaType: media.mediaType,
                                       duration: media.duration, startTime: sent.currentTime, progressGeneration: media.progressGeneration),
-                deviceID: current.deviceID, startedAt: sent.updatedAt, updatedAt: current.updatedAt, currentTime: current.currentTime,
-                timeListening: max(current.timeListening - sent.timeListening, 0), revision: current.revision,
-                acknowledged: max(current.acknowledged, sent.revision), closed: current.closed, player: current.player ?? current.id), at: index + 1)
+                // Not when the frozen part ended: the clock may have been set back since, and a session that ends before it starts is refused.
+                deviceID: current.deviceID, startedAt: current.startedAt, updatedAt: current.updatedAt, currentTime: current.currentTime,
+                timeListening: max(current.timeListening - sent.timeListening, 0), revision: changed ? max(current.revision, revision + 1) : revision,
+                acknowledged: max(current.acknowledged, revision), closed: current.closed, player: current.player ?? current.id), at: index + 1)
         }
         if next[index].acknowledged == next[index].revision { next.remove(at: index) }
         try commit(next)
@@ -248,7 +295,8 @@ public struct SentListening {
     }
 
     private func remember(_ record: ListeningRecord, in positions: inout [Position]) {
-        remember(Position(account: record.account, itemID: record.media.libraryItemID, episodeID: record.media.episodeID, time: record.currentTime, updatedAt: record.updatedAt), in: &positions)
+        remember(Position(account: record.account, itemID: record.media.libraryItemID, episodeID: record.media.episodeID, time: record.currentTime, updatedAt: record.updatedAt,
+                          generation: record.media.progressGeneration ?? 0), in: &positions)
     }
     private func remember(_ position: Position, in positions: inout [Position]) {
         if let index = positions.firstIndex(where: { $0.account == position.account && $0.itemID == position.itemID && $0.episodeID == position.episodeID }) {

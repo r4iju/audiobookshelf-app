@@ -712,12 +712,27 @@ import XCTest
         try? await sync.flush()
         XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
         try sync.record(id: id, position: 90, listened: 60)
+        // Earlier builds sent neither field.
+        try rewriteSentSessions { $0["revision"] = nil; $0["progressGeneration"] = nil }
 
         harness.openStores()
         await harness.player.restoreListening()
         XCTAssertEqual(server[book, nil]?.time, 90, "The position saved on this device never reached the server")
         XCTAssertEqual(server.listened(book), 90)
         XCTAssertFalse(try harness.player.listening.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
+    }
+
+    private func rewriteSentSessions(_ change: (inout [String: Any]) -> Void) throws {
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: publications)) as? [String: Any])
+        document["writes"] = try XCTUnwrap(document["writes"] as? [[String: Any]]).map { write in
+            var write = write
+            let sent = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(write["body"] as? String)))
+            var body = try XCTUnwrap(JSONSerialization.jsonObject(with: sent) as? [String: Any])
+            body["sessions"] = try XCTUnwrap(body["sessions"] as? [[String: Any]]).map { session in var session = session; change(&session); return session }
+            write["body"] = try JSONSerialization.data(withJSONObject: body).base64EncodedString()
+            return write
+        }
+        try JSONSerialization.data(withJSONObject: document).write(to: publications)
     }
 
     func testStreamingATitleContinuesFromListeningTheServerLostToALateSync() async throws {
@@ -740,6 +755,48 @@ import XCTest
         await harness.player.start(item: try await harness.api.item(id: book))
         harness.player.pause()
         XCTAssertEqual(harness.player.currentTime, 15, accuracy: 0.05, "Playback went back to the position the server held")
+    }
+
+    /// A title discarded on another device after this one's sync was replayed: its row is gone, and a server that counts
+    /// discards has a new generation.
+    private func startAfterADiscardElsewhere(generation: Int?) async throws {
+        let sync = harness.player.listening
+        let id = try await sync.begin(media: media(book), deviceID: "device-discarded")
+        try sync.record(id: id, position: 15, listened: 15)
+        server.holdNextWrite(item: book)
+        try? await sync.flush()
+        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
+        try sync.finish(id: id)
+        try await sync.flush()
+        XCTAssertEqual(server[book, nil]?.time, 15, "Precondition: the replay was accepted")
+        server.remove(id: server.id(book, nil))
+        harness.stub.route("POST", api + "/items/" + book + "/play") { _ in
+            var session: [String: Any] = ["id": "stream-1", "currentTime": 0, "duration": 20,
+                                          "audioTracks": [["contentUrl": "/audio.wav", "startOffset": 0, "duration": 20]]]
+            if let generation { session["progressGeneration"] = generation }
+            return .json(200, session)
+        }
+        await harness.player.start(item: try await harness.api.item(id: book))
+        harness.player.pause()
+    }
+
+    func testStreamingATitleDiscardedOnAnotherDeviceStartsOver() async throws {
+        try await startAfterADiscardElsewhere(generation: 1)
+        XCTAssertEqual(harness.player.currentTime, 0, accuracy: 0.05, "The discarded position came back")
+    }
+
+    func testStreamingATitleDiscardedOnAnotherDeviceStartsOverWithoutGenerations() async throws {
+        try await startAfterADiscardElsewhere(generation: nil)
+        XCTAssertEqual(harness.player.currentTime, 0, accuracy: 0.05, "The discarded position came back")
+    }
+
+    func testOpeningADownloadWithARevokedSignInAsksForItInsteadOfPlaying() async throws {
+        harness.stub.route("GET", api + "/me") { _ in .status(401) }
+        harness.stub.route("POST", "/abs/auth/refresh") { _ in .status(401) }
+        await harness.player.startOffline(try audio(book))
+        XCTAssertTrue(harness.player.needsSignIn)
+        XCTAssertFalse(harness.player.playing)
+        XCTAssertNil(harness.player.session)
     }
 
     func testOpeningADownloadUsesNewerProgressFromAnotherDevice() async throws {

@@ -241,7 +241,7 @@ import UIKit
                 return
             }
             // At the end the server's own start applies, since a finished title starts over.
-            if let position = try listening.unsettledPosition(account: account, itemID: item.id, episodeID: episode?.id),
+            if let position = try listening.unsettledPosition(of: ListeningMedia(item: item, episode: episode, session: result), account: account),
                position < result.duration - 1 { result.currentTime = position }
             session = result
             pausedAt = nil
@@ -310,7 +310,7 @@ import UIKit
             try await finishProgressReset(account: audio.account, itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID)
             guard preparationID == preparation else { return }
             // Recording starts at once, so opening at an old position would replace newer progress from elsewhere.
-            await listening.refreshPositions(account: audio.account, within: 3)
+            try await listening.refreshPositions(account: audio.account, within: 3)
             guard preparationID == preparation else { return }
             try await suspendForConnectionChange(preservingIntent: initialIntent)
             preparationID = preparation; preparing = true
