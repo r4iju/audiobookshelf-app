@@ -29,6 +29,8 @@ struct ProgressResetIntent: Codable, Equatable {
         let task: Task<Void, Error>
     }
     private var request: Transfer?
+    /// The titles the server last listed progress for.
+    private var listed: (account: AccountIdentity, titles: Set<[String]>)?
     /// Whether the last flush met listening the server did not take. It is kept and sent again.
     private(set) var rejected = false
     private let resetsRecord: SavedRecord
@@ -125,6 +127,7 @@ struct ProgressResetIntent: Codable, Equatable {
         let transfer = Task { @MainActor in
             // Also covers a sync cut off by the app ending. One that cannot be saved stays held back by the ledger.
             for sent in publications.unansweredListening(account: account) { try? journal.freeze(sent, account: account) }
+            publications.settleListening(account: account, holding: journal.holds)
             // Listening that is held back or rejected stays on this device and stops no other.
             var waiting: Set<String> = []
             var rejected = false
@@ -158,30 +161,36 @@ struct ProgressResetIntent: Codable, Equatable {
         try rememberRemoteProgress(user, account: account)
     }
 
-    /// Asks the server for newer positions, waiting no longer than `seconds`. A later answer is still kept.
-    func refreshPositions(account: AccountIdentity, within seconds: Double) async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            var waiting: CheckedContinuation<Void, Never>? = continuation
-            func proceed() { waiting?.resume(); waiting = nil }
-            Task { @MainActor in try? await refreshPositions(account: account); proceed() }
+    /// Asks the server for newer positions, waiting no longer than `seconds`. A later answer is still kept. Throws only
+    /// when the server no longer accepts the sign-in.
+    func refreshPositions(account: AccountIdentity, within seconds: Double) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            var waiting: CheckedContinuation<Void, Error>? = continuation
+            func proceed(_ result: Result<Void, Error> = .success(())) { waiting?.resume(with: result); waiting = nil }
+            Task { @MainActor in
+                do { try await refreshPositions(account: account); proceed() }
+                catch APIError.signInRequired { proceed(.failure(APIError.signInRequired)) }
+                catch { proceed() }
+            }
             Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); proceed() }
         }
     }
 
     /// This device's newest position when the server may not hold it: listening is unsent, or an unanswered
-    /// write may have rewound it.
-    func unsettledPosition(account: AccountIdentity, itemID: String, episodeID: String?) throws -> Double? {
-        guard try publications.unresolved(account: account, itemID: itemID, episodeID: episodeID)
-            || hasLocalListening(account: account, itemID: itemID, episodeID: episodeID, newerThan: nil) else { return nil }
-        return try loaded().cachedPosition(account: account, itemID: itemID, episodeID: episodeID, newerThan: 0)
+    /// write may have rewound it. Nil once the progress was discarded elsewhere.
+    func unsettledPosition(of media: ListeningMedia, account: AccountIdentity) throws -> Double? {
+        let itemID = media.libraryItemID, episodeID = media.episodeID
+        if try !hasLocalListening(account: account, itemID: itemID, episodeID: episodeID, newerThan: nil) {
+            // Everything was delivered, so a server that lists no progress discarded it.
+            guard publications.unresolved(account: account, itemID: itemID, episodeID: episodeID),
+                  listed.map({ $0.account != account || $0.titles.contains([itemID, episodeID ?? ""]) }) ?? true else { return nil }
+        }
+        return try loaded().cachedPosition(for: media, account: account)
     }
 
     func rememberRemoteProgress(_ user: CurrentUser, account: AccountIdentity) throws {
-        let journal = try loaded()
-        for progress in user.mediaProgress {
-            guard let position = progress.currentTime, let updated = progress.lastUpdate else { continue }
-            try journal.rememberRemotePosition(account: account, itemID: progress.libraryItemId, episodeID: progress.episodeId, time: position, updatedAt: updated)
-        }
+        listed = (account, Set(user.mediaProgress.map { [$0.libraryItemId, $0.episodeId ?? ""] }))
+        try loaded().rememberRemoteProgress(user.mediaProgress, account: account)
     }
 
     func cancelTransfers() async {

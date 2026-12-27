@@ -334,6 +334,7 @@ public struct MediaProgress: Codable, Identifiable {
     public let ebookLocation: String?
     public let ebookProgress: Double?
     public let lastUpdate: Double?
+    public let progressGeneration: Int?
     public var id: String { libraryItemId + ":" + (episodeId ?? "book") }
     public var fraction: Double { min(max(progress ?? 0, 0), 1) }
 }

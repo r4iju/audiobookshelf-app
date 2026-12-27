@@ -18,6 +18,27 @@ final class ListeningJournalTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), corrupt)
     }
 
+    /// The server refuses a session that ends before it starts.
+    @MainActor
+    func testListeningAfterAFrozenSyncStaysValidWhenTheClockIsSetBack() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let account = try AccountIdentity(server: "https://books.example", userID: "reader")
+        let journal = try ListeningJournal(file: file)
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let id = try journal.begin(account: account, media: Self.media(), deviceID: "device", at: start)
+        try journal.record(id: id, position: 4, listened: 4, at: start.addingTimeInterval(600))
+        let sent = try XCTUnwrap(SentListening(session: XCTUnwrap(journal.pending(account: account).first).payload))
+        try journal.freeze(sent, account: account)
+        try journal.record(id: id, position: 9, listened: 5, at: start.addingTimeInterval(540))
+        try journal.finish(id: id)
+        let pending = journal.pending(account: account)
+        XCTAssertEqual(pending.map(\.timeListening).sorted(), [4, 5])
+        for record in pending {
+            XCTAssertLessThanOrEqual(try XCTUnwrap(record.payload["startedAt"] as? Double), try XCTUnwrap(record.payload["updatedAt"] as? Double))
+        }
+    }
+
     @MainActor
     func testBoundedJournalEvictsOldRemoteCacheButKeepsPendingListening() throws {
         let suite = "ListeningJournalQA." + UUID().uuidString

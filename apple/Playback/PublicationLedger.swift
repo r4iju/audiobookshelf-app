@@ -16,7 +16,8 @@ import Foundation
 ///
 /// An unresolved listening sync holds back only its own session: that is never sent with another
 /// total, and later listening goes to a new session (`ListeningJournal.freeze`). A late handler can
-/// then not undo listened time, and a position it rewinds is still newer on this device.
+/// then not undo listened time, and a position it rewinds is still newer on this device. Once that session was
+/// delivered, only the fact that its title still has an unanswered write is kept (`settleListening`).
 @MainActor final class PublicationLedger {
     struct Write: Codable, Equatable {
         let id: UUID
@@ -28,6 +29,8 @@ import Foundation
         /// The body exactly as sent. Headers, and with them the token, are not kept.
         let body: Data?
         let issuedAt: Double
+        /// Set, with no body, once the listening of an unanswered sync was delivered by another one.
+        var delivered: Bool?
 
         func concerns(_ other: Write) -> Bool { account == other.account && itemID == other.itemID && episodeID == other.episodeID }
 
@@ -55,12 +58,22 @@ import Foundation
             return result
         }
 
+        var isListening: Bool { delivered == true || sessions != nil }
+
+        /// Whether both sent the same for a session. Builds that did not send `revision` and `progressGeneration` are
+        /// compared by the rest.
+        private static func same(_ one: [String: Any], _ other: [String: Any]) -> Bool {
+            var one = one, other = other
+            for key in ["revision", "progressGeneration"] where one[key] == nil || other[key] == nil { one[key] = nil; other[key] = nil }
+            return (one as NSDictionary).isEqual(other as NSDictionary)
+        }
+
         /// Whether this unresolved write must keep `other` from being sent.
         func holdsBack(_ other: Write) -> Bool {
-            guard concerns(other), !repeats(other) else { return false }
+            guard delivered != true, concerns(other), !repeats(other) else { return false }
             guard let sessions else { return true }
             return (other.sessions ?? [:]).contains { id, session in
-                sessions[id].map { !($0 as NSDictionary).isEqual(session as NSDictionary) } ?? false
+                sessions[id].map { !Self.same($0, session) } ?? false
             }
         }
     }
@@ -142,7 +155,7 @@ import Foundation
     func holdsBack(account: AccountIdentity, itemID: String, episodeID: String?) -> Bool {
         guard let document else { return true }
         if let unreadable = document.unreadableBefore, (document.restarts[account.server] ?? 0) < unreadable { return true }
-        return document.writes.contains { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && $0.sessions == nil }
+        return document.writes.contains { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !$0.isListening }
     }
 
     /// The account's listening sessions whose sync got no answer, as they were sent.
@@ -157,7 +170,7 @@ import Foundation
         guard let document else { return true }
         if let unreadable = document.unreadableBefore, (document.restarts[account.server] ?? 0) < unreadable { return true }
         return document.writes.contains {
-            $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !active.contains($0.id) && $0.sessions == nil
+            $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !active.contains($0.id) && !$0.isListening
         }
     }
 
@@ -183,7 +196,7 @@ import Foundation
 
     private func summary(account: AccountIdentity, excluding excluded: Set<UUID>) -> Waiting {
         guard let document else { return Waiting(unreadable: true) }
-        let titles = Set(document.writes.filter { $0.account == account && !excluded.contains($0.id) && $0.sessions == nil }.map { [$0.itemID, $0.episodeID ?? ""] }).count
+        let titles = Set(document.writes.filter { $0.account == account && !excluded.contains($0.id) && !$0.isListening }.map { [$0.itemID, $0.episodeID ?? ""] }).count
         let unreadable = document.unreadableBefore.map { (document.restarts[account.server] ?? 0) < $0 } ?? false
         return Waiting(titles: titles, unreadable: unreadable, restartRequested: document.requests?[account.server] != nil)
     }
@@ -234,7 +247,13 @@ import Foundation
         if let unreadable = next.unreadableBefore, (next.restarts[write.account.server] ?? 0) < unreadable { throw Failure.waiting }
         guard !next.writes.contains(where: { $0.holdsBack(write) }) else { throw Failure.waiting }
         next.writes.append(write)
-        try save(next)
+        while true {
+            do { return try save(next) } catch ListeningJournal.Failure.storageFull {
+                // Without its oldest delivered sync only a discard of that title no longer waits for a restart.
+                guard let oldest = next.writes.firstIndex(where: { $0.delivered == true }) else { throw ListeningJournal.Failure.storageFull }
+                next.writes.remove(at: oldest)
+            }
+        }
     }
 
     /// Removes a write that was answered, or certainly never sent.
@@ -243,6 +262,28 @@ import Foundation
         guard next.writes.contains(where: { $0.id == id }) else { return }
         next.writes.removeAll { $0.id == id }
         try save(next)
+    }
+
+    /// Keeps the record of unanswered listening syncs small, since each lost answer adds one until a restart is confirmed.
+    /// A repeated sync is kept once. One whose sessions this device no longer holds was delivered since and is never sent
+    /// again, so it needs no body, and one per title is enough. The newest is kept: a restart that ended it ended the rest.
+    func settleListening(account: AccountIdentity, holding: (String) -> Bool) {
+        guard var next = document else { return }
+        var kept: [Write] = []
+        for var write in next.writes.reversed() {
+            if write.account == account, !active.contains(write.id), write.isListening {
+                if let sessions = write.sessions, !sessions.keys.contains(where: holding) {
+                    write = Write(id: write.id, account: account, itemID: write.itemID, episodeID: write.episodeID, method: write.method, path: write.path,
+                                  body: nil, issuedAt: write.issuedAt, delivered: true)
+                }
+                if kept.contains(where: { !active.contains($0.id) && $0.concerns(write) && $0.delivered == write.delivered && $0.repeats(write) }) { continue }
+            }
+            kept.append(write)
+        }
+        kept.reverse()
+        guard kept != next.writes else { return }
+        next.writes = kept
+        try? save(next)
     }
 
     /// A gateway answering for the server says nothing about the server's own handler.
