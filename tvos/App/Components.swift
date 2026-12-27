@@ -81,7 +81,7 @@ struct CoverView: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(white: 0.2), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
-            if let cover { Image(uiImage: cover).resizable().scaledToFill() }
+            if let cover { Image(uiImage: cover).resizable().scaledToFit() }
             else if loaded {
                 Image(systemName: podcast ? "mic.fill" : "book.closed.fill")
                     .font(.system(size: 64)).foregroundStyle(.secondary)
@@ -99,6 +99,7 @@ struct CoverView: View {
 
 /// A focusable cover with title, author and listening state that stays legible across the room.
 struct ItemTile: View {
+    @Environment(\.isFocused) private var isFocused
     @EnvironmentObject private var catalog: CatalogStore
     @Environment(\.nativeStrings) private var l10n
     let item: LibraryItem
@@ -128,10 +129,10 @@ struct ItemTile: View {
                 }
             }
             .frame(width: width, height: width)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
             Text(episode?.title ?? item.title).font(.system(size: 26, weight: .semibold)).lineLimit(2)
                 .frame(width: width, height: 68, alignment: .topLeading)
-            Text(episode != nil ? item.title : item.author.isEmpty ? " " : item.author).font(.system(size: 21)).foregroundStyle(.secondary).lineLimit(1)
+            Text(episode != nil ? item.title : item.author.isEmpty ? " " : item.author).font(.system(size: 21)).foregroundStyle(isFocused ? .primary : .secondary).lineLimit(1)
                 .frame(width: width, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
@@ -151,7 +152,7 @@ struct StatusMessage: View {
             Image(systemName: "wifi.exclamationmark").font(.system(size: 60)).foregroundStyle(.secondary)
             Text(text).font(.title3).multilineTextAlignment(.center).frame(maxWidth: 1100)
                 .accessibilityIdentifier(identifier)
-            Button(l10n("Try again"), action: retry).accessibilityIdentifier(retryIdentifier)
+            Button(l10n("Try again"), action: retry).nativeGlassButton().accessibilityIdentifier(retryIdentifier)
         }
         .frame(maxWidth: .infinity)
         .padding(60)
@@ -161,6 +162,19 @@ struct StatusMessage: View {
 extension LibraryItem { var isPodcast: Bool { mediaType == "podcast" } }
 extension Library { var isPodcast: Bool { mediaType == "podcast" } }
 extension Episode { var playableDuration: Double? { duration ?? audioFile?.duration } }
+
+extension View {
+    /// Keep the native navigation bar while giving its title an explicit readable type role.
+    func tvNavigationTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title).font(.title.bold()).foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+}
 
 enum TileGrid {
     static let columns = [GridItem(.adaptive(minimum: 260, maximum: 260), spacing: 48, alignment: .top)]
@@ -176,5 +190,68 @@ enum Route: Hashable {
     static func to(_ item: LibraryItem) -> Route {
         if let episode = item.recentEpisode, item.isPodcast { return .episode(item, episodeID: episode.id) }
         return .item(item)
+    }
+}
+
+/// Complete read-only content remains in the remote's focus path so it can scroll into view.
+struct TVReadableText: View {
+    let text: String
+    let identifier: String
+    @FocusState private var focusedPassage: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(passages.enumerated()), id: \.offset) { index, passage in
+                Text(passage)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(focusedPassage == index ? 0.16 : 0)))
+                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(focusedPassage == index ? 0.6 : 0), lineWidth: 2) }
+                    .focusable()
+                    .focused($focusedPassage, equals: index)
+                    .accessibilityIdentifier(index == 0 ? identifier : identifier + ".passage.\(index)")
+            }
+        }
+    }
+
+    /// A terminal oversized focus item cannot scroll past its initial viewport on TV.
+    /// Keep every character, preferring complete paragraphs and sentences in reachable reading regions.
+    private var passages: [String] {
+        var result: [String] = []
+        var start = text.startIndex
+        while let end = text.index(start, offsetBy: 600, limitedBy: text.endIndex), end < text.endIndex {
+            let region = text[start..<end]
+            let paragraph = region.lastIndex(of: "\n")
+            let sentence = region.lastIndex(where: { ".!?。！？".contains($0) })
+            let whitespace = region.lastIndex(where: \.isWhitespace)
+            let boundary = (paragraph ?? sentence ?? whitespace).map { text.index(after: $0) } ?? end
+            result.append(String(text[start..<boundary]))
+            start = boundary
+        }
+        result.append(String(text[start...]))
+        return result
+    }
+}
+
+/// Opaque content backdrop; native navigation and focused controls supply the glass layer.
+struct TVSceneBackground: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.035, green: 0.04, blue: 0.055)
+            if contrast != .increased, !reduceTransparency {
+                RadialGradient(colors: [Color(red: 0.15, green: 0.13, blue: 0.11), .clear],
+                               center: .topLeading, startRadius: 0, endRadius: 1500)
+                RadialGradient(colors: [Color(red: 0.07, green: 0.10, blue: 0.16), .clear],
+                               center: .bottomTrailing, startRadius: 0, endRadius: 1100)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }

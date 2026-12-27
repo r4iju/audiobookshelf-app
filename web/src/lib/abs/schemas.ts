@@ -27,6 +27,7 @@ export const permissionsSchema = z.looseObject({
   update: z.boolean().default(false),
   delete: z.boolean().default(false),
   upload: z.boolean().default(false),
+  createEreader: z.boolean().default(false),
   accessExplicitContent: z.boolean().default(false),
 });
 
@@ -70,6 +71,7 @@ export const userSchema = z.looseObject({
     update: false,
     delete: false,
     upload: false,
+    createEreader: false,
     accessExplicitContent: false,
   }),
   librariesAccessible: z.array(z.string()).default([]),
@@ -92,6 +94,7 @@ export const librarySchema = z.looseObject({
   mediaType: z.enum(["book", "podcast"]),
   icon: z.string().nullish(),
   displayOrder: z.number().default(0),
+  isArchived: z.boolean().default(false),
   folders: z.array(z.looseObject({ id: z.string(), fullPath: z.string() })).default([]),
   settings: z.looseObject({ coverAspectRatio: z.number().default(1) }).nullish(),
 });
@@ -206,12 +209,16 @@ export type PodcastEpisode = z.infer<typeof podcastEpisodeSchema>;
 const episodeDownloadSchema = z.looseObject({ id: z.string(), episodeDisplayTitle: nullableString });
 
 export const libraryItemSchema = z.looseObject({
+  progressGeneration: z.number().int().nonnegative().optional(),
+  progressGenerations: z.record(z.string(), z.number().int().nonnegative()).optional(),
   id: z.string(),
   libraryId: z.string(),
   mediaType: z.enum(["book", "podcast"]),
   addedAt: z.number().nullish(),
   updatedAt: z.number().nullish(),
   isMissing: z.boolean().nullish(),
+  historyOnly: z.boolean().optional(),
+  historicalTagsUnknown: z.boolean().optional(),
   isInvalid: z.boolean().nullish(),
   media: z.looseObject({
     metadata: bookMetadataSchema,
@@ -344,6 +351,7 @@ export type SearchResults = z.infer<typeof searchResultsSchema>;
 
 export const collectionSchema = z.looseObject({
   id: z.string(),
+  userId: z.string().optional(),
   libraryId: z.string(),
   name: z.string(),
   description: nullableString,
@@ -380,6 +388,7 @@ export const recentEpisodesSchema = z.looseObject({
 });
 
 export const playbackSessionSchema = z.looseObject({
+  progressGeneration: z.number().int().nonnegative().optional(),
   id: z.string(),
   libraryItemId: z.string(),
   episodeId: nullableString,

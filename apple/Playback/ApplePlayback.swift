@@ -5,7 +5,19 @@ import UIKit
 
 @MainActor final class ApplePlayback: ObservableObject {
     @Published private(set) var session: PlaybackSession?
-    @Published private(set) var currentTime: Double = 0
+    let clock = PlaybackClock()
+    private(set) var currentTime: Double {
+        get { clock.currentTime }
+        set {
+            let chapters = session?.chapters ?? []
+            func started(at time: Double) -> Int? { chapters.lastIndex { $0.start <= time } }
+            func playing(at time: Double) -> Int? { chapters.lastIndex { $0.start <= time && time < $0.end } }
+            if started(at: currentTime) != started(at: newValue) || playing(at: currentTime) != playing(at: newValue) {
+                objectWillChange.send()
+            }
+            clock.currentTime = newValue
+        }
+    }
     @Published private(set) var playing = false
     @Published private(set) var wantsPlayback = false
     @Published private(set) var preparing = false
@@ -43,7 +55,13 @@ import UIKit
     @Published private(set) var bookmarks: [Bookmark] = []
     @Published private(set) var bookmarkBusy = false
     @Published private(set) var bookmarkError: String?
-    @Published private(set) var sleepRemaining: Double?
+    private(set) var sleepRemaining: Double? {
+        get { clock.sleepRemaining }
+        set {
+            if (clock.sleepRemaining == nil) != (newValue == nil) { objectWillChange.send() }
+            clock.sleepRemaining = newValue
+        }
+    }
     @Published private(set) var sleepChapterEnd: Double?
     var audioVolume: Float { player.volume }
     private var sleepTask: Task<Void, Never>?
@@ -78,6 +96,7 @@ import UIKit
     }
     @Published private(set) var offlineID: String?
     private var offlineFiles: [URL]?
+    private var offlineCover: URL?
     #if os(iOS)
     private var streamCellularConsent: Bool?
     private var networkEpoch = UUID()
@@ -196,7 +215,8 @@ import UIKit
             if let readingPublication { _ = try? await readingPublication.value }
             if let progressReset { _ = try? await progressReset.value }
             guard preparationID == preparation else { return }
-            try await finishProgressReset(account: try await api.currentAccount(), itemID: item.id, episodeID: episode?.id)
+            let account = try await api.currentAccount()
+            try await finishProgressReset(account: account, itemID: item.id, episodeID: episode?.id)
             guard preparationID == preparation else { return }
             try await closeCurrentSession()
             let requestGeneration = generation
@@ -215,11 +235,14 @@ import UIKit
                 deviceID = UUID().uuidString
                 UserDefaults.standard.set(deviceID, forKey: Self.deviceKey)
             }
-            let result = try await api.play(itemID: item.id, episodeID: episode?.id, deviceID: deviceID)
+            var result = try await api.play(itemID: item.id, episodeID: episode?.id, deviceID: deviceID)
             guard requestGeneration == generation else {
                 try await api.closeStream(sessionID: result.id)
                 return
             }
+            // At the end the server's own start applies, since a finished title starts over.
+            if let position = try listening.unsettledPosition(of: ListeningMedia(item: item, episode: episode, session: result), account: account),
+               position < result.duration - 1 { result.currentTime = position }
             session = result
             pausedAt = nil
             interruptedGeneration = nil
@@ -233,16 +256,28 @@ import UIKit
             listeningID = try await listening.begin(media: ListeningMedia(item: item, episode: episode, session: result), deviceID: deviceID)
             lastTick = Date(); lastSync = Date()
             try await seek(to: result.currentTime, autoplay: wantsPlayback)
-            Task { @MainActor [weak self] in
-                guard let self, let data = try? await self.api.coverData(itemID: item.id),
-                      self.session?.id == result.id, let image = UIImage(data: data) else { return }
-                self.nowPlayingArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                self.updateNowPlaying()
-            }
+            loadNowPlayingArtwork()
         } catch {
             guard preparationID == preparation else { return }
             wantsPlayback = false
             failed(error)
+        }
+    }
+
+    /// The cover of the open media, from the download when it is one.
+    func coverData() async -> Data? {
+        if offlineID != nil, let offlineCover, let data = try? Data(contentsOf: offlineCover) { return data }
+        guard let itemID else { return nil }
+        return try? await api.coverData(itemID: itemID)
+    }
+
+    private func loadNowPlayingArtwork() {
+        let id = session?.id
+        Task { @MainActor [weak self] in
+            guard let self, let data = await self.coverData(), self.session?.id == id,
+                  let image = await ArtworkImage.decode(data), self.session?.id == id else { return }
+            self.nowPlayingArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            self.updateNowPlaying()
         }
     }
 
@@ -274,6 +309,9 @@ import UIKit
             guard try await api.currentAccount() == audio.account else { throw APIError.signInRequired }
             try await finishProgressReset(account: audio.account, itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID)
             guard preparationID == preparation else { return }
+            // Recording starts at once, so opening at an old position would replace newer progress from elsewhere.
+            try await listening.refreshPositions(account: audio.account, within: 3)
+            guard preparationID == preparation else { return }
             try await suspendForConnectionChange(preservingIntent: initialIntent)
             preparationID = preparation; preparing = true
             let request = generation
@@ -284,7 +322,7 @@ import UIKit
                 AudioTrack(contentUrl: file.absoluteString, metadata: nil, startOffset: track.startOffset, duration: track.duration)
             }
             session = PlaybackSession(id: "offline-" + UUID().uuidString, currentTime: position, duration: audio.media.duration, audioTracks: tracks, chapters: audio.chapters, displayTitle: audio.media.title, displayAuthor: audio.media.author)
-            offlineID = audio.id; offlineFiles = audio.files
+            offlineID = audio.id; offlineFiles = audio.files; offlineCover = audio.cover
             itemID = audio.media.libraryItemID; episodeID = audio.media.episodeID
             title = audio.media.title; author = audio.media.author; currentTime = position
             bookmarkSupported = false; nowPlayingArtwork = nil
@@ -293,6 +331,7 @@ import UIKit
             listeningID = try listening.beginOffline(audio, position: position, deviceID: deviceID)
             lastTick = Date(); lastSync = Date()
             try await seek(to: position, autoplay: wantsPlayback)
+            loadNowPlayingArtwork()
         } catch {
             guard preparationID == preparation else { return }
             wantsPlayback = false; failed(error)
@@ -353,8 +392,9 @@ import UIKit
         do { try await seek(to: currentTime + amount, autoplay: wantsPlayback) }
         catch { failed(error) }
     }
-    func seek(to time: Double, autoplay: Bool) async throws {
+    func seek(to time: Double, autoplay: Bool, preservingPause: Bool = false) async throws {
         guard !closing, let session, session.position(at: time) != nil else { return }
+        if !preservingPause { pausedAt = nil }
         playbackIntent = UUID()
         wantsPlayback = autoplay && !needsSignIn
         let target = min(max(time.isFinite ? time : 0, 0), session.duration)
@@ -489,7 +529,7 @@ import UIKit
                 recoveryTarget = nil
                 guard api.credentials?.accessToken != token else { return playbackFailed() }
                 player.replaceCurrentItem(with: nil)
-                try await seek(to: position, autoplay: wantsPlayback)
+                try await seek(to: position, autoplay: wantsPlayback, preservingPause: true)
             } catch is CancellationError {
             } catch {
                 guard current() else { return }
@@ -554,6 +594,7 @@ import UIKit
             defer { syncTask = nil }
             do {
                 try await listening.flush()
+                if listening.rejected { throw APIError.http(500) }
                 lastSync = Date()
                 clearProgressFailure()
             } catch { failed(error, origin: .progress) { NativeStrings.current("Playback progress could not be saved: {0}", $0) } }
@@ -612,20 +653,24 @@ import UIKit
     }
 
     func restoreListening() async {
-        do { try await listening.flush(); clearProgressFailure() }
+        do {
+            try await listening.flush()
+            if listening.rejected { throw APIError.http(500) }
+            clearProgressFailure()
+        }
         catch { failed(error, origin: .progress) { NativeStrings.current("Saved listening is waiting to sync: {0}", $0) } }
         await resumeProgressResets()
     }
 
     // Legacy servers timestamp audio and reading together. Publish reading only after
     // listening closes; new audio must wait so this write cannot age unsent listening.
-    func publishReading(account: AccountIdentity, itemID: String, location: String, fraction: Double, beforePublication: @escaping @MainActor () throws -> Void) async throws -> Bool {
+    func publishReading(account: AccountIdentity, itemID: String, location: String, fraction: Double, updatedAt: Double? = nil, progressGeneration: Int? = nil, beforePublication: @escaping @MainActor () throws -> Void) async throws -> Bool {
         guard canPublishReading, readingPublication == nil else { return false }
         let publication = Task { @MainActor in
             try await listening.flush()
             guard try await api.currentAccount() == account else { throw CancellationError() }
             try beforePublication()
-            try await api.saveReading(account: account, itemID: itemID, location: location, progress: fraction,
+            try await api.saveReading(account: account, itemID: itemID, location: location, progress: fraction, updatedAt: updatedAt, progressGeneration: progressGeneration,
                                       issuing: listening.publications.issuing(account: account, itemID: itemID, episodeID: nil))
         }
         readingPublication = publication
@@ -657,12 +702,12 @@ import UIKit
         try await closeCurrentSession()
     }
 
-    func setFinished(itemID: String, episodeID: String?, finished: Bool) async throws -> CurrentUser {
+    func setFinished(itemID: String, episodeID: String?, finished: Bool, progressGeneration: Int? = nil) async throws -> CurrentUser {
         let owner = try await api.currentAccount()
         try await prepareProgressEdit(itemID: itemID, episodeID: episodeID)
         try Task.checkCancellation()
         guard try await api.currentAccount() == owner else { throw CancellationError() }
-        try await api.setFinished(itemID: itemID, episodeID: episodeID, finished: finished,
+        try await api.setFinished(itemID: itemID, episodeID: episodeID, finished: finished, progressGeneration: progressGeneration,
                                   issuing: listening.publications.issuing(account: owner, itemID: itemID, episodeID: episodeID))
         let user = try await api.me()
         guard try await api.currentAccount() == owner else { throw CancellationError() }
@@ -781,6 +826,19 @@ import UIKit
         do {
             guard api.authorizationRevision == authorization, try await api.currentAccount() == intent.account else { throw CancellationError() }
             if let rowID = intent.rowID { try await api.deleteProgress(rowID: rowID, authorization: authorization) }
+            else {
+                let item = try await api.item(id: intent.itemID)
+                guard api.authorizationRevision == authorization else { throw CancellationError() }
+                if item.progressGeneration != nil {
+                    let identity = "\(intent.itemID):\(intent.episodeID ?? ""):\(intent.requestedAt)"
+                    try await api.resetMissingProgress(itemID: intent.itemID, episodeID: intent.episodeID, resetID: identity, authorization: authorization)
+                }
+            }
+            if let notify = api.progressResetCommitted {
+                let item = try await api.item(id: intent.itemID)
+                guard api.authorizationRevision == authorization else { throw CancellationError() }
+                try notify(intent.account, item, intent.episodeID)
+            }
             try listening.forgetPosition(account: intent.account, itemID: intent.itemID, episodeID: intent.episodeID, at: intent.requestedAt)
             for cleanup in resetCleanups.values { try cleanup(intent) }
             try listening.finishReset(intent)
@@ -930,10 +988,15 @@ import UIKit
         audioObservers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
             let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-            var reason: UInt?
-            if #available(iOS 14.5, tvOS 14.5, *) {
+            let reason: UInt?
+            #if os(iOS)
+            if #available(iOS 14.5, *) {
                 reason = notification.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt
-            }
+            } else { reason = nil }
+            #else
+            // This notification key is unavailable on tvOS; retain the unknown-reason fallback.
+            reason = nil
+            #endif
             Task { @MainActor in
                 guard let self, let type, let interruption = AVAudioSession.InterruptionType(rawValue: type) else { return }
                 if interruption == .began {
@@ -1099,3 +1162,10 @@ extension ApplePlayback {
     }
 }
 #endif
+
+/// Clock updates belong to the views that show time, not to every screen that observes the player: redrawing those each
+/// second interrupts scrolling and, on tvOS, the native focus and menu presentation hierarchy.
+@MainActor final class PlaybackClock: ObservableObject {
+    @Published fileprivate(set) var currentTime: Double = 0
+    @Published fileprivate(set) var sleepRemaining: Double?
+}

@@ -9,6 +9,7 @@ import Foundation
     /// Changes on every sign-in, sign-out and credential restore (never on token refresh). Compare it before and
     /// after a sequence of requests to know they all ran for the same signed-in account.
     public var authorizationRevision: UUID { authGeneration }
+    public var progressResetCommitted: ((AccountIdentity, LibraryItem, String?) throws -> Void)?
 
     public init(store: CredentialStore, session: URLSession = .shared) {
         self.store = store
@@ -70,9 +71,11 @@ import Foundation
     public func me() async throws -> CurrentUser { try await get("api/me") }
 
     /// `issuing` as in `syncListening`.
-    public func setFinished(itemID: String, episodeID: String?, finished: Bool, issuing: IssuingHook? = nil) async throws {
+    public func setFinished(itemID: String, episodeID: String?, finished: Bool, progressGeneration: Int? = nil, issuing: IssuingHook? = nil) async throws {
         let path = "api/me/progress/\(itemID)" + (episodeID.map { "/" + $0 } ?? "")
-        _ = try await request(path, method: "PATCH", body: ["isFinished": finished], issuing: issuing)
+        var body: [String: Any] = ["isFinished": finished]
+        if let progressGeneration { body["progressGeneration"] = progressGeneration }
+        _ = try await request(path, method: "PATCH", body: body, issuing: issuing)
     }
 
     public func audioGroups(libraryID: String, kind: AudioGroupKind) async throws -> AudioGroupPage {
@@ -152,14 +155,19 @@ import Foundation
         let filename = title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|").union(.controlCharacters)).joined(separator: "_").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !filename.isEmpty, filename != ".", filename != ".." else { throw APIError.invalidPodcastTitle }
         let path = (folder.fullPath as NSString).appendingPathComponent(filename)
-        let data = try await request("api/podcasts", method: "POST", body: [
-            "libraryId": libraryID, "folderId": folder.id, "path": path,
-            "media": ["metadata": ["title": title, "author": author, "description": description,
-                "feedUrl": discovery?.feedUrl ?? feed.metadata.feedUrl ?? feedURL, "imageUrl": discovery?.cover ?? feed.metadata.image ?? "",
-                "genres": discovery?.genres ?? feed.metadata.categories ?? [], "releaseDate": discovery?.releaseDate ?? "",
-                "itunesId": discovery.map { String($0.id) } ?? "", "itunesArtistId": discovery?.artistId.map(String.init) ?? "",
-                "itunesPageUrl": discovery?.pageUrl ?? ""] as [String: Any], "autoDownloadEpisodes": autoDownload]
-        ])
+        let itunesID = discovery.map { String($0.id) } ?? ""
+        let artistID = discovery?.artistId.map(String.init) ?? ""
+        let metadata: [String: Any] = [
+            "title": title, "author": author, "description": description,
+            "feedUrl": discovery?.feedUrl ?? feed.metadata.feedUrl ?? feedURL,
+            "imageUrl": discovery?.cover ?? feed.metadata.image ?? "",
+            "genres": discovery?.genres ?? feed.metadata.categories ?? [],
+            "releaseDate": discovery?.releaseDate ?? "",
+            "itunesId": itunesID, "itunesArtistId": artistID, "itunesPageUrl": discovery?.pageUrl ?? ""
+        ]
+        let media: [String: Any] = ["metadata": metadata, "autoDownloadEpisodes": autoDownload]
+        let body: [String: Any] = ["libraryId": libraryID, "folderId": folder.id, "path": path, "media": media]
+        let data = try await request("api/podcasts", method: "POST", body: body)
         return try JSONDecoder().decode(LibraryItem.self, from: data)
     }
 
@@ -183,6 +191,9 @@ import Foundation
         return try AccountIdentity(server: identified.server, userID: user.id)
     }
 
+    /// The server answered that it did not take a session, as for an item removed from it.
+    public struct ListeningRejected: Error {}
+
     /// `issuing` runs right before each transmission of the request, the first and any resent
     /// after a 401, and nothing is sent when it throws; see `IssuingHook`.
     public func syncListening(_ record: ListeningRecord, issuing: IssuingHook? = nil) async throws {
@@ -193,7 +204,7 @@ import Foundation
         struct Result: Decodable { let id: String; let success: Bool }
         struct Response: Decodable { let results: [Result] }
         let acknowledged = try JSONDecoder().decode(Response.self, from: response)
-        guard acknowledged.results.contains(where: { $0.id == record.id && $0.success }) else { throw APIError.http(500) }
+        guard acknowledged.results.contains(where: { $0.id == record.id && $0.success }) else { throw ListeningRejected() }
     }
 
     public func personalized(libraryID: String) async throws -> [PersonalizedShelf] {
@@ -320,14 +331,21 @@ import Foundation
 
     /// Deletes a progress row, only for the sign-in identified by `authorization`. Server 2.30
     /// answers success for a row that is already gone.
+    public func resetMissingProgress(itemID: String, episodeID: String?, resetID: String, authorization: UUID) async throws {
+        _ = try await request("api/me/progress/\(itemID)" + (episodeID.map { "/\($0)" } ?? "") + "/reset", method: "POST", body: ["resetId": resetID], pinned: authorization)
+    }
+
     public func deleteProgress(rowID: String, authorization: UUID) async throws {
         _ = try await request("api/me/progress/\(rowID)", method: "DELETE", pinned: authorization)
     }
 
     /// `issuing` as in `syncListening`.
-    public func saveReading(account: AccountIdentity, itemID: String, location: String, progress: Double, issuing: IssuingHook? = nil) async throws {
+    public func saveReading(account: AccountIdentity, itemID: String, location: String, progress: Double, updatedAt: Double? = nil, progressGeneration: Int? = nil, issuing: IssuingHook? = nil) async throws {
         guard try await currentAccount() == account else { throw APIError.signInRequired }
-        _ = try await request("api/me/progress/\(itemID)", method: "PATCH", body: ["ebookLocation": location, "ebookProgress": progress], issuing: issuing)
+        var body: [String: Any] = ["ebookLocation": location, "ebookProgress": progress]
+        if let updatedAt { body["updatedAt"] = updatedAt }
+        if let progressGeneration { body["progressGeneration"] = progressGeneration }
+        _ = try await request("api/me/progress/\(itemID)", method: "PATCH", body: body, issuing: issuing)
     }
 
     public func coverData(itemID: String) async throws -> Data {
@@ -403,7 +421,11 @@ import Foundation
             var request = URLRequest(url: try ServerAddress(original.server).url(path: "auth/refresh"))
             request.httpMethod = "POST"
             request.setValue(token, forHTTPHeaderField: "x-refresh-token")
-            let response = try JSONDecoder().decode(AuthResponse.self, from: await send(request))
+            let answer: Data
+            do { answer = try await send(request) }
+            catch APIError.http(401) { throw APIError.signInRequired }
+            catch APIError.http(403) { throw APIError.signInRequired }
+            let response = try JSONDecoder().decode(AuthResponse.self, from: answer)
             try Task.checkCancellation()
             guard let bearer = response.user.bearerToken, !bearer.isEmpty,
                   authGeneration == generation else { throw APIError.signInRequired }
@@ -414,9 +436,7 @@ import Foundation
         }
         refreshTask = task
         defer { if authGeneration == generation { refreshTask = nil } }
-        do { try await task.value }
-        catch APIError.http(401) { throw APIError.signInRequired }
-        catch APIError.http(403) { throw APIError.signInRequired }
+        try await task.value
     }
 
     private func send(_ request: URLRequest, transmitted: (@MainActor (Error?) -> Void)? = nil) async throws -> Data {

@@ -1,5 +1,7 @@
 # Native modernization baseline
 
+> Historical pre-rewrite baseline. The full-stack replacement scope is [SPEC.md](../fullstack/SPEC.md); active architecture and release status are in [the full-stack docs](../fullstack/STATE.md) and [RELEASE-STATUS.md](../../releases/leafwake/RELEASE-STATUS.md). Original runtime paths, internal-only distribution and deferred reader decisions below describe the earlier baseline, not current deployment instructions.
+
 Current October 3 milestone status and superseding delivery evidence: [Final readiness](FINAL-READINESS.md). Dated candidate, hardware-gate and deferral statements below describe their original source; they do not override the current reader and simulator-first amendments.
 
 Current acceptance (October 3, 2026): simulator/browser and isolated local-server evidence is required for this milestone; physical checks are deferred and optional when already available. Missing hardware does not block completion. Preserve honest physical/owner/native-speaker caveats, synthetic migration correctness and all required software behavior. No destructive owner-data cutover follows from this amendment. See latest `SPEC.md`.

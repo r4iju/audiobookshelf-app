@@ -34,7 +34,7 @@ export interface PlayerTrack {
 interface Source {
   serverSessionId: string;
   tracks: PlayerTrack[];
-  /** Opened to recover from a media failure; a second failure is reported instead of retried. */
+  /** A retry must produce actual audio before another automatic retry is allowed. */
   recovery: boolean;
 }
 
@@ -194,6 +194,10 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
       sleep: { kind: "off" },
       pausedAt: null,
     });
+    const afterResetIds = outboxFor(client.connection.id)
+      .holdsFor(media.itemId, media.episodeId)
+      .map((hold) => hold.id)
+      .slice(0, 32);
     try {
       const opened = await openPlayback(client, media.itemId, media.episodeId);
       const current = get().player;
@@ -228,6 +232,8 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
             duration: opened.session.duration || media.duration,
             startTime: currentTime,
             startedAt,
+            progressGeneration: opened.session.progressGeneration,
+            ...(afterResetIds.length ? { afterResetIds } : {}),
           },
           timeListening: 0,
           serverOffset: opened.serverOffset,
@@ -391,7 +397,11 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     onPlaying: () => {
       const { listening } = get();
       if (listening) set({ listening: { ...listening, lastTick: Date.now() } });
-      update(() => ({ status: "playing", error: null }));
+      update((player) => ({
+        status: "playing",
+        error: null,
+        source: player.source?.recovery ? { ...player.source, recovery: false } : player.source,
+      }));
     },
     onPaused: () => {
       tick(false);
@@ -417,7 +427,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => {
     onMediaError: async (detail) => {
       const { player } = get();
       if (player.phase !== "active") return;
-      // The server forgets playback sessions on restart; one fresh session at the same position recovers from that.
+      // A fresh session renews expired media authorization; failed retries stop until audio actually plays.
       if (player.source && !player.source.recovery) {
         await start(player.media, player.currentTime, true);
         const after = get().player;

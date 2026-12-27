@@ -14,10 +14,10 @@ import XCTest
     private func searchAndOpen(_ text: String, result identifier: String) -> XCUIApplication {
         connectSelectAndRestore(serverURL: Self.fixture, verifyRestoration: false)
         let app = XCUIApplication()
-        XCTAssertTrue(app.buttons["Search library"].waitForExistence(timeout: 10))
-        app.buttons["Search library"].tap()
-        app.textFields["library-search"].tap()
-        app.textFields["library-search"].typeText(text + "\n")
+        XCTAssertTrue(app.buttons["Search"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Search"].firstMatch.tap()
+        librarySearchField(app).tap()
+        librarySearchField(app).typeText(text + "\n")
         let result = app.buttons[identifier]
         for _ in 0..<6 where !result.waitForExistence(timeout: 2) { app.swipeUp() }
         XCTAssertTrue(result.exists, app.debugDescription)
@@ -80,7 +80,8 @@ import XCTest
         XCTAssertTrue(app.buttons["series-book.book-2"].waitForExistence(timeout: 10))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         let author = app.buttons["detail-author.author"]
-        XCTAssertTrue(author.waitForExistence(timeout: 10))
+        XCTAssertTrue(series.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !author.exists || !author.isHittable { app.swipeUp(velocity: .slow) }
         author.tap()
         XCTAssertTrue(app.staticTexts["author-name"].waitForExistence(timeout: 10))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()

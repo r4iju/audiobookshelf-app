@@ -26,12 +26,12 @@ private struct ShelfScrollSurface: ViewModifier {
 struct ShelfList<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { List { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { List { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 struct ShelfForm<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { Form { content }.modifier(ShelfScrollSurface()) }
+    var body: some View { Form { content }.modifier(ShelfScrollSurface()).modifier(ReadableScrollColumn()) }
 }
 
 enum NativeHaptic: String, CaseIterable {
@@ -78,36 +78,85 @@ enum NativeHaptic: String, CaseIterable {
 #endif
 
 struct NativeSettings: View {
+    @Environment(\.bookFold) private var fold
+    @EnvironmentObject private var connection: ConnectionStore
+    @AppStorage("previewTheme") private var theme = "system"
+    @Environment(\.nativeStrings) private var l10n
+    var body: some View {
+        ShelfForm {
+            Section(header: Text(l10n("Account")).foregroundColor(ShelfStyle.secondaryText)) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(connection.username).font(.headline)
+                    Text(connection.activeAccount?.server ?? connection.api.credentials?.server ?? connection.server)
+                        .font(.caption).foregroundColor(ShelfStyle.secondaryText)
+                }
+                Button(l10n("Saved connections")) { connection.refreshSavedConnections(); connection.savedConnectionsPresented = true }
+                Button(l10n("Sign out")) { NativeHaptic.impact("sign-out"); connection.signOut() }.accessibilityIdentifier("account-signout")
+            }
+            Section(header: Text(l10n("Listening")).foregroundColor(ShelfStyle.secondaryText)) {
+                NavigationLink(destination: NativeListeningSettings()) { Label(l10n("Playback preferences"), systemImage: "slider.horizontal.3") }.accessibilityIdentifier("listening-settings")
+            }
+            Section(header: Text(l10n("Reading")).foregroundColor(ShelfStyle.secondaryText)) {
+                NavigationLink(destination: NativeReadingSettings()) { Label(l10n("Reading preferences"), systemImage: "text.book.closed") }.accessibilityIdentifier("reading-settings")
+            }
+            Section(header: Text(l10n("Appearance")).foregroundColor(ShelfStyle.secondaryText)) {
+                NavigationLink(destination: NativeAppearanceSettings()) {
+                    summary(l10n("Theme and feedback"), value: l10n((NativeAppearance(rawValue: theme) ?? .system).name, context: .theme))
+                }.accessibilityIdentifier("appearance-settings")
+                NavigationLink(destination: NativeLanguageSettings()) {
+                    summary(l10n("Language"), value: l10n.language.name)
+                }.accessibilityIdentifier("language-settings")
+            }
+            if fold == nil { utilities }
+        }.overlay(Group {
+            if let fold {
+                ShelfForm { utilities }.environment(\.bookFold, nil).frame(width: fold.trailing)
+            }
+        }, alignment: .trailing)
+        .navigationTitle(l10n("Settings")).navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder private var utilities: some View {
+        Section(header: Text(l10n("Utilities")).foregroundColor(ShelfStyle.secondaryText)) {
+            NavigationLink(destination: StatisticsView(api: connection.api)) { Label(l10n("Statistics"), systemImage: "chart.bar") }
+            NavigationLink(destination: YearReviewView(api: connection.api)) { Label(l10n("Year in review"), systemImage: "calendar") }
+            NavigationLink(destination: NativeNetworkSettings()) { Label(l10n("Network preferences"), systemImage: "network") }
+            NavigationLink(destination: NativeDiagnosticsView()) { Label(l10n("Diagnostics"), systemImage: "stethoscope") }.accessibilityIdentifier("diagnostics-settings")
+            NavigationLink(destination: NativeMigrationImport()) { Label(l10n("Import previous app data"), systemImage: "square.and.arrow.down") }
+        }
+        Section(header: Text(l10n("About")).foregroundColor(ShelfStyle.secondaryText)) {
+            NavigationLink(destination: NativeAboutSettings()) { Label(l10n("Source and license notices"), systemImage: "info.circle") }
+        }
+    }
+    private func summary(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            Text(value).font(.caption).foregroundColor(ShelfStyle.secondaryText)
+        }
+    }
+}
+
+struct NativeAppearanceSettings: View {
     @AppStorage("previewTheme") private var theme = "system"
     @AppStorage("previewHaptic") private var haptic = "light"
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
-        ShelfList {
-            Section {
-                NavigationLink(destination: NativeLanguageSettings()) {
-                    HStack { Text(l10n("Language")); Spacer(); Text(l10n.language.name).foregroundColor(ShelfStyle.secondaryText) }
-                }.accessibilityIdentifier("language-settings")
-            }
-            Section(header: Text(l10n("Appearance")).foregroundColor(ShelfStyle.secondaryText)) {
+        ShelfForm {
+            Section(header: Text(l10n("Appearance"))) {
                 ForEach(NativeAppearance.allCases, id: \.self) { choice in
                     option(l10n(choice.name, context: .theme), selected: theme == choice.rawValue, id: "theme-" + choice.rawValue) {
                         theme = choice.rawValue; NativeHaptic.impact("settings")
                     }
                 }
             }
-            Section(header: Text(l10n("Haptic feedback")).foregroundColor(ShelfStyle.secondaryText), footer: Text(l10n("Choose the feedback for playback controls and library actions.")).foregroundColor(ShelfStyle.secondaryText)) {
+            Section(header: Text(l10n("Haptic feedback")), footer: Text(l10n("Choose the feedback for playback controls and library actions."))) {
                 ForEach(NativeHaptic.allCases, id: \.self) { choice in
                     option(l10n(choice.name, context: .hapticStrength), selected: haptic == choice.rawValue, id: "haptic-" + choice.rawValue) {
                         haptic = choice.rawValue; NativeHaptic.impact("settings")
                     }
                 }
             }
-            Section {
-                NavigationLink(l10n("Network preferences"), destination: NativeNetworkSettings())
-                NavigationLink(l10n("Import previous app data"), destination: NativeMigrationImport())
-                NavigationLink(l10n("Diagnostics"), destination: NativeDiagnosticsView()).accessibilityIdentifier("diagnostics-settings")
-            }
-        }.listStyle(InsetGroupedListStyle()).navigationTitle(l10n("Settings"))
+        }.navigationTitle(l10n("Theme and feedback")).navigationBarTitleDisplayMode(.inline)
     }
     private func option(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -116,15 +165,30 @@ struct NativeSettings: View {
     }
 }
 
+struct NativeAboutSettings: View {
+    @Environment(\.nativeStrings) private var l10n
+    var body: some View {
+        ShelfList {
+            Section(header: Text("Audiobook Loft")) {
+                Text(l10n("Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."))
+            }
+            Section(header: Text(l10n("License"))) {
+                Text(l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses."))
+                Link(l10n("Source and license notices"), destination: URL(string: "https://github.com/r4iju/audiobookshelf-app/releases")!)
+            }
+        }.navigationTitle(l10n("About")).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct NativeNetworkSettings: View {
     @Environment(\.nativeStrings) private var l10n
     @State private var streaming = AppleNetworkPolicy.read(AppleNetworkPolicy.streamingKey)
     @State private var downloads = AppleNetworkPolicy.read(AppleNetworkPolicy.downloadsKey)
     var body: some View {
-        ShelfList {
+        ShelfForm {
             choices(l10n("Streaming"), key: AppleNetworkPolicy.streamingKey, selected: $streaming, id: "streaming")
             choices(l10n("Downloads"), key: AppleNetworkPolicy.downloadsKey, selected: $downloads, id: "downloads")
-        }.listStyle(InsetGroupedListStyle()).navigationTitle(l10n("Network preferences"))
+        }.navigationTitle(l10n("Network preferences")).navigationBarTitleDisplayMode(.inline)
     }
     private func choices(_ title: String, key: String, selected: Binding<AppleNetworkPolicy>, id: String) -> some View {
         Section(header: Text(title).foregroundColor(ShelfStyle.secondaryText), footer: Text(l10n("Ask requests permission for each new session or download. Never uses Wi-Fi only. Changing a choice pauses current streaming and resets download cellular permissions.")).foregroundColor(ShelfStyle.secondaryText)) {

@@ -23,8 +23,6 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.cast.CastPlayer
-import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -111,6 +109,7 @@ sealed interface PlaySource {
         override val account: AccountIdentity, override val itemId: String, override val episodeId: String?,
         val title: String, val author: String, val coverUri: String?, val mediaType: String,
         val tracks: List<AudioTrack>, val files: List<Uri>, val chapters: List<Chapter>, val startTime: Double,
+        val progressGeneration: Long? = null,
     ) : PlaySource
 }
 
@@ -157,7 +156,7 @@ class PlaybackEngine(
 
     // Read off the main thread by the reading gate.
     @Volatile private var loaded: Loaded? = null
-    private var handover: CastHandover? = null
+    private var pauseTransfer: (() -> Unit)? = null
     private val readingPublication = Mutex()
     private val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     /** Emitted when listening stops, so reading held back by it can be published. */
@@ -210,7 +209,7 @@ class PlaybackEngine(
 
     private fun start(source: PlaySource) {
         if (source is PlaySource.Local && casting?.status?.value?.connectedTo != null) {
-            mutable.value = mutable.value.copy(openError = itemKey(source.itemId, source.episodeId) to context.getString(CastHandover.DOWNLOAD_NOT_CASTABLE))
+            mutable.value = mutable.value.copy(openError = itemKey(source.itemId, source.episodeId) to context.getString(R.string.cast_download_not_castable))
             return
         }
         val current = loaded
@@ -279,7 +278,7 @@ class PlaybackEngine(
     }
 
     fun pause() {
-        handover?.pause()
+        pauseTransfer?.invoke()
         player.pause()
     }
 
@@ -412,7 +411,7 @@ class PlaybackEngine(
         val recordId = withContext(io) {
             journal.begin(source.account, ListeningMedia(source.itemId, source.episodeId, media.now.title, media.now.author,
                 if (source.episodeId != null || media.now.isPodcast) "podcast" else "book", timeline.duration, media.start,
-                playMethod = if (source is PlaySource.Local) 3 else 0), device().deviceId)
+                playMethod = if (source is PlaySource.Local) 3 else 0, progressGeneration = media.progressGeneration), device().deviceId)
         }
         if (request != generation) {
             // Superseded while the journal was written: retire this session instead of installing it.
@@ -442,7 +441,7 @@ class PlaybackEngine(
         load(previous, media.items, position)
     }
 
-    private class Opened(val now: NowPlaying, val tracks: List<AudioTrack>, val items: List<MediaItem>, val start: Double, val streamSessionId: String?)
+    private class Opened(val now: NowPlaying, val tracks: List<AudioTrack>, val items: List<MediaItem>, val start: Double, val streamSessionId: String?, val progressGeneration: Long? = null)
 
     private suspend fun openStream(source: PlaySource.Stream, transcode: Boolean, at: Double?): Opened {
         val session = source.client.play(source.itemId, source.episodeId, transcode)
@@ -456,7 +455,7 @@ class PlaybackEngine(
         if (at == null && duration - start < 5) start = 0.0
         Log.i(TAG, "Opening at $start (requested $at, journal $cached, server ${session.currentTime})")
         val now = NowPlaying(source.itemId, source.episodeId, title, author, source.coverUrl, session.chapters, duration, source.episodeId != null, local = false)
-        val castable = casting?.castContext != null
+        val castable = casting?.available == true
         val version = if (castable) serverVersion(source.client) else null
         val token = if (castable) source.client.bearer() else ""
         val items = tracks.mapIndexed { index, track ->
@@ -464,7 +463,7 @@ class PlaybackEngine(
             val cast = if (castable) CastExtras.of(castTrackUrl(source.client.address, version, session.id, track, transcode, token).toString(), track.mimeType, track.duration) else null
             mediaItem("${source.itemId}/${source.episodeId.orEmpty()}/$index", url.toString(), now, track.mimeType, cast)
         }
-        return Opened(now, tracks, items, start.coerceIn(0.0, duration), session.id)
+        return Opened(now, tracks, items, start.coerceIn(0.0, duration), session.id, session.progressGeneration)
     }
 
     private fun openLocal(source: PlaySource.Local, at: Double?): Opened {
@@ -472,7 +471,7 @@ class PlaybackEngine(
         val now = NowPlaying(source.itemId, source.episodeId, source.title, source.author, source.coverUri, source.chapters, timeline.duration, source.mediaType == "podcast", local = true)
         val items = source.files.mapIndexed { index, uri -> mediaItem("${source.itemId}/${source.episodeId.orEmpty()}/$index", uri.toString(), now, source.tracks.getOrNull(index)?.mimeType) }
         val start = at ?: source.startTime.let { if (timeline.duration - it < 5) 0.0 else it }
-        return Opened(now, source.tracks, items, start, null)
+        return Opened(now, source.tracks, items, start, null, source.progressGeneration)
     }
 
     private suspend fun serverVersion(client: ApiClient): String? = serverVersions[client.address.canonical]
@@ -480,15 +479,12 @@ class PlaybackEngine(
             ?.also { serverVersions[client.address.canonical] = it }
 
     private fun castPlayer(): Player? {
-        casting?.castContext ?: return null
-        val remote = RemoteCastPlayer.Builder(context)
-            .setMediaItemConverter(CastConverter())
-            .setSeekBackIncrementMs(settings.current.jumpBackwardsTime * 1000L)
-            .setSeekForwardIncrementMs(settings.current.jumpForwardTime * 1000L)
-            .build()
-        val handover = CastHandover(exo, endSession = { main.post { casting?.disconnect() } }, explain = { main.post { casting?.explain(context.getString(it)) } }, title = { loaded })
-        this.handover = handover
-        return CastPlayer.Builder(context).setLocalPlayer(exo).setRemotePlayer(remote).setTransferCallback(handover::transfer).build()
+        val output = casting?.createPlayer(exo, settings.current.jumpBackwardsTime * 1000L,
+            settings.current.jumpForwardTime * 1000L,
+            explain = { main.post { casting.explain(context.getString(it)) } },
+            title = { loaded }, endSession = { main.post { casting.disconnect() } })
+        pauseTransfer = output?.pauseTransfer
+        return output?.player
     }
 
     private fun mediaItem(id: String, uri: String, now: NowPlaying, mime: String?, cast: android.os.Bundle? = null): MediaItem = MediaItem.Builder()

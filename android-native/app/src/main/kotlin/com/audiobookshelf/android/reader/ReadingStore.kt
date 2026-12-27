@@ -49,6 +49,7 @@ class ReadingStore(private val file: File) {
         val conflictUpdatedAt: Double? = null,
         /** The other device's position when it is not a page number, such as another format's location. */
         val conflictLocation: String? = null,
+        val progressGeneration: Long? = null,
         val savedLocation: String? = null,
         val savedProgress: Double? = null,
     ) {
@@ -80,21 +81,21 @@ class ReadingStore(private val file: File) {
     @Synchronized fun pendingAccounts() = entries.filter { it.pending && !it.inConflict }.map { it.account }.toSet()
 
     @Synchronized
-    fun record(account: AccountIdentity, itemId: String, fileId: String, primary: Boolean, page: Int, pages: Int, now: Long = System.currentTimeMillis()) {
+    fun record(account: AccountIdentity, itemId: String, fileId: String, primary: Boolean, page: Int, pages: Int, now: Long = System.currentTimeMillis(), progressGeneration: Long? = null) {
         val current = entry(account, itemId, fileId)
-        val next = current?.copy(savedLocation = null, savedProgress = null, page = page, pages = pages, updatedAt = now.toDouble(), revision = current.revision + 1, primary = primary)
-            ?: Entry(account, itemId, fileId, primary, page, pages, now.toDouble(), revision = 1)
+        val next = current?.copy(savedLocation = null, savedProgress = null, page = page, pages = pages, updatedAt = now.toDouble(), revision = current.revision + 1, primary = primary, progressGeneration = progressGeneration ?: current.progressGeneration)
+            ?: Entry(account, itemId, fileId, primary, page, pages, now.toDouble(), revision = 1, progressGeneration = progressGeneration)
         save(next)
     }
 
     @Synchronized
-    fun recordLocation(account: AccountIdentity, itemId: String, fileId: String, primary: Boolean, location: String, progress: Double) {
+    fun recordLocation(account: AccountIdentity, itemId: String, fileId: String, primary: Boolean, location: String, progress: Double, progressGeneration: Long? = null) {
         require(location.isNotBlank() && progress.isFinite())
         val current = entry(account, itemId, fileId)
         val next = current?.copy(savedLocation = location, savedProgress = progress.coerceIn(0.0, 1.0),
-            updatedAt = System.currentTimeMillis().toDouble(), revision = current.revision + 1, primary = primary)
+            updatedAt = System.currentTimeMillis().toDouble(), revision = current.revision + 1, primary = primary, progressGeneration = progressGeneration ?: current.progressGeneration)
             ?: Entry(account, itemId, fileId, primary, page = location.toIntOrNull() ?: 1,
-                updatedAt = System.currentTimeMillis().toDouble(), revision = 1, savedLocation = location, savedProgress = progress.coerceIn(0.0, 1.0))
+                updatedAt = System.currentTimeMillis().toDouble(), revision = 1, savedLocation = location, savedProgress = progress.coerceIn(0.0, 1.0), progressGeneration = progressGeneration)
         save(next)
     }
 
@@ -172,15 +173,15 @@ class ReadingStore(private val file: File) {
     }
 
     /**
-     * The reader's answer to a conflict: publish this device's page, or leave the other device's position
-     * on the server, going to it when it is a page.
+     * The reader's answer to a conflict: publish this device's page as the newest, since the server ignores one
+     * dated before the page it holds, or leave the other device's position on the server, going to it when it is a page.
      */
     @Synchronized
     fun resolveConflict(account: AccountIdentity, itemId: String, fileId: String, keepLocal: Boolean) {
         val current = entry(account, itemId, fileId)?.takeIf { it.inConflict } ?: return
         val updated = current.conflictUpdatedAt ?: current.remoteUpdatedAt
         val resolved = current.copy(remoteUpdatedAt = updated, conflictPage = null, conflictUpdatedAt = null, conflictLocation = null)
-        save(if (keepLocal) resolved
+        save(if (keepLocal) resolved.copy(updatedAt = maxOf(System.currentTimeMillis().toDouble(), updated + 1))
             else resolved.copy(page = current.conflictPage ?: current.page, savedLocation = current.conflictLocation, savedProgress = null, updatedAt = updated, acknowledged = current.revision, unconfirmed = emptyList()))
     }
 
@@ -214,6 +215,7 @@ class ReadingStore(private val file: File) {
 interface ReadingRemote {
     suspend fun progress(itemId: String): MediaProgress?
     suspend fun save(itemId: String, location: String, progress: Double)
+    suspend fun saveIntent(entry: ReadingStore.Entry) = save(entry.itemId, entry.location, entry.progress)
 }
 
 /**
@@ -258,7 +260,7 @@ class ReadingSync(
                         ReadingStore.Preflight.ALREADY_THERE -> store.acknowledge(next, null)
                         ReadingStore.Preflight.SEND -> {
                             store.sending(next)
-                            remote.save(next.itemId, next.location, next.progress)
+                            remote.saveIntent(next)
                             store.acknowledge(next, runCatching { remote.progress(next.itemId) }.getOrNull())
                         }
                     }

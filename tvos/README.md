@@ -1,8 +1,12 @@
-# Audiobookshelf for Apple TV
+# Audiobook Loft for Apple TV
 
-Native SwiftUI streaming client for tvOS 17 or later. The iOS/Android app and its existing local changes are separate from this target.
+Native SwiftUI streaming client for tvOS 17 or later. The TV target shares Apple API/playback code with the iPhone/iPad client and connects to the unified Audiobook Loft backend or a compatible Audiobookshelf server. Stable Xcode target names and preview signing identities retain their technical names. Current architecture and release gates are in [the full-stack docs](../docs/fullstack/STATE.md) and [RELEASE-STATUS.md](../releases/leafwake/RELEASE-STATUS.md).
 
-## Install tomorrow
+## Current Apple presentation
+
+OS 26 and newer apply native glass to focused controls when hardware supports it. Content cards keep native rectangular focus and clear artwork; native bordered controls preserve remote activation and older-system fallbacks. Settings actions precede long notices so focus can reach them. Original source minima remain iOS14/tvOS17; SDK27 mobile diagnostic builds use an explicit15 override. Current older-runtime, spoken-accessibility and private-release acceptance is recorded separately. See [redesign state and verification](../docs/apple-native-redesign/STATE.md) for the complete branch, private signed candidates with acceptance still pending and physical-device limitations.
+
+## Local installation
 
 1. Keep the Mac and Apple TV on the same network.
 2. On the TV, open **Settings → Remotes and Devices → Remote App and Devices**.
@@ -15,14 +19,14 @@ Native SwiftUI streaming client for tvOS 17 or later. The iOS/Android app and it
 
 The command identifies the paired physical Apple TV, registers its UDID with your existing developer account, downloads a tvOS development profile using the existing App Store Connect API key, signs the release build, verifies the signature, installs it, and launches it. It does not need an Apple ID added to Xcode or a TestFlight upload. If more than one Apple TV is paired, pass the TV name or UDID as the first argument.
 
-Sign in on the TV with your Audiobookshelf server address, username, and password. An iPhone's Apple TV Remote keyboard makes entry easier. HTTPS, local HTTP addresses, and reverse-proxy subpaths are supported. Passwords are not persisted; access and refresh tokens are kept in Keychain.
+Sign in on the TV with your Audiobook Loft or compatible Audiobookshelf server address, username, and password. An iPhone's Apple TV Remote keyboard makes entry easier. HTTPS, local HTTP addresses, and reverse-proxy subpaths are supported. Passwords are not persisted; access and refresh tokens are kept in Keychain.
 
 Apple's [pairing instructions](https://help.apple.com/xcode/mac/current/en.lproj/devbc48d1bad.html) describe the required TV-side step. The bundled project can also be opened directly as `tvos/AudiobookshelfTV.xcodeproj`.
 
 ## Included
 
-- **Remote-first navigation.** A top tab bar holds Home, one tab per server library, Search, Now Playing (while a session exists) and Settings. Every screen is operated with the Siri Remote. Rows and controls are focus sections so directional movement is predictable, and Back returns to the tile that opened a screen. The simulator journeys verify this focus behaviour; legibility from across a room still needs the physical check in [QA.md](QA.md).
-- **Home.** The server's personalized shelves, such as Continue Listening and Recently Added, with listening progress on each cover.
+- **Remote-first navigation.** A top tab bar holds Listen Now, Library, Search, Now Playing (while a session exists) and Settings. Library offers a contextual chooser for every server library. Every screen is operated with the Siri Remote. Rows and controls are focus sections so directional movement is predictable, and Back returns to the tile that opened a screen. Source-scoped simulator journeys verify this focus behaviour; current older-system acceptance remains in [redesign state](../docs/apple-native-redesign/STATE.md), and legibility from across a room still needs the physical check in [QA.md](QA.md).
+- **Listen Now.** The server's personalized shelves, such as Continue Listening and Recently Added, with listening progress on each cover.
 - **Libraries.** Server-side sorting (title, author, recently added) and filtering (progress, genre, narrator, author) with automatic pagination as focus approaches the end of the loaded titles. Loading, empty and failure states each offer a recovery action.
 - **Search.** Server search across every library for titles, authors, series, narrators and podcast episodes, including titles that have not been loaded yet. Matching authors and series appear in a row above the titles.
 - **Authors and series.** An author page shows the server's image, bio, title count, series and every title (paged as focus moves down). A series page shows its description, how many books are finished, and its books in the server's sequence order with each book's place (Book 1, Book 2.5, …). Book details link to their series and authors.
@@ -42,7 +46,7 @@ Connections go directly to the server. HTTPS uses system trust only, so a server
 
 ### TV playback policy
 
-- Switching tabs, opening details or returning to Home keeps the current session.
+- Switching tabs, opening details or returning to Listen Now keeps the current session.
 - Pressing the TV/Home button sends the app to the background, which pauses and saves. Control Center or the screen saver (the inactive phase) keeps listening.
 - Failures say what helps: a progress failure offers "Save progress again"; a media failure offers "Restart playback", which reopens the same book or episode from its saved position and stays on Now Playing while it prepares.
 - Stop closes the server session after sending outstanding listening. Signing out stops playback first and is cancelled if listening cannot be saved.
@@ -53,17 +57,17 @@ Downloads, offline playback, ebook/PDF reading, collections/playlists management
 
 ### Known limitations
 
-- Settings > Language offers the legacy app's languages, but only texts with a legacy translation are translated; the rest, and the author and series pages, stay English. See [APPLE-TV-READINESS.md](../docs/modernization/APPLE-TV-READINESS.md).
+- Settings > Language offers the independently maintained native translations; incomplete translations fall back to English. See [Apple release status](../releases/leafwake/RELEASE-STATUS.md).
 - Home and Search skip a library that fails to load and show the others; they report an error only when every library fails.
 
 ## Build and verify
 
-The project has no external Swift dependencies. Xcode 27 and its tvOS SDK are installed on this Mac; the app deployment target is tvOS 17, compatible with the discovered Living Room TV running tvOS 18.6.
+The project has no external Swift dependencies. The app deployment target remains tvOS 17. The current local patch checks use Xcode 27 and tvOS 27.
 
 ```sh
 swift test --package-path tvos/Core
 
-# Remote-driven UI journeys on the dedicated tvOS QA simulator against owned synthetic fixtures
+# Remote-driven UI journeys on a pooled tvOS simulator against owned synthetic fixtures
 # (HTTP on 20765, HTTPS on 20767 signed by a throwaway CA trusted only in that simulator):
 ./tvos/scripts/verify-ui.sh                                                # TV unit tests, then every journey
 ./tvos/scripts/verify-ui.sh -only-testing:TVJourneyTests/PodcastJourney   # a single journey
@@ -78,7 +82,9 @@ xcodebuild -project tvos/AudiobookshelfTV.xcodeproj \
   -derivedDataPath tvos/build build
 ```
 
-`verify-ui.sh` uses the simulator `00DD108F-2435-4FEC-9C37-3E62861A0EF6` (override with `ABS_TV_QA_SIMULATOR`) and refuses to start if its fixture ports are busy. `ABS_TV_HTTP_PORT` and `ABS_TV_HTTPS_PORT` choose other fixture ports so a second simulator can run journeys in parallel. Debug builds accept a `--reset-tv-state` launch argument that clears the saved login, listening journal (the legacy file and the `NativeListeningJournal` defaults key), language choice and diagnostics log so each journey starts signed out; Release builds, including every signed device build, do not contain it.
+Journeys omit screenshots by default. Set `ABS_TV_CAPTURE_SCREENSHOTS=1` only when screenshots are explicitly wanted. TestFlight uploads use the shared `testflight` tool: `~/.ai/bin/testflight tvos` from a clean committed checkout (see [release state](../docs/apple-independent-release/STATE.md#release-path)).
+
+`verify-ui.sh` leases a fresh pooled TV with `sim acquire tv --fresh` and releases it on exit. To retain it for inspection, lease one yourself, set `ABS_TV_QA_SIMULATOR` to its UDID, then release it with `sim release <UDID>`. Never create or clone a task simulator. The verifier refuses busy fixture ports. `ABS_TV_HTTP_PORT` and `ABS_TV_HTTPS_PORT` choose other fixture ports so a second simulator can run journeys in parallel. Debug builds accept a `--reset-tv-state` launch argument that clears the saved login, listening journal (the legacy file and the `NativeListeningJournal` defaults key), language choice and diagnostics log so each journey starts signed out; Release builds, including every signed device build, do not contain it.
 
 Only if editing the project specification or artwork:
 

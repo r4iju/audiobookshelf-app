@@ -18,7 +18,7 @@ import java.net.URL
 import kotlin.math.abs
 
 /**
- * Main journeys against an unmodified, throwaway Audiobookshelf 2.30.0 container with a synthetic library and
+ * Main journeys against the throwaway Audiobook Loft product image with a synthetic library and
  * synthetic accounts (`scripts/verify-real-server.sh`). Skipped unless that script passes the server's address.
  */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +34,11 @@ class RealServerJourney {
         val book = RealServer.itemId("The Long Tide")
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.signIn(RealServer.address!!, RealServer.USER, RealServer.PASSWORD)
+            // Compare the visible whole-book clock to server progress across file/chapter boundaries.
+            compose.tap("open-settings")
+            compose.scrollTo("settings", "chapter-track")
+            compose.tap("chapter-track")
+            compose.pressBack()
             compose.openItem(book)
             compose.tap("play")
             compose.waitForTag("player-screen", 20_000)

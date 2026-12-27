@@ -56,6 +56,9 @@ function ItemView({ item }: { item: LibraryItem }) {
 
   return (
     <article className="flex flex-col gap-8">
+      {canUpdate ? (
+        <ButtonLink href={`/admin/items/${encodeURIComponent(item.id)}`}>Edit metadata and cover</ButtonLink>
+      ) : null}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="w-44 shrink-0 self-center md:w-56 md:self-start">
           <Cover
@@ -73,7 +76,7 @@ function ItemView({ item }: { item: LibraryItem }) {
                 {metadata.series.map((series) => (
                   <Link
                     key={series.id}
-                    href={`/library/${item.libraryId}/series/${series.id}`}
+                    href={`/library/${item.libraryId}/series/${encodeURIComponent(series.id)}`}
                     className="rounded text-accent hover:underline focus-ring"
                   >
                     {series.sequence ? `${series.name} #${series.sequence}` : series.name}
@@ -88,7 +91,7 @@ function ItemView({ item }: { item: LibraryItem }) {
                 {metadata.authors.map((author, index) => (
                   <span key={author.id}>
                     <Link
-                      href={`/library/${item.libraryId}/authors/${author.id}`}
+                      href={`/library/${item.libraryId}/authors/${encodeURIComponent(author.id)}`}
                       className="rounded hover:underline focus-ring"
                     >
                       {author.name}

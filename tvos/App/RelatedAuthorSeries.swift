@@ -109,7 +109,7 @@ private struct AuthorScreen: View {
                             Text(books.total == 1 ? l10n("1 title") : l10n("{0} titles", books.total)).font(.headline).accessibilityIdentifier("author-count")
                         }
                         if let bio = page.author?.description.map(Format.plainText), !bio.isEmpty {
-                            Text(bio).foregroundStyle(.secondary).lineLimit(6).accessibilityIdentifier("author-bio")
+                            TVReadableText(text: bio, identifier: "author-bio")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,6 +141,7 @@ private struct AuthorScreen: View {
                         ForEach(books.items) { item in
                             NavigationLink(value: Route.to(item)) { ItemTile(item: item) }
                                 .buttonStyle(.card)
+                                .buttonBorderShape(.roundedRectangle(radius: 14))
                                 .accessibilityIdentifier("author-book." + item.id)
                                 .onAppear { Task { await books.loadMore(after: item) } }
                         }
@@ -197,7 +198,7 @@ private struct SeriesScreen: View {
                     Text(page.series?.name ?? series.name).font(.system(size: 52, weight: .bold)).accessibilityIdentifier("series-name")
                     if let progress = progressSummary { Text(progress).font(.headline).accessibilityIdentifier("series-progress") }
                     if let description = page.series?.description.map(Format.plainText), !description.isEmpty {
-                        Text(description).foregroundStyle(.secondary).lineLimit(6).accessibilityIdentifier("series-description")
+                        TVReadableText(text: description, identifier: "series-description")
                     }
                 }
                 if let error = page.failure {
@@ -211,6 +212,7 @@ private struct SeriesScreen: View {
                             }
                             NavigationLink(value: Route.to(item)) { ItemTile(item: item) }
                                 .buttonStyle(.card)
+                                .buttonBorderShape(.roundedRectangle(radius: 14))
                                 .accessibilityIdentifier("series-book." + item.id)
                                 .onAppear { Task { await books.loadMore(after: item) } }
                         }

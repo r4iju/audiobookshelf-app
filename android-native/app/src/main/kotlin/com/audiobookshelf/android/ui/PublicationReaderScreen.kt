@@ -102,6 +102,7 @@ fun PublicationReaderScreen(route: Route.Reader, active: SessionState.Active, ca
     fun links(array: JSONArray?): List<ReaderLink> = (0 until (array?.length() ?: 0)).mapNotNull { i ->
         array?.optJSONObject(i)?.let { ReaderLink(it.optString("label"), it.optString("href")) }
     }
+    var progressGeneration by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(route, attempt) {
         failure = null; ready = false; source = null
         var staged: File? = null
@@ -117,6 +118,7 @@ fun PublicationReaderScreen(route: Route.Reader, active: SessionState.Active, ca
                     ?.mediaProgress?.firstOrNull { it.libraryItemId == route.itemId && it.episodeId == null } else null
                 graph.reading.adoptRemote(account, route.itemId, fileKey, progress ?: catalog.progressFor(route.itemId))
             }
+            progressGeneration = readerProgressGeneration(graph, active.client, route)
             source = copy
             staged = null
         } catch (e: Exception) {
@@ -205,7 +207,7 @@ fun PublicationReaderScreen(route: Route.Reader, active: SessionState.Active, ca
                         pageNumber = shown.toIntOrNull() ?: 1
                         shownProgress = event.optDouble("progress", 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
                         if (event.optBoolean("moved") && unresolved == null && graph.reading.entry(account, route.itemId, fileKey)?.inConflict != true) scope.launch {
-                            try { graph.reading.recordLocation(account, route.itemId, fileKey, !route.supplementary, shown, event.optDouble("progress", 0.0)); if (!route.supplementary) graph.readingSync.publishAll() }
+                            try { graph.reading.recordLocation(account, route.itemId, fileKey, !route.supplementary, shown, event.optDouble("progress", 0.0), progressGeneration); if (!route.supplementary) graph.readingSync.publishAll() }
                             catch (e: Exception) { failure = e.localizedMessage }
                         }
                     }

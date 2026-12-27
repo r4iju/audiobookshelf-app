@@ -15,7 +15,7 @@ struct FeedEpisodes: View {
     @Environment(\.nativeStrings) private var l10n
     private var existing: Set<String> { Set((item.media.episodes ?? []).compactMap { $0.enclosure?.url }) }
     var body: some View {
-        NavigationView {
+        NativeNavigation {
             ShelfList {
                 if loading { ProgressView(l10n("Opening podcast feed…")) }
                 if let error {
@@ -23,6 +23,7 @@ struct FeedEpisodes: View {
                     Button(l10n("Retry feed"), action: load).disabled(adding)
                 }
                 if !loading, episodes.isEmpty { Text(l10n("No feed episodes found")).foregroundColor(ShelfStyle.secondaryText) }
+                Section(header: Text(l10n("Feed episodes")), footer: Text(l10n("Selected episodes are downloaded to your server. Save them from your library to listen offline on this device."))) {
                 ForEach(episodes) { episode in
                     Button {
                         if selected.contains(episode.id) { selected.remove(episode.id) }
@@ -37,14 +38,26 @@ struct FeedEpisodes: View {
                             }
                         }
                     }.disabled(adding || episode.enclosureURL == nil || existing.contains(episode.enclosureURL ?? ""))
-                        .accessibilityLabel(episode.title).accessibilityValue(l10n(selected.contains(episode.id) ? "Selected" : "Not selected"))
+                        .accessibilityLabel(episode.title).accessibilityValue(selectionValue(episode))
                 }
-                Button(l10n("Add selected episodes to server"), action: queue).disabled(selected.isEmpty || adding || loading)
+                }
                 if adding { ProgressView(l10n("Queueing on your server…")) }
-            }.navigationTitle(l10n("Feed episodes")).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button(l10n("Done")) { request?.cancel(); presented = false } } }
-        }.navigationViewStyle(StackNavigationViewStyle()).onAppear(perform: load).onDisappear { request?.cancel() }
+            }.listStyle(InsetGroupedListStyle()).navigationTitle(l10n("Feed episodes")).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) { Button(l10n("Done")) { request?.cancel(); presented = false } }
+                    ToolbarItem(placement: .bottomBar) {
+                        Button(l10n("Add selected episodes to server"), action: queue)
+                            .font(.body).fixedSize(horizontal: false, vertical: true).disabled(selected.isEmpty || adding || loading)
+                    }
+                }
+        }.onAppear(perform: load).onDisappear { request?.cancel() }
     }
+    private func selectionValue(_ episode: PodcastFeedEpisode) -> String {
+        if existing.contains(episode.enclosureURL ?? "") { return l10n("Already on server") }
+        if episode.enclosureURL == nil { return l10n("No audio enclosure") }
+        return l10n(selected.contains(episode.id) ? "Selected" : "Not selected")
+    }
+
     private func load() {
         guard !adding, let url = item.media.metadata.feedUrl else { loading = false; return }
         request?.cancel()

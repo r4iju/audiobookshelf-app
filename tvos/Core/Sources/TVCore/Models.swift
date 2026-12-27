@@ -103,6 +103,8 @@ public struct ItemsResponse: Decodable {
     public let total: Int
 }
 public struct LibraryItem: Decodable, Identifiable, Hashable {
+    public let progressGeneration: Int?
+    public let progressGenerations: [String: Int]?
     public let id: String
     public let libraryId: String?
     public let isMissing: Bool?
@@ -194,8 +196,9 @@ public struct AudioTrack: Codable, Sendable {
     public let duration: Double
 }
 public struct PlaybackSession: Decodable {
+    public var progressGeneration: Int? = nil
     public let id: String
-    public let currentTime: Double
+    public var currentTime: Double
     public let duration: Double
     public let audioTracks: [AudioTrack]
     public let chapters: [Chapter]?
@@ -331,6 +334,7 @@ public struct MediaProgress: Codable, Identifiable {
     public let ebookLocation: String?
     public let ebookProgress: Double?
     public let lastUpdate: Double?
+    public let progressGeneration: Int?
     public var id: String { libraryItemId + ":" + (episodeId ?? "book") }
     public var fraction: Double { min(max(progress ?? 0, 0), 1) }
 }

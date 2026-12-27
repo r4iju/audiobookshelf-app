@@ -175,6 +175,7 @@ fun SettingsScreen(padding: PaddingValues, onDiagnostics: () -> Unit) {
 
         item { SettingsHeading(stringResource(R.string.set_heading_support)) }
         item { ImportLegacyButton() }
+        item { LeafwakeLegal() }
         item {
             OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().testTag("open-diagnostics")) { Text(stringResource(R.string.set_diagnostics)) }
         }

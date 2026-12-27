@@ -9,8 +9,13 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.audiobookshelf.android.MainActivity
+import com.audiobookshelf.android.data.SessionState
+import com.audiobookshelf.android.graph
+import com.audiobookshelf.android.ui.PRIMARY_EBOOK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Rule
@@ -110,6 +115,31 @@ class MigrationJourney {
             compose.tap("mini-player")
             compose.tap("play-pause")
             assertTrue("Playback resumes at the legacy position", compose.shownSeconds() in 9..10)
+        }
+    }
+
+    /** Importing hands a reading position over once; the reader may have discarded it since. */
+    @Test
+    fun dd_aDiscardedImportedPageDoesNotReturnOnTheNextLaunch() {
+        Fixture.configure("pdf-reader")
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForTag("library-home", 20_000)
+            val graph = context.graph
+            val account = (graph.accounts.session.value as SessionState.Active).client.account
+            assertNotNull("Precondition: the imported page is here", graph.reading.entry(account, "book-0", PRIMARY_EBOOK))
+            graph.reading.forget(account, "book-0")
+            graph.migration.attachSignedIn()
+            Thread.sleep(3_000)
+            assertNull("The discarded page came back", graph.reading.entry(account, "book-0", PRIMARY_EBOOK))
+
+            // Earlier builds handed page numbers over without noting it.
+            val outcome = File(context.filesDir, "migration/outcome.json")
+            val noted = outcome.readText()
+            assertTrue(noted.contains(",\"readingAdopted\":true"))
+            outcome.writeText(noted.replace(",\"readingAdopted\":true", ""))
+            graph.migration.attachSignedIn()
+            Thread.sleep(3_000)
+            assertNull("The page discarded in an earlier build came back", graph.reading.entry(account, "book-0", PRIMARY_EBOOK))
         }
     }
 

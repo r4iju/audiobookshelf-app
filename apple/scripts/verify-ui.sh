@@ -22,8 +22,23 @@ cleanup() {
     rm -rf "$fixture_dir"
 }
 trap cleanup EXIT
-python3 - <<'PY'
-import socket
+# A focused local-fixture run does not need the qualified-host trust regression's DNS entry.
+require_qualified_host=true
+only_tests=()
+for argument in "$@"; do
+    if [[ "$argument" == -only-testing:* ]]; then only_tests+=("${argument#-only-testing:}"); fi
+done
+if (( ${#only_tests[@]} > 0 )); then
+    require_qualified_host=false
+    for selected in "${only_tests[@]}"; do
+        case "$selected" in
+            NativeJourneyTests|NativeJourneyTests/ConnectionJourney|NativeJourneyTests/ConnectionJourney/testQualifiedLANHTTPConnectsWithoutWeakeningHTTPSTrust)
+                require_qualified_host=true ;;
+        esac
+    done
+fi
+ABS_QA_REQUIRE_QUALIFIED_HOST="$require_qualified_host" python3 - <<'PY'
+import os, socket
 for port in [19765, 19766, 19767, 19769]:
     with socket.socket() as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -31,7 +46,7 @@ for port in [19765, 19766, 19767, 19769]:
             listener.bind(('127.0.0.1', port))
         except OSError:
             raise SystemExit(f'Fixture port {port} is already in use. Finish the previous owned verification before starting another.')
-if socket.gethostbyname('dev.nginx.lan') != '127.0.0.1':
+if os.environ['ABS_QA_REQUIRE_QUALIFIED_HOST'] == 'true' and socket.gethostbyname('dev.nginx.lan') != '127.0.0.1':
     raise SystemExit('The signed qualified-host regression requires dev.nginx.lan resolving to 127.0.0.1 on this Studio.')
 PY
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
@@ -68,8 +83,21 @@ for fixture_pid in "${fixture_pids[@]}"; do
         exit 2
     fi
 done
+derived_data="${ABS_QA_DERIVED_DATA:-$apple_root/build/ui-$(printf '%s' "$simulator" | tr -c 'A-Za-z0-9-' '_')}"
 xcodegen generate --spec "$apple_root/project.yml"
-xcodebuild -project "$apple_root/AudiobookshelfNative.xcodeproj" -scheme AudiobookshelfNative \
-    -destination "$destination" \
-    -derivedDataPath "$apple_root/build" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
-    IPHONEOS_DEPLOYMENT_TARGET=15.0 -collect-test-diagnostics never "$@" test
+python3 "$repo_root/verification/verify-native-capture-policy.py" "$apple_root/AudiobookshelfNative.xcodeproj" AudiobookshelfNative
+# A result bundle belongs to execution, not the preceding configuration build.
+build_arguments=()
+skip_result_path=false
+for argument in "$@"; do
+    if $skip_result_path; then skip_result_path=false; continue; fi
+    if [[ "$argument" == -resultBundlePath ]]; then skip_result_path=true; continue; fi
+    build_arguments+=("$argument")
+done
+if $skip_result_path; then echo "Missing -resultBundlePath value." >&2; exit 2; fi
+native_build=(xcodebuild -project "$apple_root/AudiobookshelfNative.xcodeproj" -scheme AudiobookshelfNative
+    -destination "$destination" -derivedDataPath "$derived_data"
+    CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual IPHONEOS_DEPLOYMENT_TARGET=15.0)
+"${native_build[@]}" "${build_arguments[@]}" build-for-testing
+python3 "$repo_root/verification/verify-native-capture-policy.py" "$apple_root/AudiobookshelfNative.xcodeproj" AudiobookshelfNative "$derived_data"
+"${native_build[@]}" -collect-test-diagnostics never "$@" test-without-building

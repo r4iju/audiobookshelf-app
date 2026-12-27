@@ -251,14 +251,15 @@ class Migration(
             val entry = imported.progress
             val itemId = entry.libraryItemId
             if (imported.account != account || itemId == null) return@map imported
-            // Older commits attached these records while retaining CFI only in the recovery archive.
-            if (entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
+            // Older builds attached these records after handing over page numbers only; other locations stayed in the recovery archive.
+            val handedOver = imported.readingAdopted || imported.attached && (entry.ebookLocation?.toIntOrNull() ?: 0) > 0
+            if (!handedOver && entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
                 reading.adoptLegacy(account, itemId, entry.ebookLocation!!, entry.ebookProgress, entry.lastUpdate)
             }
-            if (imported.attached) return@map imported
+            if (imported.attached) return@map imported.copy(readingAdopted = true)
             val updated = entry.lastUpdate.toDouble()
             if (entry.currentTime > 0) journal().adoptRemotePosition(account, itemId, entry.episodeId, entry.currentTime, updated)
-            imported.copy(attached = true)
+            imported.copy(attached = true, readingAdopted = true)
         }
         import.save(outcome.copy(titles = titles, sessions = sessions, progress = progress, issues = outcome.issues + issues))
         import.releaseAttached()
@@ -322,7 +323,7 @@ class Migration(
     }
 
     private companion object {
-        /** Legacy codes that differ from this app's language tags, as in scripts/import-legacy-strings.py. */
+        /** Legacy codes that differ from this app's language tags, as in scripts/generate-strings.py. */
         val LEGACY_LANGUAGES = mapOf("no" to "nb", "pt-br" to "pt-BR", "vi-vn" to "vi", "zh-cn" to "zh-CN")
     }
 }

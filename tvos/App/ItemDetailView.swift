@@ -37,10 +37,10 @@ import SwiftUI
         navigator.tab = .nowPlaying
     }
 
-    func setFinished(_ finished: Bool, itemID: String, episodeID: String?, player: TVPlayer, catalog: CatalogStore) async {
+    func setFinished(_ finished: Bool, itemID: String, episodeID: String?, progressGeneration: Int? = nil, player: TVPlayer, catalog: CatalogStore) async {
         busy = true; error = nil
         defer { busy = false }
-        do { catalog.remember(try await player.setFinished(itemID: itemID, episodeID: episodeID, finished: finished)) }
+        do { catalog.remember(try await player.setFinished(itemID: itemID, episodeID: episodeID, finished: finished, progressGeneration: progressGeneration)) }
         catch is CancellationError {}
         catch {
             catalog.noteAuthentication(error)
@@ -74,11 +74,12 @@ struct PlaybackActions: View {
                 } label: {
                     Label(player.preparing && !current ? l10n("Preparing…") : action, systemImage: current ? "waveform" : "play.fill")
                 }
+                .nativeGlassButton(prominent: true)
                 .accessibilityIdentifier(playIdentifier)
                 .accessibilityLabel(action)
                 .disabled(player.preparing || player.seeking || detail.busy)
                 Button {
-                    Task { await detail.setFinished(!finished, itemID: item.id, episodeID: episode?.id, player: player, catalog: catalog) }
+                    Task { await detail.setFinished(!finished, itemID: item.id, episodeID: episode?.id, progressGeneration: item.progressGenerations?[episode?.id ?? ""] ?? item.progressGeneration, player: player, catalog: catalog) }
                 } label: {
                     Label(completion, systemImage: finished ? "arrow.uturn.backward" : "checkmark")
                 }
@@ -86,6 +87,7 @@ struct PlaybackActions: View {
                 .accessibilityLabel(completion)
                 .disabled(detail.busy || player.preparing)
             }
+            .nativeGlassButton()
             if let failure = detail.error ?? (current ? nil : player.error) {
                 Text(failure).foregroundStyle(.orange).accessibilityIdentifier("detail-error")
             }
@@ -131,7 +133,7 @@ struct ItemDetailView: View {
                             Button(l10n("Try again")) { Task { await detail.load(item.id, catalog: catalog) } }
                         }
                         if let description = metadata.description.map(Format.plainText), !description.isEmpty {
-                            Text(description).font(.body).foregroundStyle(.secondary).lineLimit(8)
+                            TVReadableText(text: description, identifier: "detail-description")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +223,7 @@ struct EpisodeDetailView: View {
                         }
                         if detail.item != nil { PlaybackActions(detail: detail, item: podcast, episode: episode, playIdentifier: "play-episode").focusSection() }
                         if let description = episode.description.map(Format.plainText), !description.isEmpty {
-                            Text(description).foregroundStyle(.secondary).lineLimit(10)
+                            TVReadableText(text: description, identifier: "episode-description")
                         }
                     }
                     if detail.loading && detail.item == nil { ProgressView(l10n("Loading episode…")) }

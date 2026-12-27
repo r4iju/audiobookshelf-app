@@ -35,7 +35,7 @@ class AppGraph internal constructor(val context: Context) {
         val file = File(context.filesDir, "device-id")
         val id = file.takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
             ?: UUID.randomUUID().toString().also { file.parentFile?.mkdirs(); file.writeText(it) }
-        DeviceInfo(id, "Audiobookshelf Android", BuildConfig.VERSION_NAME, Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT)
+        DeviceInfo(id, "${context.getString(R.string.product_name)} Android", BuildConfig.VERSION_NAME, Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT)
     }
     val settings by lazy { SettingsStore(File(context.filesDir, "settings.json")) }
     val diagnostics by lazy { com.audiobookshelf.android.data.Diagnostics(File(context.filesDir, "diagnostics.json")) }
@@ -92,6 +92,10 @@ class AppGraph internal constructor(val context: Context) {
                         publications.publish(account, com.audiobookshelf.core.PublicationLedger.Kind.READING, listOf(com.audiobookshelf.core.PublicationLedger.Title(itemId, null))) {
                             client.saveEbookProgress(itemId, location, progress)
                         }
+                    override suspend fun saveIntent(entry: com.audiobookshelf.android.reader.ReadingStore.Entry) =
+                        publications.publish(account, com.audiobookshelf.core.PublicationLedger.Kind.READING, listOf(com.audiobookshelf.core.PublicationLedger.Title(entry.itemId, null))) {
+                            client.saveEbookProgress(entry.itemId, entry.location, entry.progress, entry.updatedAt, entry.progressGeneration)
+                        }
                 }
             }
         }, onSignInRequired = accounts::handle, report = diagnostics::record,
@@ -110,7 +114,22 @@ class AppGraph internal constructor(val context: Context) {
             accounts.clientFor(account)?.let { client ->
                 object : com.audiobookshelf.core.ProgressRemote {
                     override suspend fun progress(itemId: String, episodeId: String?) = client.progress(itemId, episodeId)
-                    override suspend fun remove(progressId: String) = client.removeProgress(progressId)
+                    override suspend fun resetMissing(reset: com.audiobookshelf.core.ProgressResets.Reset) {
+                        val item = client.item(reset.itemId)
+                        if (item.progressGeneration != null) {
+                            val identity = "${reset.itemId}:${reset.episodeId.orEmpty()}:${reset.requestedAt}"
+                            val resetId = java.util.UUID.nameUUIDFromBytes(identity.toByteArray(Charsets.UTF_8)).toString()
+                            client.resetMissingProgress(reset.itemId, reset.episodeId, resetId)
+                        }
+                    }
+                    override suspend fun remove(progressId: String) {
+                        client.removeProgress(progressId)
+                    }
+                    override suspend fun committed(reset: com.audiobookshelf.core.ProgressResets.Reset) {
+                        val item = client.item(reset.itemId)
+                        downloads.updateProgressGeneration(account, item, reset.episodeId)
+                        item.progressGeneration?.let { readerFiles.updateProgressGeneration(account, item.id, it) }
+                    }
                 }
             }
         }, exclusive = { reset, block ->
@@ -166,9 +185,9 @@ class AppGraph internal constructor(val context: Context) {
     }
 
     /** Marks a title finished or not; the write is recorded so a discard cannot be overtaken by it. */
-    suspend fun setFinished(client: ApiClient, itemId: String, episodeId: String?, finished: Boolean) =
+    suspend fun setFinished(client: ApiClient, itemId: String, episodeId: String?, finished: Boolean, progressGeneration: Long? = null) =
         publications.publish(client.account, com.audiobookshelf.core.PublicationLedger.Kind.FINISHED, listOf(com.audiobookshelf.core.PublicationLedger.Title(itemId, episodeId))) {
-            client.setFinished(itemId, episodeId, finished)
+            client.setFinished(itemId, episodeId, finished, progressGeneration)
         }
 
     /**

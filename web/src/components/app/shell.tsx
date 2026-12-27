@@ -36,10 +36,12 @@ import { useOnline } from "./online";
 import { useKeyboardScrolling, useScrollRestoration } from "./page-scroller";
 import { useHeadingTitle } from "./page-title";
 import { useRealtime } from "./realtime";
+import { SessionRecovery } from "./session-recovery";
 
 export function SignedInShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useI18n();
 
   // External system: routing; a signed-out browser belongs on the connect screen.
@@ -48,6 +50,7 @@ export function SignedInShell({ children }: { children: ReactNode }) {
   }, [session.phase, router]);
 
   if (session.phase !== "signed-in") return <Spinner label={t("MessageLoading")} />;
+  if (session.reauthRequired) return <SessionRecovery connection={session.connection} next={pathname} />;
   return <Shell key={session.connection.id}>{children}</Shell>;
 }
 
@@ -177,7 +180,6 @@ function Shell({ children }: { children: ReactNode }) {
   const phoneMore = visible.filter((section) => section.phone === "more");
   const isActive = (section: Section, href: string) =>
     section.key === "home" ? pathname === href : pathname.startsWith(href);
-  const reauthHref = `/connect?${new URLSearchParams({ server: connection.serverUrl, username: connection.username, next: pathname })}`;
 
   const reading = pathname.startsWith("/read/");
 
@@ -240,7 +242,7 @@ function Shell({ children }: { children: ReactNode }) {
                   const href = section.href(current.id);
                   const Icon = section.icon;
                   return (
-                    <li key={section.key}>
+                    <li key={section.key} className="min-w-0 flex-1">
                       <Link
                         href={href}
                         aria-current={isActive(section, href) ? "page" : undefined}
@@ -256,6 +258,50 @@ function Shell({ children }: { children: ReactNode }) {
             </nav>
           ) : null}
           <div className="mt-auto flex flex-col gap-0.5">
+            {admin ? (
+              <Link href="/admin/libraries" className={navClass(pathname.startsWith("/admin/libraries"))}>
+                <LibraryIcon aria-hidden className="size-4" />
+                {t("WebAdminManageLibraries")}
+              </Link>
+            ) : null}
+            {admin ? (
+              <>
+                <Link href="/admin/server" className={navClass(pathname.startsWith("/admin/server"))}>
+                  <LibraryIcon aria-hidden className="size-4" />
+                  {t("WebAdminServerSettings")}
+                </Link>
+                <Link href="/admin/openid" className={navClass(pathname.startsWith("/admin/openid"))}>
+                  <LibraryIcon aria-hidden className="size-4" />
+                  {t("WebAdminOpenIDSignIn")}
+                </Link>
+                <Link href="/admin/upload" className={navClass(pathname.startsWith("/admin/upload"))}>
+                  <LibraryIcon aria-hidden className="size-4" />
+                  {t("WebAdminUploadAndMetadata")}
+                </Link>
+                <Link href="/admin/delivery" className={navClass(pathname.startsWith("/admin/delivery"))}>
+                  <LibraryIcon aria-hidden className="size-4" />
+                  {t("WebAdminEReaderDelivery")}
+                </Link>
+              </>
+            ) : null}
+            {admin ? (
+              <Link href="/admin/podcasts" className={navClass(pathname.startsWith("/admin/podcasts"))}>
+                <LibraryIcon aria-hidden className="size-4" />
+                {t("WebAdminPodcastSettings")}
+              </Link>
+            ) : null}
+            {admin ? (
+              <Link href="/admin/migration" className={navClass(pathname.startsWith("/admin/migration"))}>
+                <Users aria-hidden className="size-4" />
+                {t("WebAdminMigrationAndBackups")}
+              </Link>
+            ) : null}
+            {admin ? (
+              <Link href="/admin/accounts" className={navClass(pathname.startsWith("/admin/accounts"))}>
+                <Users aria-hidden className="size-4" />
+                {t("WebAdminAccounts")}
+              </Link>
+            ) : null}
             <Link href="/stats" className={navClass(pathname === "/stats")}>
               <BarChart3 aria-hidden className="size-4" />
               {t("WebStats")}
@@ -292,9 +338,19 @@ function Shell({ children }: { children: ReactNode }) {
         ) : (
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
             <header className="flex flex-col gap-2 pt-4 lg:hidden">
-              <div className="flex items-center justify-between gap-3 px-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4">
                 {brand}
-                <div className="flex items-center gap-1">
+                <div className="flex max-w-full flex-wrap items-center gap-1">
+                  {admin ? (
+                    <ButtonLink
+                      href="/admin/accounts"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("WebAdminAccounts")}
+                    >
+                      <Users aria-hidden className="size-5" />
+                    </ButtonLink>
+                  ) : null}
                   <ButtonLink href="/stats" variant="ghost" size="icon" aria-label={t("WebStats")}>
                     <BarChart3 aria-hidden className="size-5" />
                   </ButtonLink>
@@ -331,17 +387,6 @@ function Shell({ children }: { children: ReactNode }) {
               ) : null}
             </header>
             <div className="flex flex-col gap-2 px-4 pt-4 empty:hidden lg:px-8">
-              {session.reauthRequired ? (
-                <Alert
-                  action={
-                    <ButtonLink href={reauthHref} size="sm" variant="primary">
-                      {t("WebSignIn")}
-                    </ButtonLink>
-                  }
-                >
-                  {t("WebReauthRequired")}
-                </Alert>
-              ) : null}
               <HeldDeliveries />
               {online ? null : (
                 <Alert tone="info">
@@ -363,7 +408,7 @@ function Shell({ children }: { children: ReactNode }) {
             aria-label={t("WebNavPrimary")}
             className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
           >
-            <ul className="flex justify-around">
+            <ul className="flex flex-wrap justify-around">
               {visible
                 .filter((section) => section.phone === "bar")
                 .map((section) => {
@@ -371,11 +416,11 @@ function Shell({ children }: { children: ReactNode }) {
                   const Icon = section.icon;
                   const active = isActive(section, href);
                   return (
-                    <li key={section.key}>
+                    <li key={section.key} className="min-w-0 flex-1">
                       <Link
                         href={href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[0.7rem] font-medium focus-ring ${active ? "text-accent" : "text-muted hover:text-fg"}`}
+                        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[0.7rem] font-medium [overflow-wrap:anywhere] focus-ring ${active ? "text-accent" : "text-muted hover:text-fg"}`}
                       >
                         <Icon aria-hidden className="size-5 shrink-0" />
                         {t(section.label)}

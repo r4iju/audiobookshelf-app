@@ -82,10 +82,13 @@ rm -rf "$failures_dir"
 args=()
 if (( $# > 0 )); then
     classes=""
-    for name in "$@"; do classes+="${classes:+,}com.audiobookshelf.android.journeys.$name"; done
+    for name in "$@"; do
+        if [[ "$name" == com.audiobookshelf.android.* ]]; then classes+="${classes:+,}$name"
+        else classes+="${classes:+,}com.audiobookshelf.android.journeys.$name"; fi
+    done
     args+=("-Pandroid.testInstrumentationRunnerArguments.class=$classes")
 fi
-# scripts/verify-real-server.sh names its throwaway 2.30.0 container; other journeys ignore it.
+# scripts/verify-real-server.sh names its throwaway Audiobook Loft product container; other journeys ignore it.
 [[ -n "${ABS_REAL_SERVER:-}" ]] && args+=("-Pandroid.testInstrumentationRunnerArguments.absRealServer=$ABS_REAL_SERVER")
 cd "$android_root"
 ./gradlew :app:connectedDebugAndroidTest --console=plain ${args[@]+"${args[@]}"}

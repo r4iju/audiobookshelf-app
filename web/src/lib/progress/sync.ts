@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { type AbsClient, AbsError } from "@/lib/abs/client";
 import { localSyncResultSchema } from "@/lib/abs/schemas";
 import { deviceInfo } from "@/lib/device";
@@ -102,6 +103,7 @@ export async function finishDiscard(
   hold: Hold,
   { force = false, forgotten = [] }: { force?: boolean; forgotten?: ListeningReport[] },
 ): Promise<DiscardResult> {
+  force ||= hold.generationReset === true;
   const connectionId = client.connection.id;
   const phase = await block(connectionId, hold.id, hold, forgotten);
   if (phase === "finished" || phase === "kept") return ended(phase);
@@ -121,7 +123,15 @@ export async function finishDiscard(
     }
     outboxFor(connectionId).markUnconfirmed(hold.id, false);
   }
-  await client.command("DELETE", `/api/me/progress/${hold.progressId}`);
+  if (hold.generationReset) {
+    const receipt = await client.send(
+      "POST",
+      `/api/me/progress/${hold.libraryItemId}${hold.episodeId ? `/${hold.episodeId}` : ""}/reset`,
+      { resetId: hold.id },
+      z.object({ progressGeneration: z.number().int().nonnegative() }),
+    );
+    outboxFor(connectionId).resetFinished(hold, receipt.progressGeneration);
+  } else await client.command("DELETE", `/api/me/progress/${hold.progressId}`);
   await finishDelete(connectionId, hold.id, hold);
   return "done";
 }
@@ -229,7 +239,10 @@ export async function flushReports(client: AbsClient, onUnauthorized: () => void
       const response = await client.send(
         "POST",
         "/api/session/local-all",
-        { sessions, deviceInfo: deviceInfo() },
+        {
+          sessions: sessions.map(({ afterResetIds: _afterResetIds, ...session }) => session),
+          deviceInfo: deviceInfo(),
+        },
         localSyncResultSchema,
         undefined,
         beforeRetry,

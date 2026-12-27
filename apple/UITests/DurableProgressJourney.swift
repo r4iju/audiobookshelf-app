@@ -87,7 +87,6 @@ import XCTest
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         app.buttons["mini-player"].tap()
-        XCTAssertTrue(app.staticTexts["playback-error"].waitForExistence(timeout: 10))
         let listened = XCTNSPredicateExpectation(predicate: NSPredicate { value, _ in
             guard let element = value as? XCUIElement, let seconds = Int(element.label.split(separator: " ").first ?? "") else { return false }
             return seconds >= 10
@@ -98,38 +97,24 @@ import XCTest
         await fulfillment(of: [cleared], timeout: 5)
         let paused = try XCTUnwrap(Int(bookElapsed(app).label.split(separator: " ").first ?? ""))
 
-        // The save whose acknowledgment was lost reached the server and may still be applied, so later
-        // listening stays on this device until a restart asked for after it is confirmed.
-        try await Task.sleep(nanoseconds: 3_000_000_000)
-        let delivered = try await fixtureObservations().localSessions
-        XCTAssertEqual(delivered.count, 1, "Precondition: the server stored the save whose acknowledgment was lost")
-        let original = try XCTUnwrap(delivered.first)
-        XCTAssertLessThan(original.currentTime, Double(paused), "Later listening was sent while the unanswered save could still be applied")
-        app.buttons["Done"].tap()
-        let restart = app.buttons["restart-server"]
-        XCTAssertTrue(restart.waitForExistence(timeout: 10), "Open details should offer a server restart once a save got no answer")
-        restart.tap()
-        let confirm = app.alerts.buttons["Server restarted"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
-        try await FixtureControl.restart()
-        confirm.tap()
-
+        // The save whose acknowledgment was lost reached the server, so it is only ever repeated as it was
+        // sent. Later listening goes in a session of its own and is counted once.
         var observations = try await fixtureObservations()
-        for _ in 0..<30 where !observations.localSessions.contains(where: { $0.currentTime >= 10 }) {
+        for _ in 0..<30 where !observations.localSessions.contains(where: { $0.currentTime >= Double(paused) - 1 }) {
             try await Task.sleep(nanoseconds: 500_000_000)
             observations = try await fixtureObservations()
         }
-        let records = observations.localSessions.filter { $0.currentTime >= 10 && $0.timeListening > 0 }
-        XCTAssertEqual(records.count, 1)
-        let record = try XCTUnwrap(records.first)
-        XCTAssertEqual(record.id, original.id, "The retry replaces the delivered session instead of adding listening")
-        XCTAssertEqual(observations.localSessions.count, 1)
-        XCTAssertEqual(record.timeListening, record.currentTime - 6, accuracy: 1)
+        let latest = try XCTUnwrap(observations.localSessions.max { $0.currentTime < $1.currentTime })
+        XCTAssertGreaterThanOrEqual(latest.currentTime, Double(paused) - 1, "Later listening should reach the server without a restart")
+        XCTAssertEqual(Set(observations.localSessions.map(\.id)).count, observations.localSessions.count)
+        XCTAssertEqual(observations.localSessions.count, 2)
+        XCTAssertEqual(observations.localSessions.reduce(0) { $0 + $1.timeListening }, latest.currentTime - 6, accuracy: 1, "Listening should be counted once")
         XCTAssertGreaterThanOrEqual(observations.reports.filter { $0.path == "/api/session/local-all" }.count, 2)
         let discarded = observations.requests.filter { $0.method == "DELETE" && $0.path.hasPrefix("/api/me/progress") }.map(\.path)
         XCTAssertEqual(discarded, [], "Recovering must not discard progress")
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: restart)
-        await fulfillment(of: [gone], timeout: 10)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["play-book"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["restart-server"].exists, "Listening that got no answer should not ask for a restart")
     }
 
     func testUnsentListeningSurvivesTerminationAndRestoresServerProgress() async throws {

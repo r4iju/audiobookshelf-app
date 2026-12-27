@@ -87,6 +87,34 @@ import XCTest
         XCTAssertFalse(relaunched.unresolved(account: account, itemID: "book-1", episodeID: nil))
     }
 
+    private func listening(_ id: String, item: String) throws -> PublicationLedger.Write {
+        let session: [String: Any] = ["id": id, "libraryItemId": item, "revision": 1, "currentTime": 10.0, "timeListening": 10.0, "updatedAt": 1_000.0,
+                                      "displayTitle": String(repeating: "x", count: 400)]
+        return PublicationLedger.Write(id: UUID(), account: account, itemID: item, episodeID: nil, method: "POST", path: "/abs/api/session/local-all",
+                                       body: try JSONSerialization.data(withJSONObject: ["sessions": [session]]), issuedAt: Date().timeIntervalSince1970 * 1_000)
+    }
+
+    func testLostAnswersNeverFillTheBoundedRecordOnceTheirListeningWasDelivered() throws {
+        let storage = try unwritableStorage()
+        let ledger = sync(storage).publications
+        for index in 0..<600 {
+            XCTAssertNoThrow(try ledger.issue(try listening("session-\(index)", item: "book-\(index)")), "Sync \(index) could not be sent")
+            ledger.settleListening(account: account) { _ in false }
+        }
+        XCTAssertTrue(sync(storage).publications.unresolved(account: account, itemID: "book-599", episodeID: nil), "A discard still waits for the late handler")
+        XCTAssertNoThrow(try ledger.issue(write(10)))
+    }
+
+    func testRetriesOfTheSameUnansweredSyncAreKeptOnce() throws {
+        let storage = try unwritableStorage()
+        let ledger = sync(storage).publications
+        for attempt in 0..<300 {
+            XCTAssertNoThrow(try ledger.issue(try listening("session-1", item: "book-0")), "Retry \(attempt) could not be sent")
+            ledger.settleListening(account: account) { $0 == "session-1" }
+        }
+        XCTAssertEqual(ledger.unansweredListening(account: account).count, 1, "The sync is still known exactly as sent")
+    }
+
     /// Space kept in defaults stays bounded however often the record becomes unreadable: one earlier copy is kept, and
     /// a second unreadable record is kept in place while nothing is sent.
     func testRepeatedlyUnreadableRecordsKeepOneBoundedCopyAndStopSending() throws {

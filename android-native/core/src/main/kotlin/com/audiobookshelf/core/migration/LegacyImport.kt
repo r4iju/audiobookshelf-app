@@ -46,7 +46,9 @@ import java.security.MessageDigest
 }
 
 @Serializable data class ImportedSession(val account: AccountIdentity, val session: LegacySession, val attached: Boolean = false)
-@Serializable data class ImportedProgress(val account: AccountIdentity, val progress: LegacyProgress, val attached: Boolean = false)
+@Serializable data class ImportedProgress(val account: AccountIdentity, val progress: LegacyProgress, val attached: Boolean = false,
+    /** Its reading location was handed over, which happens once: the reader may have discarded it since. */
+    val readingAdopted: Boolean = false)
 
 /** What was committed. Account data attaches only once that same account signs in on this device. */
 @Serializable data class Outcome(

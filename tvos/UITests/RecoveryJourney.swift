@@ -131,10 +131,8 @@ final class RecoveryJourney: TVJourney {
         XCTAssertFalse(app.staticTexts["playback-error"].exists)
     }
 
-    /// Server 2.30 has no request barrier: a save a gateway gave up on may still be applied, and
-    /// would replace anything sent after it. Later listening waits on the TV until the owner
-    /// confirms a server restart that was asked for after that save.
-    func testLaterListeningWaitsForARequestedAndConfirmedServerRestart() async throws {
+    /// A save a gateway gave up on does not hold back what is listened to after it, and needs nothing from the owner.
+    func testLaterListeningIsSentAfterASaveThatGotNoAnswer() async throws {
         try await Fixture.configure("held-sync")
         signIn()
         waitForHome()
@@ -149,8 +147,7 @@ final class RecoveryJourney: TVJourney {
             try await Task.sleep(nanoseconds: 500_000_000)
             held = try await observations().heldHandlers
         }
-        let seen = try await observations()
-        XCTAssertEqual(held, 1, "Precondition: the first save was held by the fixture; requests: \(seen.requests.filter { !$0.path.hasPrefix("/__fixture__") }.map { ($0.method ?? "") + " " + $0.path }.suffix(25)), sessions: \(seen.localSessions.map(\.id))")
+        XCTAssertEqual(held, 1, "Precondition: the first save was held by the fixture")
 
         remote.press(.playPause)
         wait(app.staticTexts["playback-status"], label: "Playing")
@@ -158,60 +155,18 @@ final class RecoveryJourney: TVJourney {
         remote.press(.playPause)
         wait(app.staticTexts["playback-status"], label: "Paused")
         let listenedTo = seconds("now-playing-elapsed")
-        XCTAssertTrue(app.staticTexts["now-playing-saves-waiting"].waitForExistence(timeout: 10), "Now Playing should say that newer listening waits")
-
-        tab("Settings")
-        let notice = app.staticTexts["publications-waiting"]
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "Settings should say that saves are waiting: \(app.debugDescription)")
-        XCTAssertTrue(app.staticTexts["publications-account"].label.contains("qa"), "The notice names the signed-in account")
-        // Saving again is not recovery: the held save could still replace what it sends.
-        select(app.buttons["send-listening"])
-        try await Task.sleep(nanoseconds: 3_000_000_000)
-        var sessions = try await observations().localSessions.filter { $0.libraryItemId == "book-0" }
-        XCTAssertTrue(sessions.isEmpty, "Later listening was sent while the held save could still be applied")
-        XCTAssertFalse(app.buttons["confirm-server-restarted"].exists, "A restart can only be confirmed after it was asked for")
-        capture("publications-waiting")
-
-        let request = app.buttons["request-server-restart"]
-        select(request)
-        let confirm = app.buttons["confirm-server-restarted"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["restart-instructions"].exists)
-        XCTAssertTrue(hasFocus(confirm), "Focus moves to the next step")
-        capture("publications-restart-requested")
-
-        // The request survives a relaunch; nothing is sent meanwhile.
-        app.terminate()
-        launch(reset: false)
-        waitForHome()
-        tab("Settings")
-        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "The requested restart is still waiting for confirmation after a relaunch")
-
-        try await Fixture.restartServer()
-        let restarted = try await observations()
-        XCTAssertEqual(restarted.serverRestarts.map(\.endedHandlers), [1], "Precondition: the restart ended the held save")
-        select(confirm)
-        for _ in 0..<30 where sessions.isEmpty {
+        func sessions() async throws -> [Fixture.LocalSession] { try await observations().localSessions.filter { $0.libraryItemId == "book-0" } }
+        var sent = try await sessions()
+        for _ in 0..<30 where sent.map(\.timeListening).reduce(0, +) <= 4 {
             try await Task.sleep(nanoseconds: 500_000_000)
-            sessions = try await observations().localSessions.filter { $0.libraryItemId == "book-0" }
+            sent = try await sessions()
         }
-        let sent = try XCTUnwrap(sessions.first, "The listening that waited was not sent after the confirmed restart")
-        XCTAssertEqual(sessions.count, 1)
-        XCTAssertGreaterThanOrEqual(Int(sent.currentTime), listenedTo - 1)
-        XCTAssertGreaterThan(sent.timeListening, 4, "Listening from both plays is kept")
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: notice)
-        await fulfillment(of: [gone], timeout: 10)
-        XCTAssertFalse(confirm.exists)
-        let reported = try await observations().reports.count
+        XCTAssertGreaterThan(sent.map(\.timeListening).reduce(0, +), 4, "Listening from both plays reaches the server")
+        XCTAssertGreaterThanOrEqual(Int(sent.map(\.currentTime).max() ?? 0), listenedTo - 1)
+        XCTAssertFalse(app.staticTexts["now-playing-saves-waiting"].exists)
 
-        app.terminate()
-        launch(reset: false)
-        waitForHome()
-        try await Task.sleep(nanoseconds: 3_000_000_000)
-        let after = try await observations().reports.count
-        XCTAssertEqual(after, reported, "A delivered save must not be sent again")
         tab("Settings")
         XCTAssertTrue(app.buttons["send-listening"].waitForExistence(timeout: 10))
-        XCTAssertFalse(notice.exists)
+        XCTAssertFalse(app.staticTexts["publications-waiting"].exists, "Nothing is held back, so no restart is asked for")
     }
 }

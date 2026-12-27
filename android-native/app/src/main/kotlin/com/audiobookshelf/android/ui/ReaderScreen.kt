@@ -94,7 +94,7 @@ import kotlin.math.abs
 /** Reading-position key of an item's primary ebook, which the server tracks per item rather than per file. */
 const val PRIMARY_EBOOK = "primary"
 
-private class Opened(val document: PdfDocument, val startPage: Int)
+private class Opened(val document: PdfDocument, val startPage: Int, val progressGeneration: Long? = null)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,10 +128,12 @@ fun PdfReaderScreen(route: Route.Reader, active: SessionState.Active, catalog: C
                     else null
                 runCatching { graph.reading.adoptRemote(account, route.itemId, fileKey, progress ?: catalog.progressFor(route.itemId)) }
             }
+            // A discard finishing meanwhile removes the page before it changes the generation, so the page is read last.
+            val epoch = readerProgressGeneration(graph, active.client, route)
             val start = graph.reading.entry(account, route.itemId, fileKey)?.page?.coerceIn(1, document.pageCount.coerceAtLeast(1)) ?: 1
             unresolvedLocation = graph.reading.entry(account, route.itemId, fileKey)?.savedLocation
             page = start
-            opened = Opened(document, start)
+            opened = Opened(document, start, epoch)
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             graph.accounts.handle(failure)
@@ -154,7 +156,7 @@ fun PdfReaderScreen(route: Route.Reader, active: SessionState.Active, catalog: C
             if (unresolved != null) return@collect
             if (graph.reading.entry(account, route.itemId, fileKey)?.let { it.page == shown && it.savedLocation == null } == true) return@collect
             try {
-                graph.reading.record(account, route.itemId, fileKey, primary = !route.supplementary, page = shown, pages = current.pageCount)
+                graph.reading.record(account, route.itemId, fileKey, primary = !route.supplementary, page = shown, pages = current.pageCount, progressGeneration = opened?.progressGeneration)
                 if (!route.supplementary) graph.readingSync.publishAll()
             } catch (failure: Exception) {
                 saveError = storeFailure(context, graph, failure) ?: context.getString(R.string.rd_page_not_saved)
@@ -396,6 +398,18 @@ internal suspend fun resolveReaderFile(graph: AppGraph, client: ApiClient, route
         }
         throw ApiError.SignInRequired(client.account, token)
         } finally { staging.delete() }
+    }
+}
+
+/** How often the title's progress was discarded; offline, as last known for the download or saved document. */
+internal suspend fun readerProgressGeneration(graph: AppGraph, client: ApiClient, route: Route.Reader): Long? {
+    if (route.downloadId != null) return graph.downloads.records.value.firstOrNull { it.id == route.downloadId }?.progressGeneration
+    val known = graph.readerFiles.progressGeneration(client.account, route.itemId)
+    val answer = runCatching { client.item(route.itemId).progressGeneration }.getOrNull()
+        ?: return graph.readerFiles.progressGeneration(client.account, route.itemId)
+    return withContext(Dispatchers.IO) {
+        // The document can still be read when its new generation cannot be stored.
+        try { graph.readerFiles.answeredProgressGeneration(client.account, route.itemId, answer, known) } catch (_: IOException) { answer }
     }
 }
 

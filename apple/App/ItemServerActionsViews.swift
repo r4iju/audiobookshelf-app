@@ -18,15 +18,22 @@ struct ItemServerActionsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        Group {
+            if !actions.loaded, actions.error == nil { ProgressView().accessibilityLabel(l10n("Opening your books…")) }
             if actions.showsFeed {
                 Button { showingFeed = true } label: {
                     Label(l10n(actions.feed == nil ? "Open RSS feed" : "RSS feed"), systemImage: "dot.radiowaves.left.and.right")
                 }.accessibilityIdentifier("item-rss-feed")
+                    .sheet(isPresented: $showingFeed) { RSSFeedSheet(actions: actions, presented: $showingFeed).nativeLocalization() }
             }
             if actions.canSendEbook {
                 Button { choosingDevice = true } label: { Label(l10n("Send ebook to device"), systemImage: "paperplane") }
                     .disabled(actions.activity != nil).accessibilityIdentifier("send-ebook")
+                    .actionSheet(isPresented: $choosingDevice) {
+                        ActionSheet(title: Text(l10n("Select a device")), buttons: actions.devices.map { device in
+                            .default(Text(device.name)) { NativeHaptic.impact("send"); Task { await actions.send(to: device) } }
+                        } + [.cancel(Text(l10n("Cancel")))])
+                    }
             }
             if case .sending(let device)? = actions.activity {
                 ProgressView(l10n("Sending to {0}…", device))
@@ -51,12 +58,7 @@ struct ItemServerActionsSection: View {
             default: break
             }
         }
-        .sheet(isPresented: $showingFeed) { RSSFeedSheet(actions: actions, presented: $showingFeed).nativeLocalization() }
-        .actionSheet(isPresented: $choosingDevice) {
-            ActionSheet(title: Text(l10n("Select a device")), buttons: actions.devices.map { device in
-                .default(Text(device.name)) { NativeHaptic.impact("send"); Task { await actions.send(to: device) } }
-            } + [.cancel(Text(l10n("Cancel")))])
-        }
+
     }
 }
 
@@ -86,8 +88,8 @@ struct RSSFeedSheet: View {
     @State private var adjusted = false
 
     var body: some View {
-        NavigationView {
-            Form {
+        NativeNavigation {
+            ShelfForm {
                 if let feed = actions.feed {
                     openFeed(feed)
                 } else if actions.canManageFeed {
@@ -100,7 +102,6 @@ struct RSSFeedSheet: View {
             .navigationTitle(l10n("RSS feed")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(l10n("Done")) { presented = false }.accessibilityIdentifier("rss-done") } }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
         .onAppear { slug = actions.itemID; copied = false; adjusted = false }
     }
 
@@ -142,10 +143,10 @@ struct RSSFeedSheet: View {
                 TextField(l10n("Custom owner email"), text: $ownerEmail).keyboardType(.emailAddress).autocapitalization(.none).accessibilityIdentifier("rss-owner-email")
             }
             if actions.serverAddress.lowercased().hasPrefix("http://") {
-                Text(l10n("Important: most podcast apps require the RSS feed URL to use HTTPS.")).font(.footnote).foregroundColor(.orange)
+                Text(l10n("Use an HTTPS feed address for compatibility with podcast players.")).font(.footnote).foregroundColor(.orange)
             }
             if actions.hasEpisodesWithoutPubDate {
-                Text(l10n("Important: one or more of your episodes do not have a Pub Date. Some podcast apps require this.")).font(.footnote).foregroundColor(.orange)
+                Text(l10n("Some episodes lack a publication date. Add dates if your podcast player requires them.")).font(.footnote).foregroundColor(.orange)
             }
             Section {
                 Button(l10n("Open feed")) { open() }.disabled(actions.activity != nil).accessibilityIdentifier("rss-open")

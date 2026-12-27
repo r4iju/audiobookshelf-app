@@ -8,6 +8,8 @@ import { type Begun, beginPublishing, finishSending, reattempt, thisPage } from 
 // already has, so reports are dated in server time.
 
 export const listeningReportSchema = z.object({
+  progressGeneration: z.number().int().nonnegative().optional(),
+  afterResetIds: z.array(z.string().min(1).max(256)).max(32).optional(),
   id: z.string(),
   libraryItemId: z.string(),
   episodeId: z.string().nullable(),
@@ -40,6 +42,8 @@ export type ReportIdentity = Pick<
   | "duration"
   | "startTime"
   | "startedAt"
+  | "progressGeneration"
+  | "afterResetIds"
 >;
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -109,6 +113,7 @@ export interface Hold {
   libraryItemId: string;
   episodeId: string | null;
   progressId: string;
+  generationReset?: boolean;
 }
 
 export interface DeliveryResult {
@@ -127,6 +132,7 @@ const holdSchema = z.object({
   libraryItemId: z.string(),
   episodeId: z.string().nullable(),
   progressId: z.string(),
+  generationReset: z.boolean().optional(),
   /** Listening for it that another tab sent, or that failed without an answer, is not confirmed (see sync.ts). */
   unconfirmed: z.boolean().default(false),
   heartbeat: z.number(),
@@ -147,10 +153,31 @@ export function createOutbox(
   const holdPrefix = `abs-web:v1:outbox-hold:${connectionId}:`;
   const listeners = new Set<() => void>();
 
+  const resetPrefix = `abs-web:v1:reset-receipt:${connectionId}:`;
+  const receiptSchema = z.object({
+    libraryItemId: z.string(),
+    episodeId: z.string().nullable(),
+    progressGeneration: z.number().int().nonnegative(),
+  });
+  const rebase = (report: ListeningReport): ListeningReport => {
+    let generation = report.progressGeneration;
+    for (const id of report.afterResetIds ?? []) {
+      try {
+        const receipt = receiptSchema.safeParse(JSON.parse(storage.read(`${resetPrefix}${id}`) ?? "null"));
+        if (
+          receipt.success &&
+          receipt.data.libraryItemId === report.libraryItemId &&
+          receipt.data.episodeId === report.episodeId
+        )
+          generation = Math.max(generation ?? 0, receipt.data.progressGeneration);
+      } catch {}
+    }
+    return generation === report.progressGeneration ? report : { ...report, progressGeneration: generation };
+  };
   const load = (): ListeningReport[] => {
     try {
       const parsed = queueSchema.safeParse(JSON.parse(storage.read(key) ?? "[]"));
-      return parsed.success ? parsed.data : [];
+      return parsed.success ? parsed.data.map(rebase) : [];
     } catch {
       return [];
     }
@@ -178,11 +205,12 @@ export function createOutbox(
     const { id: _, ...stored } = current;
     storage.write(`${holdPrefix}${holdId}`, JSON.stringify({ ...stored, ...fields }));
   };
-  const asHold = ({ id, libraryItemId, episodeId, progressId }: Hold): Hold => ({
+  const asHold = ({ id, libraryItemId, episodeId, progressId, generationReset }: Hold): Hold => ({
     id,
     libraryItemId,
     episodeId,
     progressId,
+    generationReset,
   });
   const notify = () => {
     for (const listener of listeners) listener();
@@ -191,7 +219,13 @@ export function createOutbox(
   return {
     pending: load,
     record(report: ListeningReport) {
-      save([...load().filter((entry) => entry.id !== report.id), report]);
+      save([...load().filter((entry) => entry.id !== report.id), rebase(report)]);
+    },
+    resetFinished(hold: Hold, progressGeneration: number) {
+      const receipt = receiptSchema.parse({ ...hold, progressGeneration });
+      storage.write(`${resetPrefix}${hold.id}`, JSON.stringify(receipt));
+      // Only new playback explicitly tied to this pending reset is rebased. Old offline sessions stay fenced.
+      notify();
     },
     forget(libraryItemId: string, episodeId: string | null) {
       save(load().filter((entry) => entry.libraryItemId !== libraryItemId || entry.episodeId !== episodeId));
@@ -202,12 +236,19 @@ export function createOutbox(
      * its owner (`settle`) or, once the owner has given up (`abandon`) or is gone, by whichever tab finishes it.
      * Sending it again is safe because it names the old progress row, which no later listening can be saved in.
      */
-    hold(libraryItemId: string, episodeId: string | null, progressId: string) {
+    hold(libraryItemId: string, episodeId: string | null, progressId: string, generationReset = false) {
       const id = randomId();
       const holdKey = `${holdPrefix}${id}`;
       storage.write(
         holdKey,
-        JSON.stringify({ libraryItemId, episodeId, progressId, heartbeat: Date.now(), abandoned: false }),
+        JSON.stringify({
+          libraryItemId,
+          episodeId,
+          progressId,
+          generationReset,
+          heartbeat: Date.now(),
+          abandoned: false,
+        }),
       );
       notify();
       const disown = owners.claim(id);
@@ -306,7 +347,8 @@ export function createOutbox(
       return { kind: "sent", delivered: results.filter((result) => result.success).length };
     },
     /** Whether this outbox keeps its queue or holds under the storage key. */
-    stores: (storageKey: string) => storageKey === key || storageKey.startsWith(holdPrefix),
+    stores: (storageKey: string) =>
+      storageKey === key || storageKey.startsWith(holdPrefix) || storageKey.startsWith(resetPrefix),
     /** Tells listeners that another tab changed this outbox. */
     changed: notify,
     subscribe(listener: () => void) {
