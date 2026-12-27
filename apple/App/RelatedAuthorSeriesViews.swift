@@ -46,7 +46,7 @@ struct RelatedAuthorView: View {
                 }
             }
             if !page.series.isEmpty {
-                Section(header: Text(l10n("Series"))) {
+                Section(header: Text(l10n("Series")).foregroundColor(ShelfStyle.secondaryText)) {
                     ForEach(page.series) { series in
                         NavigationLink(destination: RelatedSeriesView(catalog: catalog, seriesID: series.id, name: series.name)) {
                             HStack {
@@ -59,7 +59,7 @@ struct RelatedAuthorView: View {
                 }
             }
             if !page.books.items.isEmpty {
-                Section(header: Text(l10n("Titles"))) {
+                Section(header: Text(l10n("Titles")).foregroundColor(ShelfStyle.secondaryText)) {
                     ForEach(page.books.items) { item in
                         NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: nil)) {
                             BookCard(item: item, catalog: catalog, listLayout: true)
@@ -120,7 +120,7 @@ struct RelatedSeriesView: View {
                     RecoveryCard(message: ConnectionStore.recovery(for: failure)) { Task { await page.load() } }
                 }
             }
-            Section(header: Text(l10n("Titles"))) {
+            Section(header: Text(l10n("Titles")).foregroundColor(ShelfStyle.secondaryText)) {
                 ForEach(page.books.items) { item in
                     NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: nil)) {
                         VStack(alignment: .leading, spacing: 6) {
@@ -165,7 +165,7 @@ struct RelatedBookLinks: View {
     var body: some View {
         Group {
             if !series.isEmpty {
-                Section(header: Text(l10n("Series"))) {
+                Section(header: Text(l10n("Series")).foregroundColor(ShelfStyle.secondaryText)) {
                     ForEach(series, id: \.self) { series in
                         NavigationLink(destination: RelatedSeriesView(catalog: catalog, seriesID: series.id, name: series.name)) {
                             Label(series.sequence.map { l10n("{0} · Book {1}", series.name, $0) } ?? series.name, systemImage: "books.vertical")
@@ -176,7 +176,7 @@ struct RelatedBookLinks: View {
                 }
             }
             if !authors.isEmpty {
-                Section(header: Text(l10n("Authors"))) {
+                Section(header: Text(l10n("Authors")).foregroundColor(ShelfStyle.secondaryText)) {
                     ForEach(authors, id: \.self) { author in
                         NavigationLink(destination: RelatedAuthorView(catalog: catalog, authorID: author.id, name: author.name)) {
                             Label(author.name, systemImage: "person")

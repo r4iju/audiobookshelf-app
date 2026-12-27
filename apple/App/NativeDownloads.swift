@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Network
 import UIKit
 
 // The session uses the serial main queue so UIKit completion follows durable file publication.
@@ -27,7 +28,8 @@ import UIKit
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
         let completion = NativeDownloadAppDelegate.backgroundCompletion
         NativeDownloadAppDelegate.backgroundCompletion = nil
-        completion?()
+        // The app is suspended once this returns, so a book's next files have to be on their way first.
+        Task { await owner?.startWaiting(); completion?() }
     }
 }
 
@@ -41,6 +43,30 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
     @MainActor static var backgroundCompletion: (() -> Void)?
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
         Self.backgroundCompletion = completionHandler
+    }
+}
+
+/// How far running transfers are. The network reports this many times a second, so it is published separately from the
+/// store, and at most four times a second: only a view that shows progress redraws, not every screen that lists downloads.
+@MainActor final class DownloadTransfers: ObservableObject {
+    struct Part: Equatable { let received: Int64; let expected: Int64? }
+    @Published private(set) var parts: [String: Part] = [:]
+    private var latest: [String: Part] = [:]
+    private var publishing = false
+
+    fileprivate func record(_ key: String, _ part: Part) {
+        latest[key] = part
+        guard !publishing else { return }
+        publishing = true
+        Task {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            publishing = false
+            if parts != latest { parts = latest }
+        }
+    }
+    fileprivate func remove(_ key: String) {
+        latest[key] = nil
+        if parts[key] != nil { parts[key] = nil }
     }
 }
 
@@ -72,6 +98,19 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
         var state: State
         var error: String?
     }
+    /// A title, episode or supplementary file the user can ask to download.
+    struct Request: Hashable { let itemID: String; let episodeID: String?; let supplementaryID: String? }
+    private struct PendingRequest: Hashable { let account: AccountIdentity?; let request: Request }
+    enum Connection { case any, cellular, none }
+    struct Transfer: Equatable {
+        enum Activity: Equatable { case downloading, queued, waitingForWiFi, waitingForConnection }
+        let activity: Activity
+        /// Nil while a file of unknown size is arriving.
+        let fraction: Double?
+        let received: Int64
+        /// Nil unless the server listed the size of every file.
+        let total: Int64?
+    }
     private struct Manifest: Codable { let version: Int; let entries: [Entry]; var adopted: [String]? }
     nonisolated static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("NativeDownloads", isDirectory: true)
@@ -82,7 +121,16 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
     /// a later import never adds them again. Written in the same manifest write as the entries.
     private(set) var adoptedIDs: Set<String> = []
     @Published private(set) var error: String?
-    @Published private var fractions: [String: Double] = [:]
+    /// Requests still being checked with the server, before they have an entry.
+    @Published private var pending: Set<PendingRequest> = []
+    var preparing: Set<Request> { Set(pending.filter { $0.account == account }.map(\.request)) }
+    /// Sends the id of an entry whose cover was just saved.
+    let coverSaved = PassthroughSubject<String, Never>()
+    @Published var connection = Connection.any
+    private var connectionKnown = false
+    let transfers = DownloadTransfers()
+    private let pathMonitor = NWPathMonitor()
+    private var coverAttempts: Set<String> = []
     @Published var presented = false
     private var networkObserver: NSObjectProtocol?
     let api: APIClient
@@ -104,6 +152,16 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             guard note.object as? String == AppleNetworkPolicy.downloadsKey else { return }
             Task { @MainActor in self?.applyCellularPolicy() }
         }
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let connection: Connection = path.status != .satisfied ? .none : path.usesInterfaceType(.cellular) ? .cellular : .any
+            Task { @MainActor in
+                guard let self, !self.connectionKnown || self.connection != connection else { return }
+                self.connectionKnown = true
+                if self.connection != connection { self.connection = connection }
+                if connection != .none { self.refresh() }
+            }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "loft.downloads.connection"))
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             var directory = root
@@ -196,7 +254,11 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
         guard let credentials = api.credentials, let id = credentials.userID else { return nil }
         return try? AccountIdentity(server: credentials.server, userID: id)
     }
+    deinit { pathMonitor.cancel() }
     var visible: [Entry] { entries.filter { $0.account == account } }
+    func entry(for request: Request) -> Entry? {
+        visible.first { $0.media.libraryItemID == request.itemID && $0.media.episodeID == request.episodeID && $0.supplementaryID == request.supplementaryID }
+    }
     private func applyCellularPolicy() {
         policyBlocked = true
         for task in tasks.values { task.cancel() }
@@ -208,11 +270,47 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             refresh()
         } catch { self.error = error.localizedDescription }
     }
-    func fraction(for entry: Entry) -> Double {
-        let partial = entry.parts.filter { !entry.finished.contains($0) }.reduce(0.0) { $0 + (fractions[key(entry, $1)] ?? 0) }
-        return min(max((Double(entry.finished.count) + partial) / Double(entry.parts.count), 0), 1)
+    /// Weighted by file size when the server listed every size, else every file counts the same: a weight that changes
+    /// as sizes become known would move the bar backwards.
+    func transfer(for entry: Entry) -> Transfer {
+        let finished = Set(entry.finished)
+        var total: Int64 = 0, received: Int64 = 0, shares = 0.0, sized = true, measurable = true, active = false
+        for index in entry.parts {
+            if finished.contains(index) {
+                let size = savedSize(entry, index)
+                total += size; received += size; shares += 1
+            } else if let part = transfers.parts[key(entry, index)] {
+                active = true
+                received += part.received
+                if let size = part.expected ?? listedSize(entry, index) { total += size; shares += min(1, Double(part.received) / Double(size)) }
+                else { measurable = false }
+            } else { total += listedSize(entry, index) ?? 0 }
+            if listedSize(entry, index) == nil { sized = false }
+        }
+        let activity: Transfer.Activity = connection == .none ? .waitingForConnection
+            : connection == .cellular && !allowsCellular(entry) ? .waitingForWiFi
+            : active ? .downloading : .queued
+        return Transfer(activity: activity, fraction: !measurable ? nil : sized ? min(1, Double(received) / Double(max(total, 1))) : shares / Double(entry.parts.count),
+                        received: received, total: sized ? total : nil)
     }
+    /// The size of the files of `entry` that are on this device.
+    func size(of entry: Entry) -> Int64 { entry.finished.reduce(0) { $0 + savedSize(entry, $1) } }
+    private func savedSize(_ entry: Entry, _ index: Int) -> Int64 {
+        Int64((try? localFile(entry, index).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+    }
+    private func listedSize(_ entry: Entry, _ index: Int) -> Int64? {
+        Self.plausible(index < entry.tracks.count ? entry.tracks[index].metadata?.size : entry.ebook?.metadata?.size)
+    }
+    /// The upper bound keeps a nonsense size from a server from overflowing the total.
+    private static func plausible(_ size: Int64?) -> Int64? { size.flatMap { $0 > 0 && $0 < 1 << 40 ? $0 : nil } }
     func refresh() { Task { await pump() } }
+    fileprivate func startWaiting() async {
+        // A launch in the background may still be finding its running transfers. Bounded, as the system limits this time.
+        for _ in 0..<100 where pumping || !recovered { try? await Task.sleep(nanoseconds: 50_000_000) }
+        var started = false
+        Task { await pump(); started = true }
+        for _ in 0..<100 where !started || pumping { try? await Task.sleep(nanoseconds: 50_000_000) }
+    }
     private func save(_ values: [Entry], adopted: Set<String>? = nil) throws {
         guard writable else { throw ListeningJournal.Failure.invalidData }
         let ids = adopted ?? adoptedIDs
@@ -221,6 +319,10 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
         adoptedIDs = ids
     }
     func enqueue(item: LibraryItem, episode: Episode?, supplementaryID: String? = nil) async {
+        let request = PendingRequest(account: account, request: Request(itemID: item.id, episodeID: episode?.id, supplementaryID: supplementaryID))
+        guard pending.insert(request).inserted else { return }
+        defer { pending.remove(request) }
+        error = nil
         do {
             let identity = try await api.currentAccount()
             let policy = AppleNetworkPolicy.read(AppleNetworkPolicy.downloadsKey)
@@ -272,7 +374,6 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
                     policyBlocked = false
                     refresh()
                 }
-                presented = true
                 return
             }
             if let ebook { _ = try downloadURL(path: "/api/items/" + item.id + "/file/" + ebook.ino, account: identity, itemID: item.id) }
@@ -325,6 +426,11 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
         pumping = true; defer { pumping = false }
         do {
             guard let identity = account else { return }
+            saveMissingCovers(of: visible)
+            guard tasks.count < 2, entries.contains(where: { entry in
+                guard entry.account == identity, entry.state == .queued else { return false }
+                return Set(entry.parts).subtracting(entry.finished).contains { tasks[key(entry, $0)] == nil }
+            }) else { return }
             let token = try await api.validToken()
             guard identity == account, !policyBlocked else { return }
             for entry in entries where entry.account == identity && entry.state == .queued {
@@ -343,14 +449,14 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
         } catch { self.error = NativeStrings.current("Downloads are waiting: {0}", error.localizedDescription) }
     }
     fileprivate func progress(task: URLSessionDownloadTask, received: Int64, expected: Int64) {
-        guard let key = task.taskDescription, part(for: key) != nil, expected > 0 else { return }
-        fractions[key] = min(max(Double(received) / Double(expected), 0), 1)
+        guard let key = task.taskDescription, let (entry, index) = part(for: key) else { return }
+        transfers.record(key, .init(received: received, expected: Self.plausible(expected) ?? listedSize(entries[entry], index)))
     }
     fileprivate func completed(task: URLSessionTask, file: URL?, error: Error?) {
         defer { if let file { try? FileManager.default.removeItem(at: file) }; refresh() }
         guard let key = task.taskDescription else { return }
         tasks.removeValue(forKey: key)
-        fractions.removeValue(forKey: key)
+        transfers.remove(key)
         guard let (entry, index) = part(for: key) else { return }
         do {
             if let error { throw error }
@@ -400,11 +506,19 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             for (key, task) in tasks where key.hasPrefix(entry.id + ":" + old + ":") { task.cancel() }
         } catch { self.error = error.localizedDescription }
     }
+    /// Stops a download the user no longer wants. Files already saved stay for a retry; without any, no entry is left behind.
+    func stop(_ entry: Entry, player: ApplePlayback) async {
+        // The last file may have been saved since the button was tapped.
+        guard let current = entries.first(where: { $0.id == entry.id }), current.state == .queued else { return }
+        if current.finished.isEmpty { await remove(entry, player: player) } else { cancel(entry) }
+    }
     func retry(_ entry: Entry) async {
+        error = nil
         let identity = account
         let policy = AppleNetworkPolicy.read(AppleNetworkPolicy.downloadsKey)
         let consent = await AppleNetworkPolicy.request(AppleNetworkPolicy.downloadsKey, title: NativeStrings.current("this download"))
         guard identity == account, policy == AppleNetworkPolicy.read(AppleNetworkPolicy.downloadsKey) else { return }
+        let wasBlocked = policyBlocked
         do {
             var next = entries
             guard let index = next.firstIndex(where: { $0.id == entry.id && $0.account == account }) else { return }
@@ -413,7 +527,7 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             for (key, task) in tasks where key.hasPrefix(entry.id + ":" + oldGeneration + ":") { task.cancel() }
             next[index].generation = UUID().uuidString; next[index].state = .queued; next[index].error = nil; next[index].cellularConsent = policy == .ask ? consent : nil; next[index].networkPolicy = policy.rawValue
             try save(next); policyBlocked = false; refresh()
-        } catch { self.error = error.localizedDescription }
+        } catch { policyBlocked = wasBlocked; self.error = error.localizedDescription }
     }
     func remove(_ entry: Entry, player: ApplePlayback) async {
         do {
@@ -424,6 +538,37 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             try save(entries.filter { $0.id != entry.id })
             try FileManager.default.removeItem(at: root.appendingPathComponent(entry.id))
         } catch { self.error = error.localizedDescription }
+    }
+    private func coverFile(_ entry: Entry) -> URL { root.appendingPathComponent(entry.id).appendingPathComponent("cover") }
+    /// The cover saved with `entry`, fetched and saved first if it is missing.
+    func cover(for entry: Entry) async -> Data? {
+        if let saved = try? Data(contentsOf: coverFile(entry)) { return saved }
+        return try? await fetchCover(for: entry)
+    }
+    private func fetchCover(for entry: Entry) async throws -> Data? {
+        guard entry.account == account else { return nil }
+        let data = try await api.coverData(itemID: entry.media.libraryItemID, authorization: api.authorizationRevision)
+        guard await ArtworkImage.decode(data, maximumPixelDimension: 64) != nil else { return nil }
+        do {
+            // Fails, as it should, if the download was removed meanwhile.
+            try data.write(to: coverFile(entry), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            coverSaved.send(entry.id)
+        } catch { coverAttempts.remove(entry.id) }
+        return data
+    }
+    /// Covers must be here before the device goes offline, also for downloads made before covers were saved.
+    private func saveMissingCovers(of entries: [Entry]) {
+        guard connectionKnown else { return }
+        let missing = entries.filter { coverAttempts.insert($0.id).inserted && !FileManager.default.fileExists(atPath: coverFile($0).path) }
+        guard !missing.isEmpty else { return }
+        Task {
+            for entry in missing {
+                guard connection != .cellular || allowsCellular(entry) else { coverAttempts.remove(entry.id); continue }
+                do { _ = try await fetchCover(for: entry) }
+                catch APIError.http(404) { /* This title has no cover. */ }
+                catch { coverAttempts.remove(entry.id) }
+            }
+        }
     }
     /// Where part `part` of `entry` lives once finished; adoption places migrated files here.
     func adoptionFile(_ entry: Entry, part: Int) -> URL { localFile(entry, part) }
@@ -465,11 +610,12 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
     }
     func audio(_ entry: Entry, progress: MediaProgress? = nil) throws -> OfflineAudio {
         guard entry.account == account, entry.audioAvailable else { throw APIError.signInRequired }
+        saveMissingCovers(of: [entry])
         let files = entry.tracks.indices.map { localFile(entry, $0) }
         guard files.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { throw ListeningJournal.Failure.invalidData }
         let latest = progress.flatMap { value in
             value.libraryItemId == entry.media.libraryItemID && value.episodeId == entry.media.episodeID && (value.lastUpdate ?? 0) >= entry.serverUpdatedAt ? value : nil
         }
-        return OfflineAudio(id: entry.id, account: entry.account, media: entry.media, files: files, tracks: entry.tracks, chapters: entry.chapters, serverPosition: latest?.currentTime ?? entry.serverPosition, serverUpdatedAt: latest?.lastUpdate ?? entry.serverUpdatedAt)
+        return OfflineAudio(id: entry.id, account: entry.account, media: entry.media, files: files, tracks: entry.tracks, chapters: entry.chapters, serverPosition: latest?.currentTime ?? entry.serverPosition, serverUpdatedAt: latest?.lastUpdate ?? entry.serverUpdatedAt, cover: coverFile(entry))
     }
 }

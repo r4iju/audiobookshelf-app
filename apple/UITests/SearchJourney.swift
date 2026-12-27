@@ -25,7 +25,7 @@ import XCTest
         XCTAssertTrue(reopened.waitForExistence(timeout: 5))
         let emptyValue = reopened.value as? String
         if cancelled {
-            XCTAssertTrue(emptyValue == "" || emptyValue == "Books, podcasts, authors, series…", "Native Cancel clears the query")
+            XCTAssertTrue(emptyValue == "" || (emptyValue != nil && emptyValue == reopened.placeholderValue), "Native Cancel clears the query")
             reopened.typeText("Tomorrow 61\n")
         } else {
             XCTAssertEqual(emptyValue, "Tomorrow 61", "Leaving Search without Cancel retains its query")

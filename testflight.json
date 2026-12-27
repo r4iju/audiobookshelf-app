@@ -1,0 +1,27 @@
+{
+  "targets": {
+    "ios": {
+      "project": "apple/AudiobookshelfNative.xcodeproj",
+      "scheme": "AudiobookshelfNative",
+      "platform": "ios",
+      "prepare": "xcodegen generate --spec apple/project.yml --quiet",
+      "buildSettings": {
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.forkzed.leafwake",
+        "CODE_SIGN_ENTITLEMENTS": "$(TESTFLIGHT_REPO_ROOT)/apple/AppStore.entitlements",
+        "IPHONEOS_DEPLOYMENT_TARGET": "15.0"
+      },
+      "groups": ["Owner internal beta"]
+    },
+    "tvos": {
+      "project": "tvos/AudiobookshelfTV.xcodeproj",
+      "scheme": "AudiobookshelfTV",
+      "platform": "tvos",
+      "prepare": "xcodegen generate --spec tvos/project.yml --quiet",
+      "buildSettings": {
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.forkzed.leafwake",
+        "CODE_SIGN_ENTITLEMENTS": "$(TESTFLIGHT_REPO_ROOT)/apple/AppStore.entitlements"
+      },
+      "groups": ["Owner internal beta"]
+    }
+  }
+}

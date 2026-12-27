@@ -15,12 +15,13 @@ selected_version="$(/usr/bin/xcrun --sdk "${SDKROOT:?SDKROOT missing}" --show-sd
 [[ "${ABS_SELECTED_SDK_KNOWN:-}" == YES ]] || fail 'SDK family missing from reviewed matrix'
 conditions=" $(printf '%s' "${SWIFT_ACTIVE_COMPILATION_CONDITIONS:-}" | tr '\t\n' '  ') "
 [[ "$conditions" == *' ABS_SDK_CONTRACT '* ]] || fail 'shared xcconfig missing or overridden'
-for capability in ABS_SDK_18 ABS_SDK_26 ABS_SDK_26_1; do
+for capability in ABS_SDK_18 ABS_SDK_26 ABS_SDK_26_1 ABS_SDK_27_1; do
   expected=0
   case "$capability" in
     ABS_SDK_18) if (( major >= 18 )); then expected=1; fi ;;
     ABS_SDK_26) if (( major >= 26 )); then expected=1; fi ;;
     ABS_SDK_26_1) if (( major > 26 || (major == 26 && minor >= 1) )); then expected=1; fi ;;
+    ABS_SDK_27_1) if (( major > 27 || (major == 27 && minor >= 1) )); then expected=1; fi ;;
   esac
   actual=0
   if [[ "$conditions" == *" $capability "* ]]; then actual=1; fi
