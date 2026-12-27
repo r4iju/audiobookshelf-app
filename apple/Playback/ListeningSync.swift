@@ -29,6 +29,8 @@ struct ProgressResetIntent: Codable, Equatable {
         let task: Task<Void, Error>
     }
     private var request: Transfer?
+    /// Whether the last flush met listening the server did not take. It is kept and sent again.
+    private(set) var rejected = false
     private let resetsRecord: SavedRecord
     private var resets: Result<[ProgressResetIntent], Error>
     /// Every progress write this app sends, listening, reading and carried-over data alike.
@@ -121,8 +123,11 @@ struct ProgressResetIntent: Codable, Equatable {
         let journal = try loaded()
         let account = try await api.currentAccount()
         let transfer = Task { @MainActor in
-            // Listening of media whose earlier sync the server may still apply stays on this device.
+            // Also covers a sync cut off by the app ending. One that cannot be saved stays held back by the ledger.
+            for sent in publications.unansweredListening(account: account) { try? journal.freeze(sent, account: account) }
+            // Listening that is held back or rejected stays on this device and stops no other.
             var waiting: Set<String> = []
+            var rejected = false
             while let next = journal.pending(account: account).first(where: { !waiting.contains($0.id) }) {
                 try Task.checkCancellation()
                 do {
@@ -130,18 +135,45 @@ struct ProgressResetIntent: Codable, Equatable {
                 } catch PublicationLedger.Failure.waiting {
                     waiting.insert(next.id)
                     continue
+                } catch is APIClient.ListeningRejected {
+                    waiting.insert(next.id)
+                    rejected = true
+                    continue
                 }
                 // Acknowledges only the revision sent, never later listening.
                 try journal.acknowledge(next)
             }
-            let user = try await api.me()
-            guard try await api.currentAccount() == account else { throw CancellationError() }
-            try rememberRemoteProgress(user, account: account)
+            self.rejected = rejected
+            try await refreshPositions(account: account)
         }
         let id = UUID()
         request = Transfer(id: id, task: transfer)
         defer { if request?.id == id { request = nil } }
         try await transfer.value
+    }
+
+    private func refreshPositions(account: AccountIdentity) async throws {
+        let user = try await api.me()
+        guard try await api.currentAccount() == account else { throw CancellationError() }
+        try rememberRemoteProgress(user, account: account)
+    }
+
+    /// Asks the server for newer positions, waiting no longer than `seconds`. A later answer is still kept.
+    func refreshPositions(account: AccountIdentity, within seconds: Double) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var waiting: CheckedContinuation<Void, Never>? = continuation
+            func proceed() { waiting?.resume(); waiting = nil }
+            Task { @MainActor in try? await refreshPositions(account: account); proceed() }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); proceed() }
+        }
+    }
+
+    /// This device's newest position when the server may not hold it: listening is unsent, or an unanswered
+    /// write may have rewound it.
+    func unsettledPosition(account: AccountIdentity, itemID: String, episodeID: String?) throws -> Double? {
+        guard try publications.unresolved(account: account, itemID: itemID, episodeID: episodeID)
+            || hasLocalListening(account: account, itemID: itemID, episodeID: episodeID, newerThan: nil) else { return nil }
+        return try loaded().cachedPosition(account: account, itemID: itemID, episodeID: episodeID, newerThan: 0)
     }
 
     func rememberRemoteProgress(_ user: CurrentUser, account: AccountIdentity) throws {

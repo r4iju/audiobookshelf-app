@@ -56,6 +56,12 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     fileprivate var revision: UInt64
     fileprivate var acknowledged: UInt64
     fileprivate var closed: Bool
+    /// The ID its player records under once an earlier part was frozen; nil means `id`.
+    fileprivate var player: String?
+    /// Kept exactly as sent; see `ListeningJournal.freeze`.
+    fileprivate var frozen: Bool?
+
+    fileprivate func records(for player: String) -> Bool { (self.player ?? id) == player && !closed && frozen != true }
 
     var payload: [String: Any] {
         ["id": id, "libraryItemId": media.libraryItemID, "episodeId": media.episodeID as Any? ?? NSNull(),
@@ -64,6 +70,23 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
          "playMethod": 0, "mediaPlayer": "AVPlayer", "startTime": media.startTime,
          "currentTime": currentTime, "timeListening": timeListening, "startedAt": startedAt, "updatedAt": updatedAt,
          "revision": revision, "progressGeneration": media.progressGeneration as Any? ?? 0]
+    }
+}
+
+/// The values a listening session was sent with.
+public struct SentListening {
+    let id: String
+    let revision: UInt64
+    let currentTime: Double
+    let timeListening: Double
+    let updatedAt: Double
+
+    /// `session` is an entry of a `local-all` request body.
+    public init?(session: [String: Any]) {
+        guard let id = session["id"] as? String, let revision = (session["revision"] as? NSNumber)?.uint64Value,
+              let currentTime = session["currentTime"] as? Double, let timeListening = session["timeListening"] as? Double,
+              let updatedAt = session["updatedAt"] as? Double else { return nil }
+        self.id = id; self.revision = revision; self.currentTime = currentTime; self.timeListening = timeListening; self.updatedAt = updatedAt
     }
 }
 
@@ -140,7 +163,7 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     public func record(id: String, position: Double, listened: Double, at date: Date = Date()) throws {
         guard !drainingLegacy else { throw Failure.storageFull }
         guard position.isFinite, listened.isFinite, listened >= 0,
-              let index = records.firstIndex(where: { $0.id == id }), !records[index].closed else { throw Failure.invalidData }
+              let index = records.firstIndex(where: { $0.records(for: id) }) else { throw Failure.invalidData }
         var next = records
         next[index].currentTime = min(max(position, 0), next[index].media.duration)
         next[index].timeListening += listened
@@ -153,7 +176,7 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     }
 
     public func finish(id: String) throws {
-        guard let index = records.firstIndex(where: { $0.id == id }), !records[index].closed else { return }
+        guard let index = records.firstIndex(where: { $0.records(for: id) }) else { return }
         var next = records
         next[index].closed = true
         if next[index].acknowledged == next[index].revision { next.remove(at: index) }
@@ -182,6 +205,36 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
         var next = records
         next[index].acknowledged = max(next[index].acknowledged, min(sent.revision, next[index].revision))
         if next[index].closed && next[index].acknowledged == next[index].revision { next.remove(at: index) }
+        try commit(next)
+    }
+
+    /// Keeps the session of a sync that got no answer exactly as it was sent: the server may still apply that
+    /// sync after any later one, so the session is never sent with another total. Listening after it continues
+    /// in a new session holding only what came later, under the same player ID. Freezing again changes nothing.
+    public func freeze(_ sent: SentListening, account: AccountIdentity) throws {
+        guard let index = records.firstIndex(where: { $0.id == sent.id && $0.account == account && $0.frozen != true }) else { return }
+        let current = records[index]
+        guard sent.revision > 0, sent.revision <= current.revision else { throw Failure.invalidData }
+        var next = records
+        next[index].currentTime = sent.currentTime
+        next[index].timeListening = sent.timeListening
+        next[index].updatedAt = sent.updatedAt
+        next[index].revision = sent.revision
+        next[index].acknowledged = min(current.acknowledged, sent.revision)
+        next[index].closed = true
+        next[index].player = nil
+        next[index].frozen = true
+        if !current.closed || current.revision > sent.revision {
+            let media = current.media
+            next.insert(ListeningRecord(
+                id: UUID().uuidString.lowercased(), account: account,
+                media: ListeningMedia(itemID: media.libraryItemID, episodeID: media.episodeID, title: media.title, author: media.author, mediaType: media.mediaType,
+                                      duration: media.duration, startTime: sent.currentTime, progressGeneration: media.progressGeneration),
+                deviceID: current.deviceID, startedAt: sent.updatedAt, updatedAt: current.updatedAt, currentTime: current.currentTime,
+                timeListening: max(current.timeListening - sent.timeListening, 0), revision: current.revision,
+                acknowledged: max(current.acknowledged, sent.revision), closed: current.closed, player: current.player ?? current.id), at: index + 1)
+        }
+        if next[index].acknowledged == next[index].revision { next.remove(at: index) }
         try commit(next)
     }
 
