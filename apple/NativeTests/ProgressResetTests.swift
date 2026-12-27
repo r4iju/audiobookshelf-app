@@ -810,6 +810,21 @@ import XCTest
         XCTAssertEqual(try XCTUnwrap(server[book, nil]).time, 14, accuracy: 0.05, "Opening the download replaced newer progress")
     }
 
+    func testListeningInADownloadFromBeforeADiscardElsewhereCountsFromTheProgressSinceThen() async throws {
+        let row: [String: Any] = ["id": server.id(book, nil), "libraryItemId": book, "currentTime": 5, "duration": 20, "progress": 0.25,
+                                  "lastUpdate": old + 60_000, "progressGeneration": 1]
+        harness.stub.route("GET", api + "/me") { _ in .json(200, StubUser.json(id: "user-1", progress: [row])) }
+        let download = try audio(book, serverPosition: 0, serverUpdatedAt: old)
+        await harness.player.startOffline(download)
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 5, accuracy: 0.05)
+        try await harness.player.seek(to: 15, autoplay: false)
+        try await settleListening()
+        let sent = harness.stub.requests("POST", api + "/session/local-all").last?.json?["sessions"] as? [[String: Any]]
+        XCTAssertEqual(sent?.last?["progressGeneration"] as? Int, 1, "The server would not move the progress for this listening")
+        XCTAssertEqual(try harness.player.listening.position(for: download), 15, accuracy: 0.05, "The unchanged server position replaced later listening")
+    }
+
     func testADownloadOpensWithoutWaitingLongForAServerThatDoesNotAnswer() async throws {
         server.holdUser()
         let opened = Date()

@@ -202,6 +202,11 @@ public struct SentListening {
         return position.time
     }
 
+    /// How often the progress had been discarded at the cached position; nil when not known.
+    public func cachedGeneration(account: AccountIdentity, itemID: String, episodeID: String?, newerThan: Double) -> Int? {
+        positions.first { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && $0.updatedAt >= newerThan }?.generation
+    }
+
     /// Whether the session is still kept, so it may be sent again.
     public func holds(id: String) -> Bool { records.contains { $0.id == id } }
 
@@ -219,9 +224,9 @@ public struct SentListening {
             let title = Title(itemID: position.itemID, episodeID: position.episodeID)
             if let index = known[title] {
                 let old = next[index]
-                // Progress started over after a discard counts whatever the clocks say, except against a discard made here,
-                // which an older snapshot must not undo.
-                let startedOver = (position.generation ?? 0) > (old.generation ?? 0) && !(old.generation == nil && old.time == 0)
+                // A position kept without its number of discards may be from before one, whatever the clocks say. Zero is kept:
+                // it may be a discard made here, which an older snapshot must not undo.
+                let startedOver = old.generation == nil && old.time != 0 && (position.generation ?? 0) > 0
                 guard startedOver || old.updatedAt < updatedAt || old.updatedAt == updatedAt && (old.time != time || old.generation != position.generation) else { continue }
                 next[index] = position
             } else {

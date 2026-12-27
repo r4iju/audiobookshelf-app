@@ -266,6 +266,7 @@ import XCTest
             XCTAssertEqual(applied, "2", "Precondition: the server applied the older page")
             app.buttons["Close reader"].tap()
             let restart = app.buttons["restart-server"]
+            for _ in 0..<6 where !restart.waitForExistence(timeout: 2) || !restart.isHittable { app.swipeUp() }
             XCTAssertTrue(restart.waitForExistence(timeout: 10), "Open details should offer a server restart once a save got no answer")
             restart.tap()
             let confirm = app.alerts.buttons["Server restarted"]

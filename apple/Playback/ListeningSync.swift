@@ -67,8 +67,11 @@ struct ProgressResetIntent: Codable, Equatable {
     }
 
     func beginOffline(_ audio: OfflineAudio, position: Double, deviceID: String) throws -> String {
-        let media = ListeningMedia(itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID, title: audio.media.title, author: audio.media.author, mediaType: audio.media.mediaType, duration: audio.media.duration, startTime: position, progressGeneration: audio.media.progressGeneration)
-        return try loaded().begin(account: audio.account, media: media, deviceID: deviceID)
+        let journal = try loaded()
+        // The position may be from after a discard the download does not know of.
+        let generation = [audio.media.progressGeneration, journal.cachedGeneration(account: audio.account, itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID, newerThan: audio.serverUpdatedAt)].compactMap { $0 }.max()
+        let media = ListeningMedia(itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID, title: audio.media.title, author: audio.media.author, mediaType: audio.media.mediaType, duration: audio.media.duration, startTime: position, progressGeneration: generation)
+        return try journal.begin(account: audio.account, media: media, deviceID: deviceID)
     }
 
     func position(for audio: OfflineAudio) throws -> Double {

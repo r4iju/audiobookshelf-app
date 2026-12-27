@@ -160,11 +160,14 @@ final class ListeningJournalTests: XCTestCase {
         func row(_ item: String, time: Double) throws -> MediaProgress {
             try JSONDecoder().decode(MediaProgress.self, from: Data(#"{"libraryItemId":"\#(item)","currentTime":\#(time),"lastUpdate":1000,"progressGeneration":1}"#.utf8))
         }
-        try journal.rememberRemotePosition(account: account, itemID: "book", episodeID: nil, time: 90, updatedAt: 2000)
+        try journal.rememberRemotePosition(account: account, itemID: "unversioned", episodeID: nil, time: 90, updatedAt: 2000)
         try journal.rememberRemotePosition(account: account, itemID: "reset-here", episodeID: nil, time: 0, updatedAt: 2000)
-        try journal.rememberRemoteProgress([row("book", time: 5), row("reset-here", time: 90)], account: account)
-        XCTAssertEqual(journal.cachedPosition(account: account, itemID: "book", episodeID: nil, newerThan: 0), 5)
+        let media = try Self.media()
+        _ = try journal.begin(account: account, media: media, deviceID: "device", at: Date(timeIntervalSince1970: 2))
+        try journal.rememberRemoteProgress([row("unversioned", time: 5), row("reset-here", time: 90), row(media.libraryItemID, time: 90)], account: account)
+        XCTAssertEqual(journal.cachedPosition(account: account, itemID: "unversioned", episodeID: nil, newerThan: 0), 5)
         XCTAssertEqual(journal.cachedPosition(account: account, itemID: "reset-here", episodeID: nil, newerThan: 0), 0, "An older snapshot brought back a position discarded here")
+        XCTAssertEqual(journal.cachedPosition(account: account, itemID: media.libraryItemID, episodeID: nil, newerThan: 0), media.startTime, "Later listening here lost its place")
     }
 
     @MainActor

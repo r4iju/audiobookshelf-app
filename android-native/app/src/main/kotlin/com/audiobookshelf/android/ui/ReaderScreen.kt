@@ -128,10 +128,11 @@ fun PdfReaderScreen(route: Route.Reader, active: SessionState.Active, catalog: C
                     else null
                 runCatching { graph.reading.adoptRemote(account, route.itemId, fileKey, progress ?: catalog.progressFor(route.itemId)) }
             }
+            // A discard finishing meanwhile removes the page before it changes the generation, so the page is read last.
+            val epoch = readerProgressGeneration(graph, active.client, route)
             val start = graph.reading.entry(account, route.itemId, fileKey)?.page?.coerceIn(1, document.pageCount.coerceAtLeast(1)) ?: 1
             unresolvedLocation = graph.reading.entry(account, route.itemId, fileKey)?.savedLocation
             page = start
-            val epoch = readerProgressGeneration(graph, active.client, route)
             opened = Opened(document, start, epoch)
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
