@@ -80,7 +80,8 @@ import XCTest
         XCTAssertTrue(app.buttons["series-book.book-2"].waitForExistence(timeout: 10))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         let author = app.buttons["detail-author.author"]
-        XCTAssertTrue(author.waitForExistence(timeout: 10))
+        XCTAssertTrue(series.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !author.exists || !author.isHittable { app.swipeUp(velocity: .slow) }
         author.tap()
         XCTAssertTrue(app.staticTexts["author-name"].waitForExistence(timeout: 10))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()

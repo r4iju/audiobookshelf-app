@@ -48,7 +48,8 @@ import XCTest
     }
 
     func testFailedNextPagePreservesBooksAndRetries() async throws {
-        try await FixtureControl.configure("page-error")
+        // Scrolling on asks for the page again, so the failure lasts until the retry.
+        try await FixtureControl.configure("page-outage")
         addTeardownBlock { try await FixtureControl.configure("baseline") }
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs")
         let app = XCUIApplication()
@@ -59,6 +60,7 @@ import XCTest
         }
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["book-book-59"].exists)
+        try await FixtureControl.configure("baseline")
         retry.tap()
         XCTAssertTrue(app.buttons["book-book-60"].waitForExistence(timeout: 10))
     }
