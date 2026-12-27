@@ -215,7 +215,8 @@ import UIKit
             if let readingPublication { _ = try? await readingPublication.value }
             if let progressReset { _ = try? await progressReset.value }
             guard preparationID == preparation else { return }
-            try await finishProgressReset(account: try await api.currentAccount(), itemID: item.id, episodeID: episode?.id)
+            let account = try await api.currentAccount()
+            try await finishProgressReset(account: account, itemID: item.id, episodeID: episode?.id)
             guard preparationID == preparation else { return }
             try await closeCurrentSession()
             let requestGeneration = generation
@@ -234,11 +235,14 @@ import UIKit
                 deviceID = UUID().uuidString
                 UserDefaults.standard.set(deviceID, forKey: Self.deviceKey)
             }
-            let result = try await api.play(itemID: item.id, episodeID: episode?.id, deviceID: deviceID)
+            var result = try await api.play(itemID: item.id, episodeID: episode?.id, deviceID: deviceID)
             guard requestGeneration == generation else {
                 try await api.closeStream(sessionID: result.id)
                 return
             }
+            // At the end the server's own start applies, since a finished title starts over.
+            if let position = try listening.unsettledPosition(account: account, itemID: item.id, episodeID: episode?.id),
+               position < result.duration - 1 { result.currentTime = position }
             session = result
             pausedAt = nil
             interruptedGeneration = nil
@@ -304,6 +308,9 @@ import UIKit
             guard preparationID == preparation else { return }
             guard try await api.currentAccount() == audio.account else { throw APIError.signInRequired }
             try await finishProgressReset(account: audio.account, itemID: audio.media.libraryItemID, episodeID: audio.media.episodeID)
+            guard preparationID == preparation else { return }
+            // Recording starts at once, so opening at an old position would replace newer progress from elsewhere.
+            await listening.refreshPositions(account: audio.account, within: 3)
             guard preparationID == preparation else { return }
             try await suspendForConnectionChange(preservingIntent: initialIntent)
             preparationID = preparation; preparing = true
@@ -587,6 +594,7 @@ import UIKit
             defer { syncTask = nil }
             do {
                 try await listening.flush()
+                if listening.rejected { throw APIError.http(500) }
                 lastSync = Date()
                 clearProgressFailure()
             } catch { failed(error, origin: .progress) { NativeStrings.current("Playback progress could not be saved: {0}", $0) } }
@@ -645,7 +653,11 @@ import UIKit
     }
 
     func restoreListening() async {
-        do { try await listening.flush(); clearProgressFailure() }
+        do {
+            try await listening.flush()
+            if listening.rejected { throw APIError.http(500) }
+            clearProgressFailure()
+        }
         catch { failed(error, origin: .progress) { NativeStrings.current("Saved listening is waiting to sync: {0}", $0) } }
         await resumeProgressResets()
     }

@@ -59,7 +59,7 @@ extension LayoutStabilityJourney {
     }
 }
 
-// A real unknown outcome must remain actionable without recentering the hero.
+// A save without an answer needs nothing from the owner and must not recenter the hero.
 extension LayoutStabilityJourney {
     func testUnansweredSaveDoesNotMovePlaybackControls() async throws {
         try await Fixture.configure("long-audio")
@@ -76,9 +76,16 @@ extension LayoutStabilityJourney {
         wait(app.staticTexts["playback-status"], label: "Playing")
         let initial = app.staticTexts["now-playing-title"].frame.minY
         remote.press(.playPause)
-        XCTAssertTrue(app.staticTexts["now-playing-saves-waiting"].waitForExistence(timeout: 10))
+        wait(app.staticTexts["playback-status"], label: "Paused")
+        var held = 0
+        for _ in 0..<30 where held == 0 {
+            try await Task.sleep(nanoseconds: 500_000_000)
+            held = try await observations().heldHandlers
+        }
+        XCTAssertEqual(held, 1, "Precondition: the save got no answer")
+        XCTAssertFalse(app.staticTexts["now-playing-saves-waiting"].exists, "Later listening is not held back")
         let final = app.staticTexts["now-playing-title"].frame.minY
         print("TV_UNKNOWN_SAVE_LAYOUT initial=\(initial) final=\(final)")
-        XCTAssertEqual(final, initial, accuracy: 1, "Recovery rows must not recenter the playback hero")
+        XCTAssertEqual(final, initial, accuracy: 1, "An unanswered save must not recenter the playback hero")
     }
 }

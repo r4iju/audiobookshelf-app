@@ -198,7 +198,7 @@ public struct AudioTrack: Codable, Sendable {
 public struct PlaybackSession: Decodable {
     public var progressGeneration: Int? = nil
     public let id: String
-    public let currentTime: Double
+    public var currentTime: Double
     public let duration: Double
     public let audioTracks: [AudioTrack]
     public let chapters: [Chapter]?
