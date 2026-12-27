@@ -251,8 +251,9 @@ class Migration(
             val entry = imported.progress
             val itemId = entry.libraryItemId
             if (imported.account != account || itemId == null) return@map imported
-            // Older commits attached these records while retaining CFI only in the recovery archive.
-            if (!imported.readingAdopted && entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
+            // Older builds attached these records after handing over page numbers only; other locations stayed in the recovery archive.
+            val handedOver = imported.readingAdopted || imported.attached && (entry.ebookLocation?.toIntOrNull() ?: 0) > 0
+            if (!handedOver && entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
                 reading.adoptLegacy(account, itemId, entry.ebookLocation!!, entry.ebookProgress, entry.lastUpdate)
             }
             if (imported.attached) return@map imported.copy(readingAdopted = true)

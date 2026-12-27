@@ -13,7 +13,7 @@ import XCTest
         addTeardownBlock { try await FixtureControl.configure("baseline") }
         app.buttons["openid-sign-in"].tap()
         XCTAssertTrue(app.staticTexts["connection-error"].waitForExistence(timeout: 8))
-        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.SafariViewService").webViews.links["Approve sign-in"].exists)
+        XCTAssertNotEqual(XCUIApplication(bundleIdentifier: "com.apple.SafariViewService").state, .runningForeground)
     }
 
     func testBrowserCancellationRetainsTheExistingSavedAccount() async throws {

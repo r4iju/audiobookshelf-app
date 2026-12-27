@@ -421,7 +421,11 @@ import Foundation
             var request = URLRequest(url: try ServerAddress(original.server).url(path: "auth/refresh"))
             request.httpMethod = "POST"
             request.setValue(token, forHTTPHeaderField: "x-refresh-token")
-            let response = try JSONDecoder().decode(AuthResponse.self, from: await send(request))
+            let answer: Data
+            do { answer = try await send(request) }
+            catch APIError.http(401) { throw APIError.signInRequired }
+            catch APIError.http(403) { throw APIError.signInRequired }
+            let response = try JSONDecoder().decode(AuthResponse.self, from: answer)
             try Task.checkCancellation()
             guard let bearer = response.user.bearerToken, !bearer.isEmpty,
                   authGeneration == generation else { throw APIError.signInRequired }
@@ -432,9 +436,7 @@ import Foundation
         }
         refreshTask = task
         defer { if authGeneration == generation { refreshTask = nil } }
-        do { try await task.value }
-        catch APIError.http(401) { throw APIError.signInRequired }
-        catch APIError.http(403) { throw APIError.signInRequired }
+        try await task.value
     }
 
     private func send(_ request: URLRequest, transmitted: (@MainActor (Error?) -> Void)? = nil) async throws -> Data {

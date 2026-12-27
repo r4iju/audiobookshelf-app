@@ -403,10 +403,13 @@ internal suspend fun resolveReaderFile(graph: AppGraph, client: ApiClient, route
 /** How often the title's progress was discarded; offline, as last known for the download or saved document. */
 internal suspend fun readerProgressGeneration(graph: AppGraph, client: ApiClient, route: Route.Reader): Long? {
     if (route.downloadId != null) return graph.downloads.records.value.firstOrNull { it.id == route.downloadId }?.progressGeneration
-    val current = runCatching { client.item(route.itemId).progressGeneration }.getOrNull()
+    val known = graph.readerFiles.progressGeneration(client.account, route.itemId)
+    val answer = runCatching { client.item(route.itemId).progressGeneration }.getOrNull()
         ?: return graph.readerFiles.progressGeneration(client.account, route.itemId)
-    withContext(Dispatchers.IO) { graph.readerFiles.updateProgressGeneration(client.account, route.itemId, current) }
-    return current
+    return withContext(Dispatchers.IO) {
+        // The document can still be read when its new generation cannot be stored.
+        try { graph.readerFiles.answeredProgressGeneration(client.account, route.itemId, answer, known) } catch (_: IOException) { answer }
+    }
 }
 
 val readableFormats = setOf("pdf", "epub", "mobi", "azw3", "cbz", "cbr")

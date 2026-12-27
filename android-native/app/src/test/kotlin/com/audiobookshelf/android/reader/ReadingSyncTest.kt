@@ -66,6 +66,18 @@ class ReadingSyncTest {
     }
 
     @Test
+    fun aLateAnswerDoesNotReplaceTheGenerationOfADiscardThatFinishedMeanwhile() {
+        val files = ReaderFiles(Files.createTempDirectory("reader-files").toFile())
+        files.retain(ReaderFiles.Entry(account, "book", "file", false, "Title", "epub", progressGeneration = 1))
+        val asked = files.progressGeneration(account, "book")
+        files.updateProgressGeneration(account, "book", 2)
+        assertEquals(2L, files.answeredProgressGeneration(account, "book", 1, asked))
+        assertEquals(2L, files.progressGeneration(account, "book"))
+        assertEquals("A later answer counts, even from a restored server", 0L, files.answeredProgressGeneration(account, "book", 0, 2))
+        assertEquals(0L, files.progressGeneration(account, "book"))
+    }
+
+    @Test
     fun legacyCfiSurvivesRestartAndBlocksAnUnreviewedPageReplacement() {
         val file = File(Files.createTempDirectory("cfi-position").toFile(), "positions.json")
         val store = ReadingStore(file)

@@ -131,6 +131,15 @@ class MigrationJourney {
             graph.migration.attachSignedIn()
             Thread.sleep(3_000)
             assertNull("The discarded page came back", graph.reading.entry(account, "book-0", PRIMARY_EBOOK))
+
+            // Earlier builds handed page numbers over without noting it.
+            val outcome = File(context.filesDir, "migration/outcome.json")
+            val noted = outcome.readText()
+            assertTrue(noted.contains(",\"readingAdopted\":true"))
+            outcome.writeText(noted.replace(",\"readingAdopted\":true", ""))
+            graph.migration.attachSignedIn()
+            Thread.sleep(3_000)
+            assertNull("The page discarded in an earlier build came back", graph.reading.entry(account, "book-0", PRIMARY_EBOOK))
         }
     }
 

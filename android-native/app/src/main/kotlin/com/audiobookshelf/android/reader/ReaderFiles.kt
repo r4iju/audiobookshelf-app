@@ -35,6 +35,13 @@ class ReaderFiles(private val directory: File) {
         val next = mutable.value.map { if (it.account == account && it.itemId == itemId) it.copy(progressGeneration = generation) else it }
         if (writable && next != mutable.value) save(next)
     }
+    /** Keeps the server's [answer] unless a discard finished here since [asked] was read; returns the one that counts. */
+    @Synchronized fun answeredProgressGeneration(account: AccountIdentity, itemId: String, answer: Long, asked: Long?): Long {
+        val known = progressGeneration(account, itemId)
+        if (known != null && known != asked) return known
+        updateProgressGeneration(account, itemId, answer)
+        return answer
+    }
     @Synchronized fun remove(entry: Entry) {
         check(writable) { "Unreadable saved document associations are preserved" }
         save(mutable.value.filterNot { it.id == entry.id })

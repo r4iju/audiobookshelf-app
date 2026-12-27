@@ -97,7 +97,7 @@ public struct SentListening {
         var records: [ListeningRecord]
         var positions: [Position]?
     }
-    private struct Position: Codable {
+    private struct Position: Codable, Equatable {
         let account: AccountIdentity
         let itemID: String
         let episodeID: String?
@@ -219,7 +219,10 @@ public struct SentListening {
             let title = Title(itemID: position.itemID, episodeID: position.episodeID)
             if let index = known[title] {
                 let old = next[index]
-                guard old.updatedAt < updatedAt || old.updatedAt == updatedAt && (old.time != time || old.generation != position.generation) else { continue }
+                // Progress started over after a discard counts whatever the clocks say, except against a discard made here,
+                // which an older snapshot must not undo.
+                let startedOver = (position.generation ?? 0) > (old.generation ?? 0) && !(old.generation == nil && old.time == 0)
+                guard startedOver || old.updatedAt < updatedAt || old.updatedAt == updatedAt && (old.time != time || old.generation != position.generation) else { continue }
                 next[index] = position
             } else {
                 known[title] = next.count
@@ -312,7 +315,12 @@ public struct SentListening {
                 let optional = savedPositions.filter { position in !next.contains { $0.account == position.account && $0.media.libraryItemID == position.itemID && $0.media.episodeID == position.episodeID } }.sorted { $0.updatedAt > $1.updatedAt }
                 savedPositions = required
                 data = try JSONEncoder().encode(Document(version: 1, records: next, positions: savedPositions))
-                if data.count <= maximumPersistentBytes {
+                if data.count > maximumPersistentBytes {
+                    // Loading derives these from the records again.
+                    var derived: [Position] = []
+                    for record in next { remember(record, in: &derived) }
+                    data = try JSONEncoder().encode(Document(version: 1, records: next, positions: required.filter { !derived.contains($0) }))
+                } else {
                     var lower = 0, upper = optional.count
                     while lower < upper {
                         let count = (lower + upper + 1) / 2
