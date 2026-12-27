@@ -342,7 +342,7 @@ private struct EPUBPreferenceSections: View {
             }
             Section(header: Text(l10n("Display"))) {
                 Toggle(l10n("Keep screen awake"), isOn: $preferences.value.keepAwake)
-                Picker(l10n("Theme"), selection: $preferences.value.theme) { Text(l10n("Light", context: .theme)).tag("light"); Text(l10n("Dark", context: .theme)).tag("dark"); Text(l10n("Black", context: .theme)).tag("black") }
+                Picker(l10n("Theme"), selection: $preferences.value.theme) { Text(l10n("Light", context: .theme)).tag("light"); Text(l10n("Dark", context: .theme)).tag("dark"); Text(l10n("Black", context: .theme)).tag("black") }.accessibilityIdentifier("reader-theme")
                 if comic != false {
                     Picker(l10n("Page fit"), selection: Binding(get: { preferences.value.fit ?? "page" }, set: { preferences.value.fit = $0 })) {
                         Text(l10n("Fit page")).tag("page"); Text(l10n("Fit width")).tag("width")
