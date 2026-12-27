@@ -318,7 +318,7 @@ private struct OfflineDetails: View {
                             .font(.body.weight(.semibold)).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 44)
                     }.nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint())
                 }
-                if let ebook = entry.ebook, entry.ebookAvailable, ["pdf", "epub"].contains(ebook.format) {
+                if let ebook = entry.ebook, entry.ebookAvailable, ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains(ebook.format) {
                     Button {
                         do { reader = ReadingSource(account: entry.account, itemID: entry.media.libraryItemID, title: entry.media.title, ebook: ebook, file: try downloads.ebookURL(entry), progress: entry.readingProgress, fileID: entry.supplementaryID, progressGeneration: entry.media.progressGeneration) }
                         catch { self.error = error.localizedDescription }

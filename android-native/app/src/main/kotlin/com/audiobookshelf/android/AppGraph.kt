@@ -81,6 +81,7 @@ class AppGraph internal constructor(val context: Context) {
             com.audiobookshelf.android.download.DownloadFolder(context), http, diagnostics::record)
     }
 
+    val readerFiles by lazy { com.audiobookshelf.android.reader.ReaderFiles(File(context.filesDir, "reader-documents")) }
     val reading by lazy { com.audiobookshelf.android.reader.ReadingStore(File(context.filesDir, "reading-positions.json")) }
     val readingSync by lazy {
         com.audiobookshelf.android.reader.ReadingSync(scope, reading, remoteFor = { account ->
@@ -93,7 +94,7 @@ class AppGraph internal constructor(val context: Context) {
                         }
                     override suspend fun saveIntent(entry: com.audiobookshelf.android.reader.ReadingStore.Entry) =
                         publications.publish(account, com.audiobookshelf.core.PublicationLedger.Kind.READING, listOf(com.audiobookshelf.core.PublicationLedger.Title(entry.itemId, null))) {
-                            client.saveEbookProgress(entry.itemId, entry.page.toString(), entry.progress, entry.updatedAt, entry.progressGeneration)
+                            client.saveEbookProgress(entry.itemId, entry.location, entry.progress, entry.updatedAt, entry.progressGeneration)
                         }
                 }
             }

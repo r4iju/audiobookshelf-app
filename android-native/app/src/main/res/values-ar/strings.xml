@@ -426,6 +426,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">حفظ جهاز آخر موضع قراءة مختلفًا. اختر الموضع الذي تريد الاحتفاظ به.</string>
+    <string name="rd_use_saved_location">استخدام الموضع الآخر</string>
+    <string name="rd_keep_this_location">الاحتفاظ بهذا الموضع</string>
+    <string name="rd_location_unresolved">اختر الموضع المحفوظ</string>
+    <string name="rd_location_preserved">تعذر عرض الموضع المحفوظ في هذا المستند. سيُحتفظ به حتى تختار حفظ موضع قراءة جديد.</string>
+    <string name="rd_start_new_location">حفظ موضع جديد</string>
+    <string name="rd_search_results">نتائج البحث</string>
+    <string name="rd_font_mono">ثابت العرض</string>
+    <string name="rd_saved_documents">المستندات المحفوظة</string>
+    <string name="rd_available_offline">متاح دون اتصال على هذا الجهاز</string>
     <plurals name="set_minutes_listened">
         <item quantity="zero">%1$d دقيقة استماع</item>
         <item quantity="one">%1$d دقيقة استماع</item>

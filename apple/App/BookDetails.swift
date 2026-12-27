@@ -82,7 +82,7 @@ struct BookDetails: View {
                 if !regularActions || table != nil, book.mediaType != "podcast" || episode != nil { detailActions }
                 if !showsNarrationInHeader { narration }
                 if episode == nil {
-                    ForEach(book.supplementaryEbooks.filter { ["pdf", "epub"].contains($0.ebook?.format ?? "") }) { file in
+                    ForEach(book.supplementaryEbooks.filter { ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains($0.ebook?.format ?? "") }) { file in
                         if let ebook = file.ebook {
                             VStack(alignment: .leading, spacing: 12) {
                                 Button(l10n("Read {0}", file.metadata?.filename ?? l10n("supplementary PDF"))) {
@@ -245,7 +245,7 @@ struct BookDetails: View {
     }
 
     @ViewBuilder private var readingAction: some View {
-        if let ebook = book.media.ebookFile, ["pdf", "epub"].contains(ebook.format), episode == nil {
+        if let ebook = book.media.ebookFile, ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains(ebook.format), episode == nil {
             Button {
                 Task {
                     do { reader = ReadingSource(account: try await catalog.api.currentAccount(), itemID: book.id, title: book.title, ebook: ebook, file: nil, progressGeneration: book.progressGeneration) }

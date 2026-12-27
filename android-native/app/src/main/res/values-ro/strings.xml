@@ -422,6 +422,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Alt dispozitiv a salvat o altă poziție de lectură. Alegeți pe care o păstrați.</string>
+    <string name="rd_use_saved_location">Folosește cealaltă poziție</string>
+    <string name="rd_keep_this_location">Păstrează această poziție</string>
+    <string name="rd_location_unresolved">Alegeți poziția salvată</string>
+    <string name="rd_location_preserved">Acest document nu a putut afișa poziția salvată. Ea este păstrată până când alegeți să salvați o nouă poziție de lectură.</string>
+    <string name="rd_start_new_location">Salvează o nouă poziție</string>
+    <string name="rd_search_results">Rezultatele căutării</string>
+    <string name="rd_font_mono">Lățime fixă</string>
+    <string name="rd_saved_documents">Documente salvate</string>
+    <string name="rd_available_offline">Disponibil offline pe acest dispozitiv</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minut ascultat</item>
         <item quantity="few">%1$d minute ascultate</item>

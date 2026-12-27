@@ -421,6 +421,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Een ander apparaat heeft een andere leespositie opgeslagen. Kies welke positie u wilt behouden.</string>
+    <string name="rd_use_saved_location">Andere positie gebruiken</string>
+    <string name="rd_keep_this_location">Deze positie behouden</string>
+    <string name="rd_location_unresolved">Kies de opgeslagen positie</string>
+    <string name="rd_location_preserved">Dit document kan de opgeslagen positie niet weergeven. Deze blijft bewaard totdat u ervoor kiest een nieuwe leespositie op te slaan.</string>
+    <string name="rd_start_new_location">Nieuwe positie opslaan</string>
+    <string name="rd_search_results">Zoekresultaten</string>
+    <string name="rd_font_mono">Monospace</string>
+    <string name="rd_saved_documents">Opgeslagen documenten</string>
+    <string name="rd_available_offline">Offline beschikbaar op dit apparaat</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minuut geluisterd</item>
         <item quantity="other">%1$d minuten geluisterd</item>

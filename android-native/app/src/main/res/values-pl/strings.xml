@@ -421,6 +421,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Inne urządzenie zapisało inną pozycję czytania. Wybierz, którą zachować.</string>
+    <string name="rd_use_saved_location">Użyj innej pozycji</string>
+    <string name="rd_keep_this_location">Zachowaj tę pozycję</string>
+    <string name="rd_location_unresolved">Wybierz zapisaną pozycję</string>
+    <string name="rd_location_preserved">Ten dokument nie może wyświetlić zapisanej pozycji. Zostanie ona zachowana, dopóki nie zdecydujesz się zapisać nowej pozycji czytania.</string>
+    <string name="rd_start_new_location">Zapisz nową pozycję</string>
+    <string name="rd_search_results">Wyniki wyszukiwania</string>
+    <string name="rd_font_mono">Stała szerokość</string>
+    <string name="rd_saved_documents">Zapisane dokumenty</string>
+    <string name="rd_available_offline">Dostępne offline na tym urządzeniu</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minuta słuchania</item>
         <item quantity="few">%1$d minuty słuchania</item>
