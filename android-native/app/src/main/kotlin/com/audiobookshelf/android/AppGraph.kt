@@ -126,7 +126,9 @@ class AppGraph internal constructor(val context: Context) {
                         client.removeProgress(progressId)
                     }
                     override suspend fun committed(reset: com.audiobookshelf.core.ProgressResets.Reset) {
-                        downloads.updateProgressGeneration(account, client.item(reset.itemId), reset.episodeId)
+                        val item = client.item(reset.itemId)
+                        downloads.updateProgressGeneration(account, item, reset.episodeId)
+                        item.progressGeneration?.let { readerFiles.updateProgressGeneration(account, item.id, it) }
                     }
                 }
             }

@@ -12,7 +12,9 @@ import java.security.MessageDigest
 /** Saved primary and companion documents remain discoverable after an offline process restart. */
 class ReaderFiles(private val directory: File) {
     @Serializable data class Entry(val account: AccountIdentity, val itemId: String, val fileId: String,
-        val supplementary: Boolean, val title: String, val format: String) {
+        val supplementary: Boolean, val title: String, val format: String,
+        /** How often the title's progress had been discarded when the server was last asked; needed to send pages read offline. */
+        val progressGeneration: Long? = null) {
         val id get() = key(account, itemId, fileId, supplementary)
     }
     @Serializable private data class Index(val version: Int = 1, val files: List<Entry> = emptyList())
@@ -24,7 +26,14 @@ class ReaderFiles(private val directory: File) {
     @Synchronized fun retain(entry: Entry) {
         check(writable) { "Unreadable saved document associations are preserved" }
         directory.mkdirs()
-        save(mutable.value.filterNot { it.id == entry.id } + entry)
+        val known = entry.progressGeneration ?: progressGeneration(entry.account, entry.itemId)
+        save(mutable.value.filterNot { it.id == entry.id } + entry.copy(progressGeneration = known))
+    }
+    fun progressGeneration(account: AccountIdentity, itemId: String) =
+        mutable.value.filter { it.account == account && it.itemId == itemId }.mapNotNull { it.progressGeneration }.maxOrNull()
+    @Synchronized fun updateProgressGeneration(account: AccountIdentity, itemId: String, generation: Long) {
+        val next = mutable.value.map { if (it.account == account && it.itemId == itemId) it.copy(progressGeneration = generation) else it }
+        if (writable && next != mutable.value) save(next)
     }
     @Synchronized fun remove(entry: Entry) {
         check(writable) { "Unreadable saved document associations are preserved" }

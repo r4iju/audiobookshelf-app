@@ -21,7 +21,7 @@ import XCTest
         addTeardownBlock { try await FixtureControl.configure("baseline") }
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs")
         let app = XCUIApplication()
-        app.buttons["account"].tap()
+        app.buttons["Settings"].tap()
         app.buttons["Saved connections"].tap()
         app.buttons["Add server"].tap()
         let server = app.textFields["server"]

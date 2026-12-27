@@ -32,9 +32,8 @@ import UIKit
         connectSelectAndRestore(serverURL: Self.server, verifyRestoration: false, arguments: arguments)
     }
 
-    func openAccountMenu(_ item: String) {
+    func open(_ item: String) {
         let app = XCUIApplication()
-        app.buttons["account"].tap()
         XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 5), item)
         app.buttons[item].tap()
     }
@@ -115,11 +114,11 @@ import UIKit
         app.buttons["Close playback"].tap()
         app.navigationBars.buttons["BackButton"].tap()
 
-        openAccountMenu("Downloads")
+        open("Downloads")
         try audit("downloads", appearance: appearance)
-        app.navigationBars.buttons["Done"].tap()
+        mainDestination("Library", in: app).tap()
 
-        openAccountMenu("Collections")
+        open("Collections")
         XCTAssertTrue(app.buttons["group-collection-evening"].waitForExistence(timeout: 10))
         try audit("collections", appearance: appearance)
         app.buttons["group-collection-evening"].tap()
@@ -130,7 +129,7 @@ import UIKit
         app.launchArguments = ["-previewTheme", appearance]
         app.launch()
         XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
-        openAccountMenu("Settings")
+        open("Settings")
         try audit("settings", appearance: appearance)
 
         XCTAssertTrue(findings.isEmpty, "\(findings.count) contrast findings:\n" + findings.map(\.description).joined(separator: "\n"))

@@ -464,7 +464,7 @@ final class NativeDownloadAppDelegate: NSObject, UIApplicationDelegate {
             guard let response = task.response as? HTTPURLResponse, response.statusCode == 200, let file else { throw APIError.http((task.response as? HTTPURLResponse)?.statusCode ?? 0) }
             let type = response.mimeType?.lowercased() ?? ""
             let ebook = index == entries[entry].tracks.count && entries[entry].ebook != nil
-            let valid = ebook ? ["application/pdf", "application/epub+zip", "application/zip", "application/vnd.amazon.ebook", "application/x-mobipocket-ebook", "application/x-cbz", "application/x-cbr", "application/x-rar-compressed"].contains(type) : type.hasPrefix("audio/") || type == "video/mp4"
+            let valid = ebook ? ["application/pdf", "application/epub+zip", "application/zip", "application/vnd.amazon.ebook", "application/vnd.amazon.mobi8-ebook", "application/x-mobipocket-ebook", "application/vnd.comicbook+zip", "application/vnd.comicbook-rar", "application/x-cbz", "application/x-cbr", "application/x-rar-compressed"].contains(type) : type.hasPrefix("audio/") || type == "video/mp4"
             guard valid || type == "application/octet-stream" else { throw Failure.invalidContent }
             let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
             // Without a Content-Length, as behind a streaming proxy, the size the server listed for the file is the

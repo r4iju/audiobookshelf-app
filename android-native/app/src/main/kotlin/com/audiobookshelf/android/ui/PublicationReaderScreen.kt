@@ -118,8 +118,7 @@ fun PublicationReaderScreen(route: Route.Reader, active: SessionState.Active, ca
                     ?.mediaProgress?.firstOrNull { it.libraryItemId == route.itemId && it.episodeId == null } else null
                 graph.reading.adoptRemote(account, route.itemId, fileKey, progress ?: catalog.progressFor(route.itemId))
             }
-            progressGeneration = if (route.downloadId != null) graph.downloads.records.value.firstOrNull { it.id == route.downloadId }?.progressGeneration
-                else runCatching { active.client.item(route.itemId).progressGeneration }.getOrNull()
+            progressGeneration = readerProgressGeneration(graph, active.client, route)
             source = copy
             staged = null
         } catch (e: Exception) {

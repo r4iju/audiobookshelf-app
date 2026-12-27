@@ -173,15 +173,15 @@ class ReadingStore(private val file: File) {
     }
 
     /**
-     * The reader's answer to a conflict: publish this device's page, or leave the other device's position
-     * on the server, going to it when it is a page.
+     * The reader's answer to a conflict: publish this device's page as the newest, since the server ignores one
+     * dated before the page it holds, or leave the other device's position on the server, going to it when it is a page.
      */
     @Synchronized
     fun resolveConflict(account: AccountIdentity, itemId: String, fileId: String, keepLocal: Boolean) {
         val current = entry(account, itemId, fileId)?.takeIf { it.inConflict } ?: return
         val updated = current.conflictUpdatedAt ?: current.remoteUpdatedAt
         val resolved = current.copy(remoteUpdatedAt = updated, conflictPage = null, conflictUpdatedAt = null, conflictLocation = null)
-        save(if (keepLocal) resolved
+        save(if (keepLocal) resolved.copy(updatedAt = maxOf(System.currentTimeMillis().toDouble(), updated + 1))
             else resolved.copy(page = current.conflictPage ?: current.page, savedLocation = current.conflictLocation, savedProgress = null, updatedAt = updated, acknowledged = current.revision, unconfirmed = emptyList()))
     }
 

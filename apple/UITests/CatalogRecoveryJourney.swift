@@ -28,7 +28,6 @@ import XCTest
         let app = XCUIApplication()
         XCTAssertTrue(app.staticTexts["This library is empty. Add titles on your server, then refresh."].waitForExistence(timeout: 5))
         try await FixtureControl.configure("baseline")
-        app.buttons["Library actions"].tap()
         app.buttons["Refresh"].tap()
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
     }

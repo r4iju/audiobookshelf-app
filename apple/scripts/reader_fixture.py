@@ -37,7 +37,7 @@ class ReaderFixture(Base):
         if fmt and path in (f'/abs/api/items/book-0/file/{fmt}', f'/abs/api/items/book-0/file/{fmt}/download', f'/abs/api/items/book-0/file/extra-{fmt}', f'/abs/api/items/book-0/file/extra-{fmt}/download'):
             if state['offline']:
                 return self.respond(503, {})
-            return self.respond(200, (args.media / ('stories.' + fmt)).read_bytes(), {'cbz':'application/x-cbz', 'cbr':'application/x-cbr', 'mobi':'application/x-mobipocket-ebook', 'azw3':'application/vnd.amazon.ebook'}[fmt])
+            return self.respond(200, (args.media / ('stories.' + fmt)).read_bytes(), {'cbz':'application/vnd.comicbook+zip', 'cbr':'application/vnd.comicbook-rar', 'mobi':'application/x-mobipocket-ebook', 'azw3':'application/vnd.amazon.mobi8-ebook'}[fmt])
         return super().do_GET()
 
     def respond(self, status, body, *rest):

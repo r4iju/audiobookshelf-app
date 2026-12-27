@@ -33,7 +33,7 @@ import XCTest
         XCTAssertTrue(app.navigationBars["Renamed while open"].waitForExistence(timeout: 8), "Open book details must follow metadata edited elsewhere")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["Renamed while open"].waitForExistence(timeout: 5))
-        app.buttons["account"].tap(); app.buttons["Playlists"].tap()
+        app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-evening"].waitForExistence(timeout: 5))
         try await remote(["change": "playlist-add", "name": "Shared from elsewhere"])
         XCTAssertTrue(app.buttons["group-playlist-remote"].waitForExistence(timeout: 8), "A playlist created by another client must appear in the open list")
@@ -62,7 +62,7 @@ import XCTest
     func testSwitchingAccountsClosesTheOldStreamAndFollowsTheNewAccount() async throws {
         let app = try await openBooks()
         try await waitForRealtime(userID: ownerUserID)
-        app.buttons["account"].tap(); app.buttons["Saved connections"].tap(); app.buttons["Add server"].tap()
+        app.buttons["Settings"].tap(); app.buttons["Saved connections"].tap(); app.buttons["Add server"].tap()
         let server = app.textFields["server"]
         XCTAssertTrue(server.waitForExistence(timeout: 5))
         server.tap(); server.typeText(Self.server)
@@ -84,7 +84,7 @@ import XCTest
     func testSigningInAgainToTheSameAccountKeepsRealtimeUpdates() async throws {
         let app = try await openBooks()
         try await waitForRealtime(userID: ownerUserID)
-        app.buttons["account"].tap(); app.buttons["Saved connections"].tap(); app.buttons["Add server"].tap()
+        app.buttons["Settings"].tap(); app.buttons["Saved connections"].tap(); app.buttons["Add server"].tap()
         let server = app.textFields["server"]
         XCTAssertTrue(server.waitForExistence(timeout: 5))
         server.tap(); server.typeText(Self.server)
@@ -119,7 +119,7 @@ import XCTest
         try await hold(true)
         let app = try await openBooks()
         XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 10))
-        app.buttons["account"].tap(); app.buttons["Playlists"].tap()
+        app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-evening"].waitForExistence(timeout: 5))
         try await remote(["change": "progress", "itemId": "book-5", "currentTime": 4])
         try await remote(["change": "playlist-add", "name": "Shared from elsewhere"])

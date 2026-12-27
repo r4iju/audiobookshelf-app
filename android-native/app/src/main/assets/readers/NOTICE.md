@@ -4,7 +4,7 @@ Bundled reader engines reuse the browser and legacy clients' pinned engines, wit
 - JSZip 3.10.1, MIT/GPL dual license (used under MIT), `JSZIP-LICENSE`.
 - Foliate.js 1.0.1 MOBI/KF8 parser, MIT, `foliate/LICENSE`.
 - Foliate's fflate 0.8.2 decompressor, MIT, `foliate/vendor/FFLATE-LICENSE` (upstream v0.8.2 notice).
-- libarchive.js 2.0.2, MIT, `libarchive/LICENSE`; the distributed WASM is the package’s libarchive 3.7.2 build (`LIBARCHIVE-COPYING`).
+- libarchive.js 2.0.2, MIT, `libarchive/LICENSE`; the distributed WASM is the package’s libarchive 3.7.2 build (`LIBARCHIVE-COPYING`), which contains bzip2, OpenSSL, XZ and zlib; the app's license page includes their notices.
 
 Engine sources are copied from the existing local dependency caches; `reader.js` and `index.html` are the Android host. Book frames cannot run scripts. All document/asset requests stay inside the intercepted local origin; native authenticated downloads supply document bytes. No DRM removal is implemented.
 

@@ -12,6 +12,6 @@ for (const [code, lang, dir, heading] of [
   const html = await response.text();
   assert.match(html, new RegExp(`<html[^>]*lang="${lang}"[^>]*dir="${dir}"`));
   assert(html.includes(heading), `${code}: translated initial heading`);
-  assert(html.includes(`<title>${heading} · Audiobookshelf</title>`), `${code}: translated metadata`);
+  assert(html.includes(`<title>${heading} · Audiobook Loft</title>`), `${code}: translated metadata`);
   console.log(`${code}: initial language, direction, heading and title passed`);
 }

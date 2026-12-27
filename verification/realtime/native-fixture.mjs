@@ -30,6 +30,7 @@ const http = createServer((incoming, outgoing) => {
     response.pipe(outgoing)
   })
   upstream.on('error', () => { if (!outgoing.headersSent) outgoing.writeHead(503); outgoing.end() })
+  if (incoming.method === 'GET') outgoing.on('close', () => upstream.destroy())
   incoming.pipe(upstream)
 })
 const io = new Server(http, { path: '/abs/socket.io', transports: ['websocket'] })

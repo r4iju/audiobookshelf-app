@@ -252,13 +252,13 @@ class Migration(
             val itemId = entry.libraryItemId
             if (imported.account != account || itemId == null) return@map imported
             // Older commits attached these records while retaining CFI only in the recovery archive.
-            if (entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
+            if (!imported.readingAdopted && entry.episodeId == null && !entry.ebookLocation.isNullOrBlank()) {
                 reading.adoptLegacy(account, itemId, entry.ebookLocation!!, entry.ebookProgress, entry.lastUpdate)
             }
-            if (imported.attached) return@map imported
+            if (imported.attached) return@map imported.copy(readingAdopted = true)
             val updated = entry.lastUpdate.toDouble()
             if (entry.currentTime > 0) journal().adoptRemotePosition(account, itemId, entry.episodeId, entry.currentTime, updated)
-            imported.copy(attached = true)
+            imported.copy(attached = true, readingAdopted = true)
         }
         import.save(outcome.copy(titles = titles, sessions = sessions, progress = progress, issues = outcome.issues + issues))
         import.releaseAttached()

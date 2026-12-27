@@ -131,8 +131,7 @@ fun PdfReaderScreen(route: Route.Reader, active: SessionState.Active, catalog: C
             val start = graph.reading.entry(account, route.itemId, fileKey)?.page?.coerceIn(1, document.pageCount.coerceAtLeast(1)) ?: 1
             unresolvedLocation = graph.reading.entry(account, route.itemId, fileKey)?.savedLocation
             page = start
-            val epoch = if (route.downloadId != null) graph.downloads.records.value.firstOrNull { it.id == route.downloadId }?.progressGeneration
-                else runCatching { active.client.item(route.itemId).progressGeneration }.getOrNull()
+            val epoch = readerProgressGeneration(graph, active.client, route)
             opened = Opened(document, start, epoch)
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -399,6 +398,15 @@ internal suspend fun resolveReaderFile(graph: AppGraph, client: ApiClient, route
         throw ApiError.SignInRequired(client.account, token)
         } finally { staging.delete() }
     }
+}
+
+/** How often the title's progress was discarded; offline, as last known for the download or saved document. */
+internal suspend fun readerProgressGeneration(graph: AppGraph, client: ApiClient, route: Route.Reader): Long? {
+    if (route.downloadId != null) return graph.downloads.records.value.firstOrNull { it.id == route.downloadId }?.progressGeneration
+    val current = runCatching { client.item(route.itemId).progressGeneration }.getOrNull()
+        ?: return graph.readerFiles.progressGeneration(client.account, route.itemId)
+    withContext(Dispatchers.IO) { graph.readerFiles.updateProgressGeneration(client.account, route.itemId, current) }
+    return current
 }
 
 val readableFormats = setOf("pdf", "epub", "mobi", "azw3", "cbz", "cbr")
