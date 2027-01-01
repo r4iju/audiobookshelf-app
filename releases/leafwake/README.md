@@ -9,7 +9,7 @@ Bookshelf was called Audiobook Loft until January 1, 2027. Releases from before 
 | Browser/backend | Rc.6 is deployed and verified on the owner's server. The original Audiobookshelf backend and browser deployments are retired. |
 | Google Play | Bookshelf beta 4 is completed on the internal track; closed alpha version 2 is a draft. Package `com.forkzed.leafwake`, free download, locale `en-GB`. Production still needs the documented closed-testing and review gates. |
 | Direct Android APK | Unpublished. The local signer differs from Google's Play app signer, so direct APKs do not update Play installs. |
-| Apple stores/TestFlight | Separate Bookshelf Audio record 6819142007, bundle `com.forkzed.leafwake`; iOS/tvOS remain Prepare for Submission with no public upload. Rights, privacy, signing and review-access gates remain open. |
+| Apple stores/TestFlight | Separate "Bookshelf: Ebooks & Audiobooks" record 6819142007, bundle `com.forkzed.leafwake`; iOS/tvOS remain Prepare for Submission with no public upload. Rights, privacy, signing and review-access gates remain open. |
 
 Initial public Android builds are Cast-free. The default internal preview retains Cast; private builds and distributed releases have different licensing considerations. The [upstream permission request](https://github.com/advplyr/audiobookshelf-app/discussions/2051) is pending. Independent branding and the backend rewrite do not grant exceptions for inherited native code.
 
