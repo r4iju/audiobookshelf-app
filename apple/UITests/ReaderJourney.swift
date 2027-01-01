@@ -337,7 +337,7 @@ import XCTest
             return seconds >= 10
         }, object: app.staticTexts["reader-audio-elapsed"])
         await fulfillment(of: [advanced], timeout: 10)
-        app.buttons["Next page"].tap(); app.buttons["reader-pause-playback"].tap()
+        app.buttons["Next page"].tap(); readerControls(app).buttons["reader-pause-playback"].tap()
         openReaderTool("Page actions", in: app)
         XCTAssertEqual(app.switches["Continuous"].value as? String, "0")
         app.switches["Continuous"].switches.firstMatch.tap()

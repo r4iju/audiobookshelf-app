@@ -20,6 +20,24 @@ import PDFKit
     }
 }
 
+/// PDFKit's own gestures keep a tap recognizer busy for up to 0.4 s, and it misses the next tap. This one never finishes, so it hears every tap.
+private final class MarginTap: UIGestureRecognizer {
+    var tapped: ((CGPoint) -> Void)?
+    private var start: (point: CGPoint, time: TimeInterval)?
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        start = event.allTouches?.count == 1 ? touches.first.map { ($0.location(in: view), $0.timestamp) } : nil
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let start, let now = touches.first?.location(in: view), hypot(now.x - start.point.x, now.y - start.point.y) > 10 { self.start = nil }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let start, let touch = touches.first, event.allTouches?.count == 1, touch.timestamp - start.time < 0.5 { tapped?(start.point) }
+        start = nil
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { start = nil }
+    override func reset() { start = nil }
+}
+
 @MainActor private final class PDFReading: NSObject, ObservableObject, UIGestureRecognizerDelegate {
     @Published private(set) var document: PDFDocument?
     @Published private(set) var page = 1
@@ -111,6 +129,8 @@ import PDFKit
         restoring = true
         view.document = document
         view.resized = { [weak self] in self?.configureDisplay() }
+        let margin = MarginTap(); margin.delegate = self; margin.tapped = { [weak self] in self?.tapped(at: $0) }
+        view.addGestureRecognizer(margin)
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.delegate = self
         let double = UITapGestureRecognizer(target: self, action: nil); double.numberOfTapsRequired = 2; double.delegate = self; double.cancelsTouchesInView = false
         single.require(toFail: double)
@@ -160,8 +180,6 @@ import PDFKit
     func go(to number: Int) {
         guard number >= 1, number <= count, let target = document?.page(at: number - 1) else { return }
         unknownLocation = false
-        // A layout still on its way would put back the page from before.
-        if view?.restorePage != nil { view?.restorePage = target }
         view?.go(to: target); arrived(number, target)
     }
     func rotate() {
@@ -232,15 +250,25 @@ import PDFKit
         guard paired, let view, view.scaleFactor <= view.scaleFactorForSizeToFit * 1.05 else { return }
         controls = false; turn(gesture.direction == .left)
     }
-    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+    @objc private func tapped(_ gesture: UITapGestureRecognizer) { tapped(at: gesture.location(in: view)) }
+    private func tapped(at point: CGPoint) {
         guard let view else { return }
-        let point = gesture.location(in: view), across = point.x / max(view.bounds.width, 1)
+        let across = point.x / max(view.bounds.width, 1)
         if view.areaOfInterest(for: point).contains(.linkArea) { return }
-        let zoomed = view.scaleFactor > view.scaleFactorForSizeToFit * 1.05
-        guard !continuous, !zoomed, across < 0.2 || across > 0.8 else { controls.toggle(); return }
+        guard turns(at: across) else { controls.toggle(); return }
+        // PDFKit would zoom at the second of two quick taps.
+        for case let tap as UITapGestureRecognizer in view.gestureRecognizers ?? [] where tap.numberOfTapsRequired == 2 { tap.isEnabled = false; tap.isEnabled = true }
         controls = false; turn(across > 0.8 || ReaderPreferenceStore.shared.value.bothMargins)
     }
+    private func turns(at across: CGFloat) -> Bool {
+        guard let view, !continuous, view.scaleFactor <= view.scaleFactorForSizeToFit * 1.05 else { return false }
+        return across < 0.2 || across > 0.8
+    }
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let view, gesture is UITapGestureRecognizer || gesture is MarginTap else { return true }
+        return turns(at: touch.location(in: view).x / max(view.bounds.width, 1)) == (gesture is MarginTap)
+    }
     enum ReaderFailure: LocalizedError {
         case invalidPDF
         var errorDescription: String? { NativeStrings.current("This PDF could not be opened. It may be damaged or require a password. Check the original file and retry.") }

@@ -283,6 +283,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     private var preferences: ReaderPreferences
     private var spreads: [[Int]] = []
     private var laidOut = CGSize.zero
+    private var sliding = false
     private var preparing: Task<Void, Never>?
     init(reading: ComicReading, preferences: ReaderPreferences) {
         self.reading = reading; self.preferences = preferences
@@ -293,7 +294,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = reading.source.ebook.format + "-document"
-        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:))); double.numberOfTapsRequired = 2
+        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:))); double.numberOfTapsRequired = 2; double.delegate = self
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.require(toFail: double)
         view.addGestureRecognizer(double); view.addGestureRecognizer(single)
         reading.show = { [weak self] in self?.show($0, animated: $1) }
@@ -323,7 +324,9 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     private func show(_ page: Int, animated: Bool) {
         guard let target = spreads.firstIndex(where: { $0.contains(page) }), let controller = controller(target) else { return }
         let forward = target >= (position(viewControllers?.first) ?? 0)
-        setViewControllers([controller], direction: forward == !reading.rightToLeft ? .forward : .reverse, animated: animated && !UIAccessibility.isReduceMotionEnabled)
+        // A page asked for while another still slides in takes its place at once.
+        sliding = animated && !sliding && !UIAccessibility.isReduceMotionEnabled
+        setViewControllers([controller], direction: forward == !reading.rightToLeft ? .forward : .reverse, animated: sliding) { [weak self] _ in self?.sliding = false }
         prepare(around: target)
     }
     private func prepare(around spread: Int) {
@@ -345,9 +348,14 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) { if let sheet { sheet.zoom(at: gesture.location(in: sheet.view)) } }
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
         let across = gesture.location(in: view).x / max(view.bounds.width, 1)
-        guard sheet?.zoomed != true, across < 0.25 || across > 0.75 else { reading.controls.toggle(); return }
+        guard turns(at: across) else { reading.controls.toggle(); return }
         reading.controls = false
         reading.turn((across > 0.75) != reading.rightToLeft || ReaderPreferenceStore.shared.value.bothMargins)
+    }
+    private func turns(at across: CGFloat) -> Bool { sheet?.zoomed != true && (across < 0.25 || across > 0.75) }
+    /// Two quick taps in the margin are two turns.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        (gesture as? UITapGestureRecognizer)?.numberOfTapsRequired != 2 || !turns(at: touch.location(in: view).x / max(view.bounds.width, 1))
     }
 }
 

@@ -565,19 +565,28 @@ function across(event, doc) {
 }
 
 function listen(doc) {
-  let start = null, swiped = false, selecting = false;
+  let start = null, swiped = false, selecting = false, turned = false;
   const selected = () => { const selection = doc.getSelection?.(); return !!selection && !selection.isCollapsed; };
+  const passes = event => selecting || selected() || !!event.target.closest?.('a[href]');
   doc.addEventListener('touchstart', event => {
-    selecting = selected(); swiped = false;
-    start = event.touches.length === 1 ? {x: event.touches[0].screenX, y: event.touches[0].screenY} : null;
+    selecting = selected(); swiped = turned = false;
+    start = event.touches.length === 1 ? {x: event.touches[0].screenX, y: event.touches[0].screenY, time: event.timeStamp, at: across(event.touches[0], doc)} : null;
   }, {passive: true});
   doc.addEventListener('touchend', event => {
     const touch = event.changedTouches[0];
-    if (start && touch) swiped = Math.hypot(touch.screenX - start.x, touch.screenY - start.y) > 10;
-  }, {passive: true});
+    if (!start || !touch) return;
+    swiped = Math.hypot(touch.screenX - start.x, touch.screenY - start.y) > 10;
+    // The second of two quick taps never becomes a click, so a margin turns the page as the finger leaves it.
+    // Where it began counts, since a turn still on its way moves the page under the finger.
+    const {at} = start;
+    if (swiped || at >= 0.25 && at <= 0.75 || event.touches.length || event.timeStamp - start.time > 500 || pages?.scrolling || passes(event)) return;
+    event.preventDefault();
+    turned = true;
+    report({tapped: at < 0.25 ? 'left' : 'right'});
+  }, {passive: false});
   doc.addEventListener('selectionchange', () => report({selecting: selected()}));
   doc.addEventListener('click', event => {
-    if (swiped || selecting || selected() || event.target.closest?.('a[href]')) return;
+    if (swiped || turned || passes(event)) return;
     const at = across(event, doc);
     if (at < 0.25) report({tapped: 'left'});
     else if (at > 0.75) report({tapped: 'right'});
