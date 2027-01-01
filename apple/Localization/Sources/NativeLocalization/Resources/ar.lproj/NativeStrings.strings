@@ -67,8 +67,8 @@
 "Collection grew to" = "نمت المجموعة إلى";
 "Collection: {0} (+{1} this year)" = "المجموعة: {0} (+{1} هذا العام)";
 "Compact" = "مضغوط";
-"Connect directly to your Audiobook Loft or compatible Audiobookshelf server to stream audiobooks and podcasts." = "اتصل مباشرة بخادم Audiobook Loft أو خادم Audiobookshelf المتوافق لبث الكتب الصوتية والبودكاست.";
-"Connect directly to your Audiobook Loft or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported." = "اتصل مباشرة بخادم Audiobook Loft أو خادم Audiobookshelf المتوافق. يُدعم HTTP المحلي وخوادم HTTPS الموثوقة.";
+"Connect directly to your Bookshelf or compatible Audiobookshelf server to stream audiobooks and podcasts." = "اتصل مباشرة بخادم Bookshelf أو خادم Audiobookshelf المتوافق لبث الكتب الصوتية والبودكاست.";
+"Connect directly to your Bookshelf or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported." = "اتصل مباشرة بخادم Bookshelf أو خادم Audiobookshelf المتوافق. يُدعم HTTP المحلي وخوادم HTTPS الموثوقة.";
 "Connect to your library" = "الاتصال بمكتبتك";
 "Connection" = "الاتصال";
 "Contacting your server…" = "جارٍ التواصل مع خادمك…";

@@ -88,7 +88,7 @@ if (( $# > 0 )); then
     done
     args+=("-Pandroid.testInstrumentationRunnerArguments.class=$classes")
 fi
-# scripts/verify-real-server.sh names its throwaway Audiobook Loft product container; other journeys ignore it.
+# scripts/verify-real-server.sh names its throwaway Bookshelf product container; other journeys ignore it.
 [[ -n "${ABS_REAL_SERVER:-}" ]] && args+=("-Pandroid.testInstrumentationRunnerArguments.absRealServer=$ABS_REAL_SERVER")
 cd "$android_root"
 ./gradlew :app:connectedDebugAndroidTest --console=plain ${args[@]+"${args[@]}"}

@@ -1,4 +1,4 @@
-# Audiobook Loft Android store assets
+# Bookshelf Android store assets
 
 `icon.svg` reproduces the original independent product vector packaged in the public Android app. `feature-graphic.svg` is an original graphic; PNG outputs meet Play dimensions (512 square and 1024 by 500).
 
@@ -11,3 +11,5 @@ The foreground-service demos show the same Cast-free Android build. `data-sync-d
 The feature graphic now uses the full Audiobook Loft public name. Earlier phone captures and service demos show the unchanged beta 1 binary; fresh beta 2 captures are still needed before public store submission. Published earlier release assets retain their historical names.
 
 On October 5, 2026 the renamed feature graphic was validated and committed to the existing Play app. Tracks were unchanged.
+
+On January 1, 2027 the feature graphic in this folder was updated to the Bookshelf name. It has not been uploaded to Play.

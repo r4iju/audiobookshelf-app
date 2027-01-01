@@ -1,5 +1,7 @@
 # Audiobook Loft release status, October 5, 2026
 
+The product was renamed Bookshelf on January 1, 2027. The releases below were published as Audiobook Loft or Leafwake and keep those names.
+
 Current Apple internal beta preparation is documented in [independent Apple release state](../../docs/apple-independent-release/STATE.md). Build 2 packages independently implemented native Apple code under a scoped MIT grant, preserving origin disclosure and vendor notices. Root GPL and inherited code/history remain unchanged. Both build-2 packages are valid, internal-only and assigned to the owner internal group in TestFlight. Dated licensing and no-upload statements below describe earlier candidates and do not apply as blanket license claims to this independent candidate. No external TestFlight or App Store submission is claimed.
 
 ## Audiobook Loft rc.6, expired-session recovery, October 5, 2026

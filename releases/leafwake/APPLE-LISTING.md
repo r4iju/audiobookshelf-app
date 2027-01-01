@@ -1,10 +1,10 @@
-# Audiobook Loft Apple listing preparation
+# Bookshelf Apple listing preparation
 
 Current Apple internal beta preparation is documented in [independent Apple release state](../../docs/apple-independent-release/STATE.md). Build 2 packages independently implemented native Apple code under a scoped MIT grant, preserving origin disclosure and vendor notices. Root GPL and inherited code/history remain unchanged. Both build-2 packages are valid, internal-only and assigned to the owner internal group in TestFlight. Dated licensing and no-upload statements below describe earlier candidates and do not apply as blanket license claims to this independent candidate. No external TestFlight or App Store submission is claimed.
 
 Canonical store fields: [store-metadata.json](store-metadata.json), Apple `en-GB`.
 
-Name: Audiobook Loft
+Name: Bookshelf
 Subtitle: Your books. Your server.
 Keywords: audiobook,podcast,offline,player,listen,book,stream,download,progress,PDF
 Support: leakwake@mozdom.mozmail.com
@@ -12,13 +12,13 @@ Independent bundle identifier: com.forkzed.leafwake
 Apple privacy policy (publication pending): https://r4iju.github.io/audiobookshelf-app/apple-privacy.html
 Support and source: https://r4iju.github.io/audiobookshelf-app/
 
-Audiobook Loft connects to your Audiobook Loft or compatible Audiobookshelf server so you can listen to your own audiobooks and podcasts.
+Bookshelf connects to your Bookshelf or compatible Audiobookshelf server so you can listen to your own audiobooks and podcasts.
 
 Browse your library, stream audio, keep your listening place across devices and download supported audio for offline listening. Read supported PDF companion documents while listening.
 
 You need a self-hosted server and your own media. No books or subscriptions are included. Compatibility depends on the server version; tested versions and known limitations are recorded on the release page.
 
-Audiobook Loft began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
+Bookshelf began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
 
 The independently implemented Apple clients are open source under a scoped MIT license. Bundled reader libraries retain their own licenses; inherited repository history and Android code retain their existing licenses.
 
@@ -43,13 +43,13 @@ Native inherited GPL distribution rights and current Apple terms must be resolve
 
 ## tvOS description
 
-Audiobook Loft connects to your Audiobook Loft or compatible Audiobookshelf server so you can listen to your own audiobooks and podcasts.
+Bookshelf connects to your Bookshelf or compatible Audiobookshelf server so you can listen to your own audiobooks and podcasts.
 
 Browse your audiobook and podcast library, stream audio and keep your listening place across devices. Control playback with chapters, playback speed and a sleep timer.
 
 You need a self-hosted server and your own media. No books or subscriptions are included. On Apple TV, sign in with a local server account. OpenID browser sign-in, downloads, offline playback and document reading are not offered on TV. Compatibility depends on the server version; tested versions and known limitations are recorded on the release page.
 
-Audiobook Loft began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
+Bookshelf began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
 
 The independently implemented Apple clients are open source under a scoped MIT license. Bundled reader libraries retain their own licenses; inherited repository history and Android code retain their existing licenses.
 
@@ -74,4 +74,4 @@ Name/subtitle, separate iOS and tvOS descriptions/keywords, marketing and suppor
 
 ## Public rename, October 5, 2026
 
-The owner selected Audiobook Loft, preserving `com.forkzed.leafwake`, app record 6819142007 and SKU `leafwake-2026`. The earlier Leafwake Audio name is historical. Name acceptance and saved draft copy do not establish trademark clearance or Apple review approval. Origins, retained upstream notices and independent status are disclosed in the descriptions and native Settings. Public Apple upload remains subject to the documented rights, privacy, signing and review-access gates.
+The owner selected Bookshelf, preserving `com.forkzed.leafwake`, app record 6819142007 and SKU `leafwake-2026`. The earlier Leafwake Audio name is historical. Name acceptance and saved draft copy do not establish trademark clearance or Apple review approval. Origins, retained upstream notices and independent status are disclosed in the descriptions and native Settings. Public Apple upload remains subject to the documented rights, privacy, signing and review-access gates.

@@ -169,8 +169,8 @@ struct NativeAboutSettings: View {
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
         ShelfList {
-            Section(header: Text("Audiobook Loft")) {
-                Text(l10n("Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."))
+            Section(header: Text("Bookshelf")) {
+                Text(l10n("Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."))
             }
             Section(header: Text(l10n("License"))) {
                 Text(l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses."))

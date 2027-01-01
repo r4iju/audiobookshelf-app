@@ -1,8 +1,8 @@
-# Audiobook Loft
+# Bookshelf
 
-The owner selected Audiobook Loft on October 5, 2026, replacing the public Leafwake name. Use the full composite for the server, web app and native apps. “Loft” alone overlaps existing reading and audio apps. Exact-name public searches did not reveal the composite, but this is not trademark clearance.
+The owner selected Bookshelf on January 1, 2027, replacing Audiobook Loft (chosen October 5, 2026) and, before that, Leafwake. Use it for the server, web app and native apps. The name is generic and close to Audiobookshelf, and no availability or trademark search has been done. App Store Connect and Google Play still hold the previous name; store names, listings and uploads are separate steps that need the owner's approval.
 
-Audiobook Loft began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
+Bookshelf began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
 
 The repository history, upstream copyrights, GPLv3 and dependency notices remain. This rename neither relicenses inherited code nor resolves the Apple or Cast permission assessment.
 

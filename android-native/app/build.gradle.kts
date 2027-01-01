@@ -36,13 +36,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val scheme = if (leafwake) "leafwake" else "audiobookshelf-native-preview"
         manifestPlaceholders["oauthScheme"] = scheme
-        manifestPlaceholders["displayName"] = if (leafwake) "Audiobook Loft" else "@string/app_name"
+        manifestPlaceholders["displayName"] = if (leafwake) "Bookshelf" else "@string/app_name"
         manifestPlaceholders["launcherIcon"] = if (leafwake) "@drawable/leafwake_icon" else "@drawable/leafwake_icon"
         buildConfigField("String", "OAUTH_REDIRECT", "\"$scheme://oauth\"")
         buildConfigField("boolean", "PUBLIC_RELEASE", leafwake.toString())
         buildConfigField("boolean", "CAST_ENABLED", castEnabled.toString())
         buildConfigField("String", "SOURCE_URL", "\"${leafwakeSourceUrl}\"")
-        resValue("string", "product_name", if (leafwake) "Audiobook Loft" else "Audiobook Loft Preview")
+        resValue("string", "product_name", if (leafwake) "Bookshelf" else "Bookshelf Preview")
     }
 
     if (ownerKeystore != null) signingConfigs.create("owner") {

@@ -6,10 +6,10 @@ struct NoticesView: View {
     var body: some View {
         List {
             Section {
-                Text("Audiobook Loft").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Bookshelf").font(.headline).accessibilityAddTraits(.isHeader)
                     .listRowBackground(Color.clear)
                 TVReadableText(
-                    text: l10n("Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."),
+                    text: l10n("Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project."),
                     identifier: "notices-origin")
             }
             Section {

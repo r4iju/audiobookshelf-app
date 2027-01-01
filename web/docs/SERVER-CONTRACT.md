@@ -1,6 +1,6 @@
 # Compatibility contract
 
-Audiobook Loft implements the native and browser REST, media and Socket.IO contracts in its new backend. The active implementation is `src/server/` and the custom listener is `server.mjs`. Historical Audiobookshelf behavior is a compatibility reference, not a deployment dependency. Acceptance evidence is recorded in [STATE.md](../../docs/fullstack/STATE.md).
+Bookshelf implements the native and browser REST, media and Socket.IO contracts in its new backend. The active implementation is `src/server/` and the custom listener is `server.mjs`. Historical Audiobookshelf behavior is a compatibility reference, not a deployment dependency. Acceptance evidence is recorded in [STATE.md](../../docs/fullstack/STATE.md).
 
 Responses are parsed with zod schemas in `src/lib/abs/schemas.ts` and `src/lib/abs/feeds.ts`. Objects are loose, so
 fields a later server adds are ignored. A missing required field fails as "Unexpected server response" rather than
@@ -29,7 +29,7 @@ limit). A `text/plain` error body is shown as the server's own explanation, such
 4. The client checks `state`, then calls `GET /auth/openid/callback?state&code&code_verifier` with the cookie
    (same origin only) and reads the same payload as `/login`.
 
-Audiobook Loft validates issuer discovery, signed tokens, PKCE, nonce and exact callback allowlists. Public provider returns require HTTPS; loopback HTTP is accepted for development. Identity is keyed by issuer and subject, never linked by an unverified email. The original account IDs are preserved by validated migration. Refused and forged flows never create a signed-in session.
+Bookshelf validates issuer discovery, signed tokens, PKCE, nonce and exact callback allowlists. Public provider returns require HTTPS; loopback HTTP is accepted for development. Identity is keyed by issuer and subject, never linked by an unverified email. The original account IDs are preserved by validated migration. Refused and forged flows never create a signed-in session.
 
 ### Cross-origin use
 

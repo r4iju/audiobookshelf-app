@@ -44,7 +44,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Audio could not be played. Check the server connection, then reopen this item to retry.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Audio could not be prepared at this position. Check the server connection and try again.";
 "Audio volume: {0}%" = "Audio volume: {0}%";
-"Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project." = "Audiobook Loft began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project.";
 "Audiobooks & reading" = "Audiobooks & reading";
 "Audiobookshelf server {0} in review" = "Audiobookshelf server {0} in review";
 "Author" = "Author";
@@ -63,6 +62,7 @@
 "Bookmarks" = "Bookmarks";
 "Books" = "Books";
 "Books, podcasts, authors, series…" = "Books, podcasts, authors, series…";
+"Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project." = "Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project.";
 "Browser sign-in was canceled. Your saved account is retained." = "Browser sign-in was canceled. Your saved account is retained.";
 "Buffering" = "Buffering";
 "Cancel" = "Cancel";
@@ -96,8 +96,8 @@
 "Complete" = "Complete";
 "Confirm" = "Confirm";
 "Connect" = "Connect";
-"Connect directly to your Audiobook Loft or compatible Audiobookshelf server to stream audiobooks and podcasts." = "Connect directly to your Audiobook Loft or compatible Audiobookshelf server to stream audiobooks and podcasts.";
-"Connect directly to your Audiobook Loft or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported." = "Connect directly to your Audiobook Loft or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported.";
+"Connect directly to your Bookshelf or compatible Audiobookshelf server to stream audiobooks and podcasts." = "Connect directly to your Bookshelf or compatible Audiobookshelf server to stream audiobooks and podcasts.";
+"Connect directly to your Bookshelf or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported." = "Connect directly to your Bookshelf or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported.";
 "Connect to your library" = "Connect to your library";
 "Connecting" = "Connecting";
 "Connecting…" = "Connecting…";

@@ -82,9 +82,9 @@ server.listen(port, hostname, async () => {
     const response = await fetch(`http://${warmAddress}:${port}${basePath}/healthz`);
     if (!response.ok || !globalThis.leafwakeRealtimeSnapshot) throw new Error("Domain not ready");
     realtimeReady = true;
-    console.log(`Leafwake listening on port ${port}`);
+    console.log(`Bookshelf listening on port ${port}`);
   } catch {
-    console.error("Leafwake initialization failed");
+    console.error("Bookshelf initialization failed");
     process.exit(1);
   }
 });

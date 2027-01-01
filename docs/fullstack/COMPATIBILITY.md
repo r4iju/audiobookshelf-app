@@ -1,6 +1,6 @@
-# Audiobook Loft replacement compatibility
+# Bookshelf replacement compatibility
 
-The supported architecture is the Audiobook Loft unified backend/browser image and the independently branded Cast-free Android beta. Current image and native artifact identities, verified journeys and remaining gates are recorded in [RELEASE-STATUS.md](../../releases/leafwake/RELEASE-STATUS.md). This replaces the active Audiobookshelf backend as well as the browser. It is not a proxy to an original server. The inherited native clients and migration readers retain their licenses.
+The supported architecture is the Bookshelf unified backend/browser image and the independently branded Cast-free Android beta. Current image and native artifact identities, verified journeys and remaining gates are recorded in [RELEASE-STATUS.md](../../releases/leafwake/RELEASE-STATUS.md). This replaces the active Audiobookshelf backend as well as the browser. It is not a proxy to an original server. The inherited native clients and migration readers retain their licenses.
 
 ## Verified contracts
 

@@ -56,7 +56,7 @@ export async function readiness(directory) {
     );
   if (!result.ffmpeg.available || !result.ffprobe.available)
     issues.push(
-      "Media tools are unavailable. Use the complete Leafwake image with FFmpeg and FFprobe installed.",
+      "Media tools are unavailable. Use the complete Bookshelf image with FFmpeg and FFprobe installed.",
     );
   return {
     ready: issues.length === 0,

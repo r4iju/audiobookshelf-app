@@ -1,4 +1,6 @@
-# Audiobook Loft release workspace
+# Bookshelf release workspace
+
+Bookshelf was called Audiobook Loft until January 1, 2027. The releases and store records below still use that name.
 
 [RELEASE-STATUS.md](RELEASE-STATUS.md) is the authoritative release and verification record. The current live browser/backend is Audiobook Loft rc.6, served by one Next.js/TypeScript image. [Its release](https://github.com/r4iju/audiobookshelf-app/releases/tag/audiobook-loft-v1.0.0-rc.6) contains the exact image, corresponding source, dependency materials and checksums. Earlier source-matched releases remain immutable historical artifacts.
 

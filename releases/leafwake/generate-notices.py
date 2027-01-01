@@ -105,7 +105,7 @@ def main():
         rows.append({'coordinate': coordinate, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'licenses': declared})
         for name, content in embedded_notices(path):
             notices.setdefault(content, []).append(f'{coordinate}: {name}')
-    parts = ['Audiobook Loft, independently implemented native Android client, 2026.\n'
+    parts = ['Bookshelf, independently implemented native Android client, 2026.\n'
              'Origin: independent Audiobookshelf fork, not affiliated with upstream.\n'
              'Source is available using the Source code button.\n\n'
              + (ROOT / 'android-native/LICENSE').read_text(),

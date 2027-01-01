@@ -106,7 +106,7 @@ export function SettingsScreen() {
       </Section>
 
       <DiagnosticsSection />
-      <Section title="About Audiobook Loft">
+      <Section title="About Bookshelf">
         <OriginNotice />
       </Section>
     </div>

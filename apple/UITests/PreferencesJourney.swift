@@ -88,7 +88,7 @@ import XCTest
         browse.tap()
         let local = app.cells.containing(.staticText, identifier: "On My iPhone").firstMatch
         if local.waitForExistence(timeout: 5) { local.tap() }
-        let folder = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Audiobook Loft")).firstMatch
+        let folder = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "Bookshelf")).firstMatch
         if folder.exists { folder.tap() }
         let open = app.buttons["Open"]
         XCTAssertTrue(open.waitForExistence(timeout: 5), "The native picker must allow selecting the app's owned Documents folder")
