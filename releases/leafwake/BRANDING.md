@@ -1,6 +1,6 @@
 # Bookshelf
 
-The owner selected Bookshelf on January 1, 2027, replacing Audiobook Loft (chosen October 5, 2026) and, before that, Leafwake. Use it for the server, web app and native apps. The name is generic and close to Audiobookshelf, and no availability or trademark search has been done. App Store Connect and Google Play still hold the previous name; store names, listings and uploads are separate steps that need the owner's approval.
+The owner selected Bookshelf on January 1, 2027, replacing Audiobook Loft (chosen October 5, 2026) and, before that, Leafwake. Use it for the server, web app and native apps. The name is generic and close to Audiobookshelf, and no availability or trademark search has been done. Apple refused plain Bookshelf because another app uses it, so the App Store record is named Bookshelf Audio; the installed app still shows Bookshelf. Google Play uses Bookshelf.
 
 Bookshelf began as an independently maintained fork of the Audiobookshelf app. Its browser and backend have been rewritten. Upstream copyright and license notices are retained. It is not affiliated with or endorsed by the Audiobookshelf project.
 

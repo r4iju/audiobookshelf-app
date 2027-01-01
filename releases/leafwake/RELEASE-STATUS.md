@@ -2,6 +2,12 @@
 
 The product was renamed Bookshelf on January 1, 2027. The releases below were published as Audiobook Loft or Leafwake and keep those names.
 
+## Bookshelf name rollout, January 1, 2027
+
+- **Apple:** the App Store record is Bookshelf Audio, because plain Bookshelf is taken. iOS build 13 and tvOS build 8 from `d5adf93a` are in the owner-only internal TestFlight group. Nothing was submitted for App Store review.
+- **Google Play:** the listing and feature graphic say Bookshelf. Android beta 4 (version code 4) from `aeebbceb` is completed on the internal track, with the same upload key as beta 3 and no Cast SDK. Closed alpha keeps the older version 2 draft.
+- **Owner server:** the same rc.6 server with the new name runs at `https://bookshelf.nginx.lan`. The previous address still works for installed apps.
+
 Current Apple internal beta preparation is documented in [independent Apple release state](../../docs/apple-independent-release/STATE.md). Build 2 packages independently implemented native Apple code under a scoped MIT grant, preserving origin disclosure and vendor notices. Root GPL and inherited code/history remain unchanged. Both build-2 packages are valid, internal-only and assigned to the owner internal group in TestFlight. Dated licensing and no-upload statements below describe earlier candidates and do not apply as blanket license claims to this independent candidate. No external TestFlight or App Store submission is claimed.
 
 ## Audiobook Loft rc.6, expired-session recovery, October 5, 2026

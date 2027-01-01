@@ -12,4 +12,4 @@ The feature graphic now uses the full Audiobook Loft public name. Earlier phone 
 
 On October 5, 2026 the renamed feature graphic was validated and committed to the existing Play app. Tracks were unchanged.
 
-On January 1, 2027 the feature graphic in this folder was updated to the Bookshelf name. It has not been uploaded to Play.
+On January 1, 2027 the feature graphic in this folder was updated to the Bookshelf name. It was uploaded to Play the same day.
