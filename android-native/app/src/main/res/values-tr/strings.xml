@@ -426,6 +426,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Başka bir cihaz farklı bir okuma konumu kaydetmiş. Hangi konumu koruyacağınızı seçin.</string>
+    <string name="rd_use_saved_location">Diğer konumu kullan</string>
+    <string name="rd_keep_this_location">Bu konumu koru</string>
+    <string name="rd_location_unresolved">Kayıtlı konumu seçin</string>
+    <string name="rd_location_preserved">Bu belge kayıtlı konumu gösteremedi. Yeni bir okuma konumu kaydetmeyi seçene kadar mevcut konum korunur.</string>
+    <string name="rd_start_new_location">Yeni konum kaydet</string>
+    <string name="rd_search_results">Arama sonuçları</string>
+    <string name="rd_font_mono">Eş aralıklı</string>
+    <string name="rd_saved_documents">Kaydedilen belgeler</string>
+    <string name="rd_available_offline">Bu cihazda çevrimdışı kullanılabilir</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d dakika dinlendi</item>
         <item quantity="other">%1$d dakika dinlendi</item>

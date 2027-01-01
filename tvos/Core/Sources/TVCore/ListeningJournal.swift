@@ -56,6 +56,12 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     fileprivate var revision: UInt64
     fileprivate var acknowledged: UInt64
     fileprivate var closed: Bool
+    /// The ID its player records under once an earlier part was frozen; nil means `id`.
+    fileprivate var player: String?
+    /// Kept exactly as sent; see `ListeningJournal.freeze`.
+    fileprivate var frozen: Bool?
+
+    fileprivate func records(for player: String) -> Bool { (self.player ?? id) == player && !closed && frozen != true }
 
     var payload: [String: Any] {
         ["id": id, "libraryItemId": media.libraryItemID, "episodeId": media.episodeID as Any? ?? NSNull(),
@@ -67,18 +73,38 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     }
 }
 
+/// The values a listening session was sent with.
+public struct SentListening {
+    let id: String
+    /// Nil when sent by a build that did not number its syncs.
+    let revision: UInt64?
+    let currentTime: Double
+    let timeListening: Double
+    let updatedAt: Double
+
+    /// `session` is an entry of a `local-all` request body.
+    public init?(session: [String: Any]) {
+        guard let id = session["id"] as? String,
+              let currentTime = session["currentTime"] as? Double, let timeListening = session["timeListening"] as? Double,
+              let updatedAt = session["updatedAt"] as? Double else { return nil }
+        self.id = id; revision = (session["revision"] as? NSNumber)?.uint64Value; self.currentTime = currentTime; self.timeListening = timeListening; self.updatedAt = updatedAt
+    }
+}
+
 @MainActor public final class ListeningJournal {
     private struct Document: Codable {
         let version: Int
         var records: [ListeningRecord]
         var positions: [Position]?
     }
-    private struct Position: Codable {
+    private struct Position: Codable, Equatable {
         let account: AccountIdentity
         let itemID: String
         let episodeID: String?
         let time: Double
         let updatedAt: Double
+        /// How often the progress had been discarded when this position was reached; nil when not known.
+        var generation: Int?
     }
     public enum Failure: LocalizedError {
         case invalidData, storageFull
@@ -140,7 +166,7 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     public func record(id: String, position: Double, listened: Double, at date: Date = Date()) throws {
         guard !drainingLegacy else { throw Failure.storageFull }
         guard position.isFinite, listened.isFinite, listened >= 0,
-              let index = records.firstIndex(where: { $0.id == id }), !records[index].closed else { throw Failure.invalidData }
+              let index = records.firstIndex(where: { $0.records(for: id) }) else { throw Failure.invalidData }
         var next = records
         next[index].currentTime = min(max(position, 0), next[index].media.duration)
         next[index].timeListening += listened
@@ -153,7 +179,7 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     }
 
     public func finish(id: String) throws {
-        guard let index = records.firstIndex(where: { $0.id == id }), !records[index].closed else { return }
+        guard let index = records.firstIndex(where: { $0.records(for: id) }) else { return }
         var next = records
         next[index].closed = true
         if next[index].acknowledged == next[index].revision { next.remove(at: index) }
@@ -167,6 +193,49 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
 
     public func cachedPosition(account: AccountIdentity, itemID: String, episodeID: String?, newerThan: Double) -> Double? {
         positions.first { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && $0.updatedAt >= newerThan }?.time
+    }
+
+    /// The newest known position, unless the progress was discarded after it was reached.
+    public func cachedPosition(for media: ListeningMedia, account: AccountIdentity) -> Double? {
+        guard let position = positions.first(where: { $0.account == account && $0.itemID == media.libraryItemID && $0.episodeID == media.episodeID }),
+              position.generation.map({ $0 == media.progressGeneration ?? 0 }) ?? true else { return nil }
+        return position.time
+    }
+
+    /// How often the progress had been discarded at the cached position; nil when not known.
+    public func cachedGeneration(account: AccountIdentity, itemID: String, episodeID: String?, newerThan: Double) -> Int? {
+        positions.first { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && $0.updatedAt >= newerThan }?.generation
+    }
+
+    /// Whether the session is still kept, so it may be sent again.
+    public func holds(id: String) -> Bool { records.contains { $0.id == id } }
+
+    /// Remembers every position of the server that is newer than the one known here, in one save.
+    public func rememberRemoteProgress(_ rows: [MediaProgress], account: AccountIdentity) throws {
+        struct Title: Hashable { let itemID: String, episodeID: String? }
+        var next = positions
+        var known: [Title: Int] = [:]
+        for (index, position) in next.enumerated() where position.account == account { known[Title(itemID: position.itemID, episodeID: position.episodeID)] = index }
+        var changed = false
+        for row in rows {
+            guard let time = row.currentTime, let updatedAt = row.lastUpdate else { continue }
+            guard time.isFinite, time >= 0, updatedAt.isFinite else { throw Failure.invalidData }
+            let position = Position(account: account, itemID: row.libraryItemId, episodeID: row.episodeId, time: time, updatedAt: updatedAt, generation: row.progressGeneration)
+            let title = Title(itemID: position.itemID, episodeID: position.episodeID)
+            if let index = known[title] {
+                let old = next[index]
+                // A position kept without its number of discards may be from before one, whatever the clocks say. Zero is kept:
+                // it may be a discard made here, which an older snapshot must not undo.
+                let startedOver = old.generation == nil && old.time != 0 && (position.generation ?? 0) > 0
+                guard startedOver || old.updatedAt < updatedAt || old.updatedAt == updatedAt && (old.time != time || old.generation != position.generation) else { continue }
+                next[index] = position
+            } else {
+                known[title] = next.count
+                next.append(position)
+            }
+            changed = true
+        }
+        if changed { try commit(records, positions: next) }
     }
 
     public func rememberRemotePosition(account: AccountIdentity, itemID: String, episodeID: String?, time: Double, updatedAt: Double) throws {
@@ -185,6 +254,45 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
         try commit(next)
     }
 
+    /// Keeps the session of a sync that got no answer exactly as it was sent: the server may still apply that
+    /// sync after any later one, so the session is never sent with another total. Listening after it continues
+    /// in a new session holding only what came later, under the same player ID. Freezing again changes nothing.
+    public func freeze(_ sent: SentListening, account: AccountIdentity) throws {
+        guard let index = records.firstIndex(where: { $0.id == sent.id && $0.account == account && $0.frozen != true }) else { return }
+        let current = records[index]
+        let revision: UInt64, changed: Bool
+        if let known = sent.revision {
+            guard known > 0, known <= current.revision else { throw Failure.invalidData }
+            revision = known; changed = current.revision > known
+        } else {
+            changed = sent.currentTime != current.currentTime || sent.timeListening != current.timeListening || sent.updatedAt != current.updatedAt
+            revision = changed ? current.acknowledged + 1 : current.revision
+        }
+        guard revision < .max - 1 else { throw Failure.invalidData }
+        var next = records
+        next[index].currentTime = sent.currentTime
+        next[index].timeListening = sent.timeListening
+        next[index].updatedAt = sent.updatedAt
+        next[index].revision = revision
+        next[index].acknowledged = min(current.acknowledged, revision)
+        next[index].closed = true
+        next[index].player = nil
+        next[index].frozen = true
+        if !current.closed || changed {
+            let media = current.media
+            next.insert(ListeningRecord(
+                id: UUID().uuidString.lowercased(), account: account,
+                media: ListeningMedia(itemID: media.libraryItemID, episodeID: media.episodeID, title: media.title, author: media.author, mediaType: media.mediaType,
+                                      duration: media.duration, startTime: sent.currentTime, progressGeneration: media.progressGeneration),
+                // Not when the frozen part ended: the clock may have been set back since, and a session that ends before it starts is refused.
+                deviceID: current.deviceID, startedAt: current.startedAt, updatedAt: current.updatedAt, currentTime: current.currentTime,
+                timeListening: max(current.timeListening - sent.timeListening, 0), revision: changed ? max(current.revision, revision + 1) : revision,
+                acknowledged: max(current.acknowledged, revision), closed: current.closed, player: current.player ?? current.id), at: index + 1)
+        }
+        if next[index].acknowledged == next[index].revision { next.remove(at: index) }
+        try commit(next)
+    }
+
     public func finishRecoveredSessions() throws {
         var next = records
         for index in next.indices where !next[index].closed {
@@ -195,7 +303,8 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
     }
 
     private func remember(_ record: ListeningRecord, in positions: inout [Position]) {
-        remember(Position(account: record.account, itemID: record.media.libraryItemID, episodeID: record.media.episodeID, time: record.currentTime, updatedAt: record.updatedAt), in: &positions)
+        remember(Position(account: record.account, itemID: record.media.libraryItemID, episodeID: record.media.episodeID, time: record.currentTime, updatedAt: record.updatedAt,
+                          generation: record.media.progressGeneration ?? 0), in: &positions)
     }
     private func remember(_ position: Position, in positions: inout [Position]) {
         if let index = positions.firstIndex(where: { $0.account == position.account && $0.itemID == position.itemID && $0.episodeID == position.episodeID }) {
@@ -211,7 +320,12 @@ public struct ListeningRecord: Codable, Identifiable, Sendable {
                 let optional = savedPositions.filter { position in !next.contains { $0.account == position.account && $0.media.libraryItemID == position.itemID && $0.media.episodeID == position.episodeID } }.sorted { $0.updatedAt > $1.updatedAt }
                 savedPositions = required
                 data = try JSONEncoder().encode(Document(version: 1, records: next, positions: savedPositions))
-                if data.count <= maximumPersistentBytes {
+                if data.count > maximumPersistentBytes {
+                    // Loading derives these from the records again.
+                    var derived: [Position] = []
+                    for record in next { remember(record, in: &derived) }
+                    data = try JSONEncoder().encode(Document(version: 1, records: next, positions: required.filter { !derived.contains($0) }))
+                } else {
                     var lower = 0, upper = optional.count
                     while lower < upper {
                         let count = (lower + upper + 1) / 2

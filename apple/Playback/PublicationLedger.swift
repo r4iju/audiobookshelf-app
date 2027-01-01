@@ -13,6 +13,11 @@ import Foundation
 /// certainly never left this device. While one is unresolved, only an identical write for the same
 /// media is sent; anything else waits on this device. A server restart ends every handler, so the
 /// owner's confirmation of a restart asked for after them resolves them.
+///
+/// An unresolved listening sync holds back only its own session: that is never sent with another
+/// total, and later listening goes to a new session (`ListeningJournal.freeze`). A late handler can
+/// then not undo listened time, and a position it rewinds is still newer on this device. Once that session was
+/// delivered, only the fact that its title still has an unanswered write is kept (`settleListening`).
 @MainActor final class PublicationLedger {
     struct Write: Codable, Equatable {
         let id: UUID
@@ -24,6 +29,8 @@ import Foundation
         /// The body exactly as sent. Headers, and with them the token, are not kept.
         let body: Data?
         let issuedAt: Double
+        /// Set, with no body, once the listening of an unanswered sync was delivered by another one.
+        var delivered: Bool?
 
         func concerns(_ other: Write) -> Bool { account == other.account && itemID == other.itemID && episodeID == other.episodeID }
 
@@ -36,6 +43,38 @@ import Foundation
                   let value = try? JSONSerialization.jsonObject(with: body) as? NSObject,
                   let otherValue = try? JSONSerialization.jsonObject(with: otherBody) as? NSObject else { return false }
             return value.isEqual(otherValue)
+        }
+
+        /// The listening sessions sent, by ID; nil for any other write.
+        var sessions: [String: [String: Any]]? {
+            guard method == "POST", path.hasSuffix("/api/session/local-all"), let body,
+                  let value = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+                  let sessions = value["sessions"] as? [[String: Any]], !sessions.isEmpty else { return nil }
+            var result: [String: [String: Any]] = [:]
+            for session in sessions {
+                guard let id = session["id"] as? String else { return nil }
+                result[id] = session
+            }
+            return result
+        }
+
+        var isListening: Bool { delivered == true || sessions != nil }
+
+        /// Whether both sent the same for a session. Builds that did not send `revision` and `progressGeneration` are
+        /// compared by the rest.
+        private static func same(_ one: [String: Any], _ other: [String: Any]) -> Bool {
+            var one = one, other = other
+            for key in ["revision", "progressGeneration"] where one[key] == nil || other[key] == nil { one[key] = nil; other[key] = nil }
+            return (one as NSDictionary).isEqual(other as NSDictionary)
+        }
+
+        /// Whether this unresolved write must keep `other` from being sent.
+        func holdsBack(_ other: Write) -> Bool {
+            guard delivered != true, concerns(other), !repeats(other) else { return false }
+            guard let sessions else { return true }
+            return (other.sessions ?? [:]).contains { id, session in
+                sessions[id].map { !Self.same($0, session) } ?? false
+            }
         }
     }
 
@@ -112,19 +151,32 @@ import Foundation
         return document.writes.contains { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID }
     }
 
-    /// Whether this media has a save whose answer is unknown, rather than a request still running.
+    /// Whether an unresolved write holds back later progress of this media. Listening syncs do not.
+    func holdsBack(account: AccountIdentity, itemID: String, episodeID: String?) -> Bool {
+        guard let document else { return true }
+        if let unreadable = document.unreadableBefore, (document.restarts[account.server] ?? 0) < unreadable { return true }
+        return document.writes.contains { $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !$0.isListening }
+    }
+
+    /// The account's listening sessions whose sync got no answer, as they were sent.
+    func unansweredListening(account: AccountIdentity) -> [SentListening] {
+        (document?.writes ?? []).filter { $0.account == account && !active.contains($0.id) }
+            .flatMap { ($0.sessions ?? [:]).values.compactMap(SentListening.init(session:)) }
+    }
+
+    /// `holdsBack`, but only once the answer is unknown, not while a request is still running.
     /// Presentation only: `unresolved` continues to protect ordering during live transmissions.
     func unanswered(account: AccountIdentity, itemID: String, episodeID: String?) -> Bool {
         guard let document else { return true }
         if let unreadable = document.unreadableBefore, (document.restarts[account.server] ?? 0) < unreadable { return true }
         return document.writes.contains {
-            $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !active.contains($0.id)
+            $0.account == account && $0.itemID == itemID && $0.episodeID == episodeID && !active.contains($0.id) && !$0.isListening
         }
     }
 
     /// What waits for an account, for showing it.
     struct Waiting: Equatable {
-        /// Titles of the account with a write that may still be applied.
+        /// Titles of the account whose later progress is held back.
         var titles = 0
         /// Whether earlier writes of any title are unknown because the record could not be read.
         var unreadable = false
@@ -144,7 +196,7 @@ import Foundation
 
     private func summary(account: AccountIdentity, excluding excluded: Set<UUID>) -> Waiting {
         guard let document else { return Waiting(unreadable: true) }
-        let titles = Set(document.writes.filter { $0.account == account && !excluded.contains($0.id) }.map { [$0.itemID, $0.episodeID ?? ""] }).count
+        let titles = Set(document.writes.filter { $0.account == account && !excluded.contains($0.id) && !$0.isListening }.map { [$0.itemID, $0.episodeID ?? ""] }).count
         let unreadable = document.unreadableBefore.map { (document.restarts[account.server] ?? 0) < $0 } ?? false
         return Waiting(titles: titles, unreadable: unreadable, restartRequested: document.requests?[account.server] != nil)
     }
@@ -189,13 +241,19 @@ import Foundation
     }
 
     /// Records a write about to be sent. Throws, and it must not be sent, when that fails or while
-    /// a different write for the media may still be applied: a late handler would replace it.
+    /// a write that holds it back may still be applied: a late handler would replace it.
     func issue(_ write: Write) throws {
         guard var next = document else { throw Failure.unreadable }
         if let unreadable = next.unreadableBefore, (next.restarts[write.account.server] ?? 0) < unreadable { throw Failure.waiting }
-        guard next.writes.allSatisfy({ !$0.concerns(write) || $0.repeats(write) }) else { throw Failure.waiting }
+        guard !next.writes.contains(where: { $0.holdsBack(write) }) else { throw Failure.waiting }
         next.writes.append(write)
-        try save(next)
+        while true {
+            do { return try save(next) } catch ListeningJournal.Failure.storageFull {
+                // Without its oldest delivered sync only a discard of that title no longer waits for a restart.
+                guard let oldest = next.writes.firstIndex(where: { $0.delivered == true }) else { throw ListeningJournal.Failure.storageFull }
+                next.writes.remove(at: oldest)
+            }
+        }
     }
 
     /// Removes a write that was answered, or certainly never sent.
@@ -204,6 +262,28 @@ import Foundation
         guard next.writes.contains(where: { $0.id == id }) else { return }
         next.writes.removeAll { $0.id == id }
         try save(next)
+    }
+
+    /// Keeps the record of unanswered listening syncs small, since each lost answer adds one until a restart is confirmed.
+    /// A repeated sync is kept once. One whose sessions this device no longer holds was delivered since and is never sent
+    /// again, so it needs no body, and one per title is enough. The newest is kept: a restart that ended it ended the rest.
+    func settleListening(account: AccountIdentity, holding: (String) -> Bool) {
+        guard var next = document else { return }
+        var kept: [Write] = []
+        for var write in next.writes.reversed() {
+            if write.account == account, !active.contains(write.id), write.isListening {
+                if let sessions = write.sessions, !sessions.keys.contains(where: holding) {
+                    write = Write(id: write.id, account: account, itemID: write.itemID, episodeID: write.episodeID, method: write.method, path: write.path,
+                                  body: nil, issuedAt: write.issuedAt, delivered: true)
+                }
+                if kept.contains(where: { !active.contains($0.id) && $0.concerns(write) && $0.delivered == write.delivered && $0.repeats(write) }) { continue }
+            }
+            kept.append(write)
+        }
+        kept.reverse()
+        guard kept != next.writes else { return }
+        next.writes = kept
+        try? save(next)
     }
 
     /// A gateway answering for the server says nothing about the server's own handler.

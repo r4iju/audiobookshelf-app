@@ -18,6 +18,8 @@ final class StubServer {
         case file(Int, String, Data)
         /// A file body without Content-Length, as a proxy that streams the response sends it.
         case unsizedFile(Int, String, Data)
+        /// A file body that arrives in this many pieces, 20 ms apart, as a large file does.
+        case arrivingFile(String, Data, pieces: Int)
         /// The server handled the request but the client never saw the answer.
         case lost
         /// The loading system failed the request with this error.
@@ -105,6 +107,17 @@ final class StubProtocol: URLProtocol {
             respond(code, try! JSONSerialization.data(withJSONObject: value))
         case .file(let code, let type, let data):
             respond(code, data, headers: ["Content-Type": type, "Content-Length": String(data.count)])
+        case .arrivingFile(let type, let data, let pieces):
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type, "Content-Length": String(data.count)])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            DispatchQueue.global().async {
+                let size = (data.count + pieces - 1) / pieces
+                for start in stride(from: 0, to: data.count, by: size) {
+                    self.client?.urlProtocol(self, didLoad: data.subdata(in: start..<min(start + size, data.count)))
+                    Thread.sleep(forTimeInterval: 0.02)
+                }
+                self.client?.urlProtocolDidFinishLoading(self)
+            }
         case .unsizedFile(let code, let type, let data):
             respond(code, data, headers: ["Content-Type": type])
         }

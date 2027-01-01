@@ -433,6 +433,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Un altre dispositiu ha desat una posició de lectura diferent. Trieu quina voleu conservar.</string>
+    <string name="rd_use_saved_location">Utilitza l’altra posició</string>
+    <string name="rd_keep_this_location">Conserva aquesta posició</string>
+    <string name="rd_location_unresolved">Trieu la posició desada</string>
+    <string name="rd_location_preserved">Aquest document no ha pogut mostrar la posició desada. Es conservarà fins que decidiu desar una nova posició de lectura.</string>
+    <string name="rd_start_new_location">Desa una nova posició</string>
+    <string name="rd_search_results">Resultats de la cerca</string>
+    <string name="rd_font_mono">Monoespaiada</string>
+    <string name="rd_saved_documents">Documents desats</string>
+    <string name="rd_available_offline">Disponible sense connexió en aquest dispositiu</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minut escoltat</item>
         <item quantity="many">%1$d minuts escoltats</item>

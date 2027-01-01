@@ -126,6 +126,27 @@ final class TVCoreTests: XCTestCase {
         http.invalidateAndCancel()
     }
 
+    @MainActor
+    func testEveryRequestWaitingForARejectedRefreshRequiresSignIn() async throws {
+        let store = MemoryCredentials()
+        store.value = Credentials(server: "https://books.example", accessToken: "old", refreshToken: "refresh")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let http = URLSession(configuration: configuration)
+        let api = APIClient(store: store, session: http)
+        MockURLProtocol.handler = { request in
+            if request.url?.path == "/auth/refresh" { Thread.sleep(forTimeInterval: 0.3) }
+            return (401, "")
+        }
+        let requests = (0..<3).map { _ in Task { @MainActor in try await api.libraries() } }
+        for request in requests {
+            do { _ = try await request.value; XCTFail("Unauthorized requests must fail") }
+            catch { XCTAssertEqual(error as? APIError, .signInRequired) }
+        }
+        MockURLProtocol.handler = nil
+        http.invalidateAndCancel()
+    }
+
     static let session = #"{"id":"session","currentTime":150,"duration":300,"audioTracks":[{"contentUrl":"/track/0","startOffset":0,"duration":100},{"contentUrl":"/track/1","startOffset":100,"duration":200}]}"#
 }
 

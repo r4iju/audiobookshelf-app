@@ -14,7 +14,7 @@ import XCTest
     func testQualifiedLANHTTPConnectsWithoutWeakeningHTTPSTrust() {
         connectSelectAndRestore(serverURL: "http://dev.nginx.lan:19765/abs")
         let app = XCUIApplication()
-        app.buttons["account"].tap()
+        app.buttons["Settings"].tap()
         app.buttons["account-signout"].tap()
         let server = app.textFields["server"]
         XCTAssertTrue(server.waitForExistence(timeout: 5))

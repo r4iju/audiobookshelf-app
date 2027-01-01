@@ -103,7 +103,7 @@ class DownloadJourney {
             compose.tap("mini-player")
             compose.tap("jump-forward")
             compose.waitForSeconds(16, 10_000)
-            compose.tap("player-close")
+            compose.closePlayer()
         }
     }
 
@@ -113,7 +113,7 @@ class DownloadJourney {
         Fixture.configure("remote-rewind")
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitForTag("library-home", 20_000)
-            compose.waitForTag("item-book-0", 20_000)
+            compose.reveal("item-book-0")
         }
         Fixture.configure("offline-library")
         ActivityScenario.launch(MainActivity::class.java).use {

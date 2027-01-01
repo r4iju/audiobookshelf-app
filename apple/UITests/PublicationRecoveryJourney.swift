@@ -46,10 +46,9 @@ import XCTest
         return try JSONDecoder().decode(Observed.self, from: data)
     }
 
-    /// Server 2.30 has no request barrier: a save a gateway gave up on may still be applied over anything sent
-    /// after it. Details that are open when a background save meets that say so, and later listening waits until
-    /// a restart asked for after the save is confirmed.
-    func testOpenDetailsOfferARestartOnceASaveGetsNoAnswerAndSendLaterListeningAfterIt() async throws {
+    /// A save a gateway gave up on does not hold back what is listened to after it, needs nothing from the owner,
+    /// and leaves no listening lost or counted twice.
+    func testListeningAfterASaveThatGotNoAnswerIsSentWithoutARestart() async throws {
         connectSelectAndRestore(serverURL: fixture, verifyRestoration: false)
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap()
@@ -66,55 +65,34 @@ import XCTest
         }
         XCTAssertEqual(held, 1, "Precondition: the fixture held the save sent on pause")
 
-        let restart = app.buttons["restart-server"]
-        for _ in 0..<8 where !restart.exists { app.swipeUp() }
-        XCTAssertTrue(restart.waitForExistence(timeout: 10), "Open details should offer a server restart once a save got no answer")
-        capture("Details after a save got no answer")
-
-        // Later listening stays on this device.
         resume.tap()
         XCTAssertTrue(pause.waitForExistence(timeout: 10))
         sleep(3)
         pause.tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
-        try await Task.sleep(nanoseconds: 3_000_000_000)
-        var sessions = try await observed().book
-        XCTAssertTrue(sessions.isEmpty, "Later listening was sent while the held save could still be applied")
-
-        // The restart is asked for before the server restarts, then confirmed.
-        restart.tap()
-        let confirm = app.alerts.buttons["Server restarted"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
-        capture("Restart asked for")
-        try await control("restart")
-        let restarted = try await observed()
-        XCTAssertEqual(restarted.serverRestarts.map(\.endedHandlers), [1], "Precondition: the restart ended the held save")
-        confirm.tap()
-        for _ in 0..<30 where sessions.isEmpty {
+        func listened(_ observed: Observed) -> Double { observed.book.reduce(0) { $0 + $1.timeListening } }
+        var seen = try await observed()
+        for _ in 0..<30 where listened(seen) <= 4 {
             try await Task.sleep(nanoseconds: 500_000_000)
-            sessions = try await observed().book
+            seen = try await observed()
         }
-        let sent = try XCTUnwrap(sessions.first, "The listening that waited was not sent after the confirmed restart")
-        XCTAssertEqual(sessions.count, 1)
-        XCTAssertGreaterThan(sent.timeListening, 4, "Listening from both plays is kept")
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: restart)
-        await fulfillment(of: [gone], timeout: 10)
-        XCTAssertTrue(resume.exists, "Sending what waited must not start playing")
-        XCTAssertFalse(pause.exists)
-        let seen = try await observed()
-        XCTAssertFalse(seen.requests.contains { $0.method == "DELETE" }, "Recovering must not discard progress")
-        XCTAssertEqual(seen.heldHandlers, 0)
-        capture("Details after the confirmed restart")
+        XCTAssertGreaterThan(listened(seen), 4, "Listening from both plays reaches the server")
+        XCTAssertEqual(seen.serverRestarts.count, 0)
+        XCTAssertEqual(seen.heldHandlers, 1, "Precondition: the first save is still unanswered")
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertFalse(app.buttons["restart-server"].exists, "Nothing is held back, so no restart is asked for")
+        capture("Details after listening was sent")
 
         // Nothing is sent again after a relaunch.
-        let reported = seen.reports.count
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        seen = try await observed()
         app.terminate()
         app.launchArguments = []
         app.launch()
         XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
         try await Task.sleep(nanoseconds: 3_000_000_000)
         let after = try await observed()
-        XCTAssertEqual(after.reports.count, reported, "A delivered save must not be sent again")
-        XCTAssertEqual(after.book.count, 1)
+        XCTAssertEqual(after.reports.count, seen.reports.count, "A delivered save must not be sent again")
+        XCTAssertEqual(listened(after), listened(seen), accuracy: 0.01)
     }
 }

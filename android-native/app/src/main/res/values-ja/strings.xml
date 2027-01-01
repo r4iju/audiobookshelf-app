@@ -446,6 +446,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">別の端末に異なる読書位置が保存されています。残す位置を選んでください。</string>
+    <string name="rd_use_saved_location">別の位置を使う</string>
+    <string name="rd_keep_this_location">この位置を残す</string>
+    <string name="rd_location_unresolved">保存された位置を選んでください</string>
+    <string name="rd_location_preserved">この文書では保存された位置を表示できません。新しい読書位置を保存することを選ぶまで、元の位置を保持します。</string>
+    <string name="rd_start_new_location">新しい位置を保存</string>
+    <string name="rd_search_results">検索結果</string>
+    <string name="rd_font_mono">等幅</string>
+    <string name="rd_saved_documents">保存済みの文書</string>
+    <string name="rd_available_offline">この端末でオフライン利用可能</string>
     <plurals name="set_minutes_listened">
         <item quantity="other">%1$d分聴取</item>
     </plurals>

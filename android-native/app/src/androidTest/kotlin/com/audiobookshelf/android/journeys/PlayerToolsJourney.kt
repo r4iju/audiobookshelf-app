@@ -77,7 +77,7 @@ class PlayerToolsJourney {
             compose.waitUntil(10_000) { compose.shownSeconds("sleep-remaining") >= 570 }
             compose.tap("player-sleep")
             compose.tap("sleep-cancel")
-            compose.waitUntil(10_000) { !compose.isShown("sleep-remaining") }
+            compose.waitUntil(10_000) { compose.shownSeconds("sleep-remaining") == -1 }
         }
     }
 }

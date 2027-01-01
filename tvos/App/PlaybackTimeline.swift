@@ -3,7 +3,7 @@ import SwiftUI
 struct PlaybackStatus: View {
     @Environment(\.nativeStrings) private var l10n
     @ObservedObject var player: TVPlayer
-    @ObservedObject var clock: TVPlaybackClock
+    @ObservedObject var clock: PlaybackClock
 
     var body: some View {
         Text(status).font(.caption.bold()).tracking(3).foregroundStyle(.tint)
@@ -22,7 +22,7 @@ struct PlaybackStatus: View {
 struct PlaybackTimeline: View {
     @Environment(\.nativeStrings) private var l10n
     @ObservedObject var player: TVPlayer
-    @ObservedObject var clock: TVPlaybackClock
+    @ObservedObject var clock: PlaybackClock
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {

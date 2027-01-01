@@ -1,7 +1,7 @@
 [
   {
     "coordinate": "AudiobookshelfNativeAndroid:core:unspecified",
-    "sha256": "5aaf5171ca6c875e8547ef33d6c268c5e59f9efa8d51c70384630e1b9eadb302",
+    "sha256": "e642864462ac3f19286f75fb0649726986f92ecc0beb8b21536a8fcab00e984c",
     "licenses": [
       {
         "name": "MIT (scoped independent native code)",

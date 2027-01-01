@@ -7,10 +7,10 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-2"].tap(); app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap()
-        app.buttons["account"].tap(); app.buttons["Downloads"].tap()
+        app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-book-2"].waitForExistence(timeout: 45))
-        app.navigationBars.buttons["Done"].tap()
-        app.buttons["account"].tap(); app.buttons["Collections"].tap()
+        mainDestination("Library", in: app).tap()
+        app.buttons["Collections"].tap()
         XCTAssertTrue(app.buttons["group-collection-evening"].waitForExistence(timeout: 5))
         app.buttons["group-collection-evening"].tap()
         XCTAssertTrue(app.buttons["Play collection"].waitForExistence(timeout: 5))
@@ -33,7 +33,7 @@ import XCTest
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
         if podcast {
-            app.buttons["account"].tap(); accountMenu(app).buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+            app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
         }
         let item = podcast ? "podcast" : "book-2"
         app.buttons["book-\(item)"].tap()
@@ -43,10 +43,10 @@ import XCTest
         }
         app.buttons["Download for offline"].tap(); app.navigationBars.buttons["BackButton"].tap()
         if podcast { app.navigationBars.buttons["BackButton"].tap() }
-        app.buttons["account"].tap(); app.buttons["Downloads"].tap()
+        app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-\(item)"].waitForExistence(timeout: 45))
-        app.navigationBars.buttons["Done"].tap()
-        app.buttons["account"].tap(); app.buttons[podcast ? "Playlists" : "Collections"].tap()
+        mainDestination("Library", in: app).tap()
+        app.buttons[podcast ? "Playlists" : "Collections"].tap()
         let group = podcast ? "playlist-podcasts" : "collection-evening"
         XCTAssertTrue(app.buttons["group-\(group)"].waitForExistence(timeout: 5))
         app.buttons["group-\(group)"].tap()

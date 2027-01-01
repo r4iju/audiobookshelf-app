@@ -80,8 +80,8 @@ struct ConnectionForm: View {
                     inputs(scroll)
                     if let error {
                         Label { Text(error).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle") }
-                            .font(.callout).foregroundColor(.primary).accessibilityIdentifier("connection-error")
-                            .accessibilityElement(children: .combine)
+                            .font(.callout).foregroundColor(.primary)
+                            .accessibilityElement(children: .combine).accessibilityIdentifier("connection-error")
                     }
                     Button(action: connect) {
                         Text(l10n("Connect to your library"))
@@ -331,7 +331,6 @@ struct LibraryChooser: View {
 
 struct SavedConnectionsView: View {
     @Environment(\.nativeStrings) private var l10n
-    @EnvironmentObject private var downloads: NativeDownloads
     @EnvironmentObject private var connection: ConnectionStore
     var body: some View {
         NativeNavigation {
