@@ -17,6 +17,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.audiobookshelf.android.graph
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -98,8 +99,19 @@ fun ComposeTestRule.replaceText(tag: String, text: String) {
 }
 
 fun ComposeTestRule.tap(tag: String) {
-    waitForTag(tag)
+    if (tag.startsWith("item-book-")) reveal(tag) else waitForTag(tag)
     onNodeWithTag(tag).performClick()
+}
+
+/** The library's titles are below its shelves, where a title exists only once it is scrolled to. */
+fun ComposeTestRule.reveal(tag: String, timeoutMs: Long = 15_000) {
+    Failures.capturing(this, "tag $tag or the library") { waitUntil(timeoutMs) { isShown(tag) || isShown("catalog-grid") } }
+    if (!isShown(tag)) scrollTo("catalog-grid", tag)
+}
+
+fun ComposeTestRule.closePlayer() {
+    tap("player-more")
+    tap("player-close")
 }
 
 fun ComposeTestRule.hideKeyboard() {
@@ -233,11 +245,18 @@ fun ComposeTestRule.scrollTo(container: String, tag: String, timeoutMs: Long = 3
     onNodeWithTag(container).performScrollToNode(hasTestTag(tag))
 }
 
-/** Whole-book position shown by the player, parsed from its visible clock text (m:ss or h:mm:ss). */
+/**
+ * Whole-book position shown by the player, parsed from its visible clock text (m:ss or h:mm:ss). The clock counts from
+ * the chapter's start when the slider covers a chapter, so that start is added.
+ */
 fun ComposeTestRule.shownSeconds(tag: String = "player-position"): Int {
-    val node = onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull() ?: return -1
+    val node = onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return -1
     val text = node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString("") { it.text } ?: return -1
-    return text.trim().split(':').fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: return -1) }
+    val shown = text.trim().split(':').fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: return -1) }
+    if (tag != "player-position") return shown
+    val state = InstrumentationRegistry.getInstrumentation().targetContext.graph.playback.state.value
+    val starts = listOf(0.0) + state.now?.chapters.orEmpty().map { it.start }
+    return shown + starts.minBy { kotlin.math.abs(it + shown - state.position) }.toInt()
 }
 
 fun ComposeTestRule.waitForSeconds(atLeast: Int, timeoutMs: Long = 30_000, tag: String = "player-position") =

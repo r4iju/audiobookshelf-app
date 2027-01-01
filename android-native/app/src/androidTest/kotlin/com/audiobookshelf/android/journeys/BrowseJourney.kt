@@ -78,12 +78,12 @@ class BrowseJourney {
             compose.tap("filter-group-genres")
             compose.tap("filter-genres-Mystery")
             compose.waitForText("Mystery")
-            compose.waitForTag("item-book-1")
+            compose.reveal("item-book-1")
             assertFalse(compose.isShown("item-book-0"))
             compose.tap("clear-filter")
             compose.tap("open-sort")
             compose.tap("sort-direction")
-            compose.waitForTag("item-book-60")
+            compose.reveal("item-book-60")
             assertTrue(Fixture.requests().any { it.getString("path") == "/api/libraries/books/items" && it.optString("page") == "0" })
         }
     }

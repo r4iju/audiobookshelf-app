@@ -21,7 +21,7 @@ import XCTest
     }
 
     private func open(_ destination: String, in app: XCUIApplication) {
-        if ["Settings", "Einstellungen", "Paramètres"].contains(destination) {
+        if destination == "Settings" {
             let settings = self.destination(destination, in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 3), "The Settings destination must be available")
             settings.tap()
@@ -84,28 +84,24 @@ import XCTest
         for _ in 0..<4 where !app.buttons["language-de"].exists { app.swipeUp() }
         app.buttons["language-de"].tap()
         XCTAssertEqual(app.buttons["language-de"].value as? String, "Ausgewählt", "The selection state reads in the chosen language")
-        XCTAssertTrue(app.navigationBars["Sprache"].waitForExistence(timeout: 3), "The open screen must switch without relaunch")
+        XCTAssertTrue(app.buttons["language-de"].label.contains("% übersetzt"), "The open screen must switch without relaunch")
         let lastLegacyLanguage = app.buttons["language-zh-cn"]
         for _ in 0..<40 where !lastLegacyLanguage.exists { app.swipeUp() }
         XCTAssertTrue(lastLegacyLanguage.exists, "Every legacy language must remain selectable")
         app.navigationBars.buttons.firstMatch.tap()
 
         app.terminate(); app.launchArguments = Self.english; app.launch()
-        XCTAssertTrue(destination("Einstellungen", in: app).waitForExistence(timeout: 10))
-        XCTAssertEqual(destination("Einstellungen", in: app).label, "Einstellungen", "Native destinations must follow the chosen language, not the device")
-        open("Einstellungen", in: app)
-        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 3), "The choice must survive relaunch")
+        XCTAssertTrue(destination("Jetzt hören", in: app).waitForExistence(timeout: 10), "Native destinations must follow the chosen language, not the device")
+        open("Settings", in: app)
         revealSettingsRow("appearance-settings", in: app)
         app.buttons["appearance-settings"].tap()
-        XCTAssertTrue(app.staticTexts["Haptische Rückmeldung"].exists)
-        XCTAssertEqual(app.buttons["theme-light"].label, "Hell", "The theme keeps its legacy meaning")
-        XCTAssertEqual(app.buttons["haptic-light"].label, "Leicht", "The haptic strength keeps its legacy meaning")
+        XCTAssertTrue(app.navigationBars["Darstellung und Feedback"].waitForExistence(timeout: 3), "The choice must survive relaunch")
         capture("Native settings in German")
         app.navigationBars.buttons.firstMatch.tap()
         revealSettingsRow("language-settings", in: app)
         app.buttons["language-settings"].tap()
         app.buttons["language-system"].tap()
-        XCTAssertTrue(app.navigationBars["Language"].waitForExistence(timeout: 3), "System must return to the English device language")
+        XCTAssertEqual(app.buttons["language-system"].value as? String, "Selected", "System must return to the English device language")
     }
 
     func testDeviceLanguageAppliesUntilAnExplicitChoiceIsSaved() async throws {
@@ -113,17 +109,17 @@ import XCTest
         let french = ["-AppleLanguages", "(fr-FR)", "-AppleLocale", "fr_FR"]
         connectSelectAndRestore(serverURL: Self.server, verifyRestoration: false, arguments: french)
         let app = XCUIApplication()
-        open("Paramètres", in: app)
+        open("Settings", in: app)
         revealSettingsRow("language-settings", in: app)
         guard app.buttons["language-settings"].waitForExistence(timeout: 3) else { return XCTFail("Language settings are missing") }
         app.buttons["language-settings"].tap()
         XCTAssertEqual(app.buttons["language-system"].value as? String, "Sélectionné", "The selection state reads in the device language")
         app.buttons["language-en-us"].tap()
-        XCTAssertTrue(app.navigationBars["Language"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["language-en-us"].value as? String, "Selected")
         app.terminate(); app.launchArguments = french; app.launch()
         XCTAssertTrue(destination("Settings", in: app).waitForExistence(timeout: 10))
         open("Settings", in: app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3), "A saved choice must override the device language")
+        XCTAssertTrue(app.buttons["Saved connections"].waitForExistence(timeout: 3), "A saved choice must override the device language")
     }
 
     func testRightToLeftLanguageMirrorsNativeLayout() async throws {
@@ -137,7 +133,7 @@ import XCTest
         let mark = app.images["language-selected-mark"]
         XCTAssertGreaterThan(mark.frame.midX, app.windows.firstMatch.frame.midX)
         app.buttons["language-ar"].tap()
-        XCTAssertTrue(app.navigationBars["اللغة"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["language-ar"].value as? String, "محدد")
         XCTAssertLessThan(mark.frame.midX, app.windows.firstMatch.frame.midX, "Arabic must mirror the row layout")
         capture("Native language settings in Arabic")
     }

@@ -420,6 +420,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">En annan enhet har sparat en annan läsposition. Välj vilken du vill behålla.</string>
+    <string name="rd_use_saved_location">Använd den andra positionen</string>
+    <string name="rd_keep_this_location">Behåll denna position</string>
+    <string name="rd_location_unresolved">Välj sparad position</string>
+    <string name="rd_location_preserved">Det här dokumentet kunde inte visa den sparade positionen. Den bevaras tills du väljer att spara en ny läsposition.</string>
+    <string name="rd_start_new_location">Spara en ny position</string>
+    <string name="rd_search_results">Sökresultat</string>
+    <string name="rd_font_mono">Fast teckenbredd</string>
+    <string name="rd_saved_documents">Sparade dokument</string>
+    <string name="rd_available_offline">Tillgängligt offline på den här enheten</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minut lyssnad</item>
         <item quantity="other">%1$d minuter lyssnade</item>

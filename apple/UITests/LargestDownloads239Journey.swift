@@ -6,7 +6,9 @@ import UIKit
         try await FixtureControl.configure("download-partial-ebook")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false, arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let app = XCUIApplication()
-        app.buttons["book-book-0"].tap()
+        let book = app.buttons["book-book-0"]
+        for _ in 0..<8 where !(book.exists && book.isHittable) { app.swipeUp() }
+        book.tap()
         let download = app.buttons["Download for offline"]
         for _ in 0..<8 where !(download.exists && download.isHittable) { app.swipeUp() }
         XCTAssertTrue(download.waitForExistence(timeout: 5)); download.tap()

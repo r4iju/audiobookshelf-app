@@ -21,6 +21,8 @@ import XCTest
         private var holdingUser = false
         private let released = DispatchSemaphore(value: 0)
         var acceptListening = true
+        /// An item whose sessions the server answers with `success: false`, as for one removed from it.
+        var rejectedItem: String?
         func key(_ item: String, _ episode: String?) -> String { episode.map { item + "/" + $0 } ?? item }
         func id(_ item: String, _ episode: String?) -> String { "mp-" + key(item, episode).replacingOccurrences(of: "/", with: "-") }
         /// A row created after the first was deleted; 2.30 gives it a new ID.
@@ -118,6 +120,9 @@ import XCTest
                 server.runHeld { zip(sessions, loaded).forEach { server.applySession($0, newRowID: true, loaded: $1) } }
                 return .timedOut
             }
+            if sessions.contains(where: { $0["libraryItemId"] as? String == server.rejectedItem }) {
+                return .json(200, ["results": sessions.map { ["id": $0["id"] as! String, "success": false] }])
+            }
             zip(sessions, loaded).forEach { server.applySession($0, newRowID: false, loaded: $1) }
             return .json(200, ["results": sessions.map { ["id": $0["id"] as! String, "success": true] }])
         }
@@ -144,6 +149,7 @@ import XCTest
         // after failing, is sent here rather than to a later test's server.
         server.restart()
         server.acceptListening = true
+        server.rejectedItem = nil
         try? harness.player.requestServerRestart(account: alice)
         try? harness.player.confirmServerRestarted(account: alice)
         try? await harness.player.listening.flush()
@@ -593,33 +599,6 @@ import XCTest
         ListeningMedia(itemID: item, episodeID: nil, title: item, author: "Synthetic", mediaType: "book", duration: 200, startTime: 0)
     }
 
-    func testASyncThatGotNoAnswerCannotReplaceLaterListeningOfItsSession() async throws {
-        let sync = harness.player.listening
-        let id = try await sync.begin(media: media(book), deviceID: "device-history")
-        try sync.record(id: id, position: 30, listened: 30)
-        server.holdNextWrite(item: book)
-        do { try await sync.flush(); XCTFail("Precondition: the first sync got no answer") } catch {}
-        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync reached the server and was held")
-        try sync.record(id: id, position: 90, listened: 60)
-        try? await sync.flush()
-        // The held handler finishes after whatever was sent meanwhile.
-        server.releaseWrite()
-        XCTAssertEqual(server.lostListening, [], "The first sync replaced later listening of its session")
-        XCTAssertTrue(try sync.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil) || server.session(id)?.listened == 90,
-                      "Listening earned after the first sync was lost")
-
-        // Once the owner confirms a restart the server was asked for, the rest is sent, once.
-        try harness.player.requestServerRestart(account: alice)
-        server.restart()
-        try harness.player.confirmServerRestarted(account: alice)
-        try await sync.flush()
-        XCTAssertEqual(server.lostListening, [])
-        XCTAssertEqual(try XCTUnwrap(server.session(id), "The session never reached the server").listened, 90, "The server does not hold the session's listening")
-        XCTAssertEqual(server.listened(book), 90, "The book's listening was counted more than once")
-        XCTAssertEqual(server[book, nil]?.time, 90)
-        XCTAssertFalse(try sync.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
-    }
-
     func testCarriedOverListeningThatGotNoAnswerCannotRewindLaterListening() async throws {
         harness.addSession("legacy-\(UUID().uuidString)", item: book, account: AdoptionHarness.alice, streamed: true, listened: 30, position: 150)
         _ = try await harness.adoption.apply(outcome: try harness.migrate(), migrator: harness.migrator)
@@ -633,16 +612,17 @@ import XCTest
         let sync = harness.player.listening
         let id = try await sync.begin(media: media(book), deviceID: "device-history")
         try sync.record(id: id, position: 12, listened: 7)
-        try? await sync.flush()
-        server.releaseWrite()
-
-        try harness.player.requestServerRestart(account: alice)
-        server.restart()
-        try harness.player.confirmServerRestarted(account: alice)
+        try sync.finish(id: id)
         try await sync.flush()
-        XCTAssertEqual(server[book, nil]?.time, 12, "The carried-over session rewound the position listened to after it")
         XCTAssertEqual(server.session(id)?.listened, 7)
-        XCTAssertFalse(try sync.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
+        server.releaseWrite()
+        XCTAssertEqual(server[book, nil]?.time, 150, "Precondition: the late handler rewound the server")
+
+        await harness.player.startOffline(try audio(book))
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 12, accuracy: 0.05, "The carried-over session rewound the position listened to after it")
+        try await settleListening()
+        XCTAssertEqual(try XCTUnwrap(server[book, nil]).time, 12, accuracy: 0.05, "The server kept the older position")
     }
 
     func testARestartConfirmationDoesNotSettleWritesSentAfterTheRestart() async throws {
@@ -683,22 +663,6 @@ import XCTest
         }
     }
 
-    func testListeningOfOtherTitlesIsSentWhileOneTitleWaits() async throws {
-        let sync = harness.player.listening
-        let waiting = try await sync.begin(media: media(book), deviceID: "device-other")
-        try sync.record(id: waiting, position: 30, listened: 30)
-        server.holdNextWrite(item: book)
-        try? await sync.flush()
-        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
-        try sync.record(id: waiting, position: 60, listened: 30)
-        let unrelated = try await sync.begin(media: media(other), deviceID: "device-other")
-        try sync.record(id: unrelated, position: 10, listened: 10)
-        try await sync.flush()
-        XCTAssertEqual(server.session(unrelated)?.listened, 10, "Another title's listening waited for this one")
-        XCTAssertNil(server.session(waiting), "Later listening was sent while the first sync could still be applied")
-        XCTAssertTrue(try sync.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
-    }
-
     func testAnUnreadableRecordOfWritesHoldsBackNewWritesUntilARestartIsConfirmed() async throws {
         try FileManager.default.createDirectory(at: publications.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{not json".utf8).write(to: publications)
@@ -714,6 +678,174 @@ import XCTest
         try harness.player.confirmServerRestarted(account: alice)
         try await sync.flush()
         XCTAssertEqual(server.session(id)?.listened, 12)
+    }
+
+    func testOfflineListeningReachesTheServerAfterASyncThatGotNoAnswerWithoutARestart() async throws {
+        let sync = harness.player.listening
+        let id = try await sync.begin(media: media(book), deviceID: "device-offline")
+        try sync.record(id: id, position: 30, listened: 30)
+        server.holdNextWrite(item: book)
+        do { try await sync.flush(); XCTFail("Precondition: the first sync got no answer") } catch {}
+        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync reached the server and was held")
+        try sync.record(id: id, position: 90, listened: 60)
+        try await sync.flush()
+        XCTAssertEqual(server[book, nil]?.time, 90, "The later position never reached the server")
+        XCTAssertEqual(server.listened(book), 90)
+        // The same player keeps recording.
+        try sync.record(id: id, position: 100, listened: 10)
+        try sync.finish(id: id)
+        try await sync.flush()
+        XCTAssertEqual(server[book, nil]?.time, 100)
+        XCTAssertFalse(try sync.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
+
+        // The held handler finishes last: no listening is lost or counted twice.
+        server.releaseWrite()
+        XCTAssertEqual(server.lostListening, [])
+        XCTAssertEqual(server.listened(book), 100)
+    }
+
+    func testListeningHeldBackByAnEarlierVersionIsSentAfterRelaunch() async throws {
+        let sync = harness.player.listening
+        let id = try await sync.begin(media: media(book), deviceID: "device-stuck")
+        try sync.record(id: id, position: 30, listened: 30)
+        server.holdNextWrite(item: book)
+        try? await sync.flush()
+        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
+        try sync.record(id: id, position: 90, listened: 60)
+        // Earlier builds sent neither field.
+        try rewriteSentSessions { $0["revision"] = nil; $0["progressGeneration"] = nil }
+
+        harness.openStores()
+        await harness.player.restoreListening()
+        XCTAssertEqual(server[book, nil]?.time, 90, "The position saved on this device never reached the server")
+        XCTAssertEqual(server.listened(book), 90)
+        XCTAssertFalse(try harness.player.listening.hasLocalListening(account: alice, itemID: book, episodeID: nil, newerThan: nil))
+    }
+
+    private func rewriteSentSessions(_ change: (inout [String: Any]) -> Void) throws {
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: publications)) as? [String: Any])
+        document["writes"] = try XCTUnwrap(document["writes"] as? [[String: Any]]).map { write in
+            var write = write
+            let sent = try XCTUnwrap(Data(base64Encoded: XCTUnwrap(write["body"] as? String)))
+            var body = try XCTUnwrap(JSONSerialization.jsonObject(with: sent) as? [String: Any])
+            body["sessions"] = try XCTUnwrap(body["sessions"] as? [[String: Any]]).map { session in var session = session; change(&session); return session }
+            write["body"] = try JSONSerialization.data(withJSONObject: body).base64EncodedString()
+            return write
+        }
+        try JSONSerialization.data(withJSONObject: document).write(to: publications)
+    }
+
+    func testStreamingATitleContinuesFromListeningTheServerLostToALateSync() async throws {
+        let sync = harness.player.listening
+        let id = try await sync.begin(media: media(book), deviceID: "device-stream")
+        try sync.record(id: id, position: 3, listened: 3)
+        server.holdNextWrite(item: book)
+        try? await sync.flush()
+        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
+        try sync.record(id: id, position: 15, listened: 12)
+        try sync.finish(id: id)
+        try? await sync.flush()
+        server[book, nil] = Row(id: server.id(book, nil), time: 3, updatedAt: old)
+
+        let server = server, book = book
+        harness.stub.route("POST", api + "/items/" + book + "/play") { _ in
+            .json(200, ["id": "stream-1", "currentTime": server[book, nil]?.time ?? 0, "duration": 20,
+                        "audioTracks": [["contentUrl": "/audio.wav", "startOffset": 0, "duration": 20]]])
+        }
+        await harness.player.start(item: try await harness.api.item(id: book))
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 15, accuracy: 0.05, "Playback went back to the position the server held")
+    }
+
+    /// A title discarded on another device after this one's sync was replayed: its row is gone, and a server that counts
+    /// discards has a new generation.
+    private func startAfterADiscardElsewhere(generation: Int?) async throws {
+        let sync = harness.player.listening
+        let id = try await sync.begin(media: media(book), deviceID: "device-discarded")
+        try sync.record(id: id, position: 15, listened: 15)
+        server.holdNextWrite(item: book)
+        try? await sync.flush()
+        XCTAssertEqual(server.heldWrites, 1, "Precondition: the first sync was held")
+        try sync.finish(id: id)
+        try await sync.flush()
+        XCTAssertEqual(server[book, nil]?.time, 15, "Precondition: the replay was accepted")
+        server.remove(id: server.id(book, nil))
+        harness.stub.route("POST", api + "/items/" + book + "/play") { _ in
+            var session: [String: Any] = ["id": "stream-1", "currentTime": 0, "duration": 20,
+                                          "audioTracks": [["contentUrl": "/audio.wav", "startOffset": 0, "duration": 20]]]
+            if let generation { session["progressGeneration"] = generation }
+            return .json(200, session)
+        }
+        await harness.player.start(item: try await harness.api.item(id: book))
+        harness.player.pause()
+    }
+
+    func testStreamingATitleDiscardedOnAnotherDeviceStartsOver() async throws {
+        try await startAfterADiscardElsewhere(generation: 1)
+        XCTAssertEqual(harness.player.currentTime, 0, accuracy: 0.05, "The discarded position came back")
+    }
+
+    func testStreamingATitleDiscardedOnAnotherDeviceStartsOverWithoutGenerations() async throws {
+        try await startAfterADiscardElsewhere(generation: nil)
+        XCTAssertEqual(harness.player.currentTime, 0, accuracy: 0.05, "The discarded position came back")
+    }
+
+    func testOpeningADownloadWithARevokedSignInAsksForItInsteadOfPlaying() async throws {
+        harness.stub.route("GET", api + "/me") { _ in .status(401) }
+        harness.stub.route("POST", "/abs/auth/refresh") { _ in .status(401) }
+        await harness.player.startOffline(try audio(book))
+        XCTAssertTrue(harness.player.needsSignIn)
+        XCTAssertFalse(harness.player.playing)
+        XCTAssertNil(harness.player.session)
+    }
+
+    func testOpeningADownloadUsesNewerProgressFromAnotherDevice() async throws {
+        let sync = harness.player.listening
+        try sync.rememberRemoteProgress(try await harness.api.me(), account: alice)
+        server[book, nil] = Row(id: server.id(book, nil), time: 14, updatedAt: old + 60_000)
+        await harness.player.startOffline(try audio(book, serverPosition: 5, serverUpdatedAt: old))
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 14, accuracy: 0.05, "The download opened at the position from when it was saved")
+        try await settleListening()
+        XCTAssertEqual(try XCTUnwrap(server[book, nil]).time, 14, accuracy: 0.05, "Opening the download replaced newer progress")
+    }
+
+    func testListeningInADownloadFromBeforeADiscardElsewhereCountsFromTheProgressSinceThen() async throws {
+        let row: [String: Any] = ["id": server.id(book, nil), "libraryItemId": book, "currentTime": 5, "duration": 20, "progress": 0.25,
+                                  "lastUpdate": old + 60_000, "progressGeneration": 1]
+        harness.stub.route("GET", api + "/me") { _ in .json(200, StubUser.json(id: "user-1", progress: [row])) }
+        let download = try audio(book, serverPosition: 0, serverUpdatedAt: old)
+        await harness.player.startOffline(download)
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 5, accuracy: 0.05)
+        try await harness.player.seek(to: 15, autoplay: false)
+        try await settleListening()
+        let sent = harness.stub.requests("POST", api + "/session/local-all").last?.json?["sessions"] as? [[String: Any]]
+        XCTAssertEqual(sent?.last?["progressGeneration"] as? Int, 1, "The server would not move the progress for this listening")
+        XCTAssertEqual(try harness.player.listening.position(for: download), 15, accuracy: 0.05, "The unchanged server position replaced later listening")
+    }
+
+    func testADownloadOpensWithoutWaitingLongForAServerThatDoesNotAnswer() async throws {
+        server.holdUser()
+        let opened = Date()
+        await harness.player.startOffline(try audio(book, serverPosition: 5, serverUpdatedAt: old))
+        let waited = Date().timeIntervalSince(opened)
+        harness.player.pause()
+        XCTAssertEqual(harness.player.currentTime, 5, accuracy: 0.05)
+        XCTAssertLessThan(waited, 5)
+        server.release()
+    }
+
+    func testAReportTheServerRejectsDoesNotHoldBackOtherTitles() async throws {
+        let sync = harness.player.listening
+        server.rejectedItem = other
+        let rejected = try await sync.begin(media: media(other), deviceID: "device-rejected")
+        try sync.record(id: rejected, position: 10, listened: 10)
+        let id = try await sync.begin(media: media(book), deviceID: "device-rejected")
+        try sync.record(id: id, position: 12, listened: 12)
+        try? await sync.flush()
+        XCTAssertEqual(server[book, nil]?.time, 12, "One rejected title held back this one")
+        XCTAssertTrue(try sync.hasLocalListening(account: alice, itemID: other, episodeID: nil, newerThan: nil), "Rejected listening is kept")
     }
 
     /// The detail screen offers the restart only for `UnresolvedProgressWrites`.
@@ -758,8 +890,6 @@ import XCTest
         XCTAssertEqual(server.heldWrites, 1, "Precondition: the sync was held")
 
         await expectRestartAsked("The reset did not ask for the restart that lets carried-over listening be sent")
-        let waiting = await harness.adoption.sync()
-        XCTAssertEqual(waiting.sessionsPending, 1, "Carried-over listening was dropped")
         XCTAssertEqual(deletes(), [])
 
         try harness.player.requestServerRestart(account: alice)
@@ -768,6 +898,7 @@ import XCTest
         _ = try await reset(book)
         let sent = await harness.adoption.sync()
         XCTAssertEqual(sent.sessionsPending, 0, "The carried-over listening was not sent before the delete")
+        XCTAssertEqual(server.listened(book), 42, "Listening was dropped")
         XCTAssertNil(server[book, nil])
     }
 

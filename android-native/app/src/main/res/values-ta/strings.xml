@@ -422,6 +422,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">மற்றொரு சாதனத்தில் வேறு வாசிப்பு இடம் சேமிக்கப்பட்டுள்ளது. எதை வைத்திருக்க வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="rd_use_saved_location">மற்ற இடத்தைப் பயன்படுத்து</string>
+    <string name="rd_keep_this_location">இந்த இடத்தை வைத்திரு</string>
+    <string name="rd_location_unresolved">சேமித்த இடத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="rd_location_preserved">இந்த ஆவணத்தில் சேமித்த இடத்தைக் காட்ட முடியவில்லை. புதிய வாசிப்பு இடத்தைச் சேமிக்க நீங்கள் தேர்ந்தெடுக்கும் வரை அது பாதுகாக்கப்படும்.</string>
+    <string name="rd_start_new_location">புதிய இடத்தைச் சேமி</string>
+    <string name="rd_search_results">தேடல் முடிவுகள்</string>
+    <string name="rd_font_mono">நிலையான அகலம்</string>
+    <string name="rd_saved_documents">சேமித்த ஆவணங்கள்</string>
+    <string name="rd_available_offline">இந்தச் சாதனத்தில் இணையமின்றி கிடைக்கும்</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d நிமிடம் கேட்கப்பட்டது</item>
         <item quantity="other">%1$d நிமிடங்கள் கேட்கப்பட்டன</item>

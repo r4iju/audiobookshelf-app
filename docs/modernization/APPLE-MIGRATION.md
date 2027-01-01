@@ -490,6 +490,9 @@ Eighth round (export review, scene life cycle, real UI), each part committed red
   is not used: with its confirmation prompt the scene received the URL twice. Opened through the
   system, the URL arrived once, for both the warm and the cold open (temporary `NSLog` probe).
 
+The launch check, the URL check, the journey and its `LegacyJourneyFixture` drove the legacy app, and
+were removed from the tree together with it (`ios/`). They are in the history at `f8ce7bff`.
+
 The journey (`apple/Migration/LegacyExportJourney/run.sh`, synthetic data only):
 
 1. Runs the launch check.

@@ -420,6 +420,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">En annen enhet har lagret en annen leseposisjon. Velg hvilken du vil beholde.</string>
+    <string name="rd_use_saved_location">Bruk den andre posisjonen</string>
+    <string name="rd_keep_this_location">Behold denne posisjonen</string>
+    <string name="rd_location_unresolved">Velg lagret posisjon</string>
+    <string name="rd_location_preserved">Dette dokumentet kunne ikke vise den lagrede posisjonen. Den beholdes til du velger å lagre en ny leseposisjon.</string>
+    <string name="rd_start_new_location">Lagre en ny posisjon</string>
+    <string name="rd_search_results">Søkeresultater</string>
+    <string name="rd_font_mono">Fast tegnbredde</string>
+    <string name="rd_saved_documents">Lagrede dokumenter</string>
+    <string name="rd_available_offline">Tilgjengelig frakoblet på denne enheten</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minutt lyttet</item>
         <item quantity="other">%1$d minutter lyttet</item>

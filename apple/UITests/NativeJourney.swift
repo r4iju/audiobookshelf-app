@@ -6,11 +6,6 @@ import XCTest
         super.tearDown()
     }
 
-    /// The open account menu. The iPad library sidebar repeats "Change library", so the menu is the collection outside it.
-    func accountMenu(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.collectionViews.matching(NSPredicate(format: "label != %@", "Sidebar"))
-    }
-
     /// iPad's native sidebar exposes destinations as cells; its toolbar may also contain a Search button.
     func mainDestination(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let cell = app.cells.matching(NSPredicate(format: "label == %@", name)).firstMatch

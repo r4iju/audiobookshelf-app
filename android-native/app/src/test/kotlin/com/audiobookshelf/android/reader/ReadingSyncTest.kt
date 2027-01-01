@@ -42,6 +42,54 @@ class ReadingSyncTest {
     private fun sync(store: ReadingStore, server: Server) =
         ReadingSync(CoroutineScope(Dispatchers.Unconfined), store, remoteFor = { server }, onSignInRequired = {})
 
+    /** The server ignores a page dated before the newest one it holds. */
+    @Test
+    fun choosingThisDevicesPageMakesItNewerThanTheOtherDevicesPage() {
+        val store = store()
+        store.record(account, "book", PRIMARY, primary = true, page = 3, pages = 10, now = 1_000)
+        store.adoptRemote(account, "book", PRIMARY, MediaProgress(libraryItemId = "book", ebookLocation = "7", lastUpdate = 5_000.0))
+        store.resolveConflict(account, "book", PRIMARY, keepLocal = true)
+        val chosen = store.publishable(account).single()
+        assertEquals("3", chosen.location)
+        assertTrue("The chosen page is dated ${chosen.updatedAt}", chosen.updatedAt > 5_000.0)
+    }
+
+    @Test
+    fun aSavedDocumentKeepsTheProgressGenerationItWasLastSeenWith() {
+        val directory = Files.createTempDirectory("reader-files").toFile()
+        val entry = ReaderFiles.Entry(account, "book", "file", false, "Title", "epub")
+        ReaderFiles(directory).apply { retain(entry); updateProgressGeneration(account, "book", 2) }
+        val reopened = ReaderFiles(directory)
+        assertEquals(2L, reopened.progressGeneration(account, "book"))
+        reopened.retain(entry)
+        assertEquals("Storing the document again keeps it", 2L, reopened.progressGeneration(account, "book"))
+    }
+
+    @Test
+    fun aLateAnswerDoesNotReplaceTheGenerationOfADiscardThatFinishedMeanwhile() {
+        val files = ReaderFiles(Files.createTempDirectory("reader-files").toFile())
+        files.retain(ReaderFiles.Entry(account, "book", "file", false, "Title", "epub", progressGeneration = 1))
+        val asked = files.progressGeneration(account, "book")
+        files.updateProgressGeneration(account, "book", 2)
+        assertEquals(2L, files.answeredProgressGeneration(account, "book", 1, asked))
+        assertEquals(2L, files.progressGeneration(account, "book"))
+        assertEquals("A later answer counts, even from a restored server", 0L, files.answeredProgressGeneration(account, "book", 0, 2))
+        assertEquals(0L, files.progressGeneration(account, "book"))
+    }
+
+    @Test
+    fun legacyCfiSurvivesRestartAndBlocksAnUnreviewedPageReplacement() {
+        val file = File(Files.createTempDirectory("cfi-position").toFile(), "positions.json")
+        val store = ReadingStore(file)
+        val cfi = "epubcfi(/6/4!/4/2/8:12)"
+        store.adoptRemote(account, "book", PRIMARY, MediaProgress(libraryItemId = "book", ebookLocation = cfi, lastUpdate = 1000.0))
+        assertTrue("A legacy CFI must be retained on disk", file.exists())
+        val restored = ReadingStore(file)
+        restored.record(account, "book", PRIMARY, primary = true, page = 2, pages = 10)
+        assertEquals("Unknown locations need an explicit reader choice before replacement", ReadingStore.Preflight.CONFLICT,
+            restored.preflight(restored.entry(account, "book", PRIMARY)!!, MediaProgress(libraryItemId = "book", ebookLocation = cfi, lastUpdate = 2000.0)))
+    }
+
     @Test
     fun anotherDevicesNewerPageIsNeverOverwrittenByAPendingLocalPage() = runBlocking {
         val store = store(); val server = Server()

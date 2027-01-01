@@ -420,6 +420,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Drugi uređaj spremio je drugačiji položaj čitanja. Odaberite koji želite zadržati.</string>
+    <string name="rd_use_saved_location">Upotrijebi drugi položaj</string>
+    <string name="rd_keep_this_location">Zadrži ovaj položaj</string>
+    <string name="rd_location_unresolved">Odaberite spremljeni položaj</string>
+    <string name="rd_location_preserved">Ovaj dokument ne može prikazati spremljeni položaj. Bit će sačuvan dok ne odlučite spremiti novi položaj čitanja.</string>
+    <string name="rd_start_new_location">Spremi novi položaj</string>
+    <string name="rd_search_results">Rezultati pretraživanja</string>
+    <string name="rd_font_mono">Fiksna širina</string>
+    <string name="rd_saved_documents">Spremljeni dokumenti</string>
+    <string name="rd_available_offline">Dostupno izvan mreže na ovom uređaju</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d minuta slušanja</item>
         <item quantity="few">%1$d minute slušanja</item>

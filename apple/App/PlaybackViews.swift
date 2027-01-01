@@ -1,6 +1,14 @@
 import SwiftUI
 import UIKit
 
+/// Redraws only its own content as playback time passes.
+struct PlaybackTime<Content: View>: View {
+    @ObservedObject private var clock: PlaybackClock
+    private let content: () -> Content
+    init(_ player: ApplePlayback, @ViewBuilder content: @escaping () -> Content) { clock = player.clock; self.content = content }
+    var body: some View { content() }
+}
+
 struct PlaybackContainer<Content: View>: View {
     @Environment(\.shelfAppearance) private var appearance
     @EnvironmentObject private var player: ApplePlayback
@@ -61,7 +69,7 @@ struct PlaybackContainer<Content: View>: View {
                     }.frame(width: 44, height: 44).cornerRadius(6).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(player.title).font(.headline).lineLimit(2)
-                        Text(player.preparing || player.seeking ? l10n("Preparing audio…") : l10n("{0} of {1}", ShelfTime.describe(player.currentTime), ShelfTime.describe(player.session?.duration ?? 0)))
+                        PlaybackTime(player) { Text(player.preparing || player.seeking ? l10n("Preparing audio…") : l10n("{0} of {1}", ShelfTime.describe(player.currentTime), ShelfTime.describe(player.session?.duration ?? 0))) }
                             .font(.caption).foregroundColor(ShelfStyle.secondaryText)
                     }
                     Spacer()
@@ -76,7 +84,7 @@ struct PlaybackContainer<Content: View>: View {
         guard let id = player.itemID else { return }
         let account = connection.api.signIn?.account
         Task {
-            guard let data = try? await connection.api.coverData(itemID: id), player.itemID == id else { return }
+            guard let data = await player.coverData(), player.itemID == id else { return }
             let image = await ArtworkImage.decode(data)
             guard player.itemID == id, account == connection.api.signIn?.account, !Task.isCancelled else { return }
             artwork = image
@@ -183,7 +191,7 @@ struct NowListening: View {
             Text(player.author).foregroundColor(ShelfStyle.secondaryText)
             if let chapter = player.currentChapter {
                 Text(chapter.title).font(.headline)
-                Text(l10n("{0} of {1}", ShelfTime.describe(player.currentTime - chapter.start), ShelfTime.describe(chapter.end - chapter.start)))
+                PlaybackTime(player) { Text(l10n("{0} of {1}", ShelfTime.describe(player.currentTime - chapter.start), ShelfTime.describe(chapter.end - chapter.start))) }
                     .font(.caption).foregroundColor(ShelfStyle.secondaryText).accessibilityIdentifier("chapter-elapsed")
             }
             if let session = player.session {
@@ -195,28 +203,30 @@ struct NowListening: View {
     }
     private func listeningSurface(width: CGFloat) -> some View {
         VStack(spacing: 24) {
-            let display = PlayerDisplay(player: player, at: scrubbing ? position : player.currentTime, totalTrack: totalTrack, scaleElapsed: scaleElapsed)
-            VStack(spacing: 10) {
-                if let total = display.total {
-                    Text(l10n(player.episodeID == nil ? "Book progress" : "Episode progress")).font(.caption).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
-                    ProgressView(value: total.fraction).accentColor(ShelfStyle.accent.opacity(0.6)).accessibilityHidden(true)
+            PlaybackTime(player) {
+                let display = PlayerDisplay(player: player, at: scrubbing ? position : player.currentTime, totalTrack: totalTrack, scaleElapsed: scaleElapsed)
+                VStack(spacing: 10) {
+                    if let total = display.total {
+                        Text(l10n(player.episodeID == nil ? "Book progress" : "Episode progress")).font(.caption).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
+                        ProgressView(value: total.fraction).accentColor(ShelfStyle.accent.opacity(0.6)).accessibilityHidden(true)
+                        HStack {
+                            Text(ShelfTime.describe(total.elapsed)).accessibilityIdentifier("total-elapsed")
+                            Spacer()
+                            Text("−" + ShelfTime.describe(total.remaining)).accessibilityIdentifier("total-remaining")
+                        }.font(.caption2.monospacedDigit()).foregroundColor(ShelfStyle.secondaryText)
+                    }
+                    Text(l10n(player.mediaChapterWindow == nil ? (player.episodeID == nil ? "Book progress" : "Episode progress") : "Chapter progress")).font(.caption).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
+                    Slider(value: Binding(get: { min(max(scrubbing ? position : player.currentTime, display.range.lowerBound), display.range.upperBound) }, set: { position = $0 }), in: display.range, onEditingChanged: { editing in
+                        if editing && !scrubbing { NativeHaptic.impact("scrub") }
+                        scrubbing = editing
+                        if !editing { Task { do { try await player.seek(to: position, autoplay: player.wantsPlayback) } catch { player.error = ConnectionStore.recovery(for: error) } } }
+                    }).accentColor(ShelfStyle.accent).disabled(locked).accessibilityIdentifier("playback-position").accessibilityLabel(l10n(player.mediaChapterWindow == nil ? (player.episodeID == nil ? "Book progress" : "Episode progress") : "Chapter progress"))
                     HStack {
-                        Text(ShelfTime.describe(total.elapsed)).accessibilityIdentifier("total-elapsed")
+                        Text(ShelfTime.describe(display.elapsed)).accessibilityIdentifier("playback-elapsed")
                         Spacer()
-                        Text("−" + ShelfTime.describe(total.remaining)).accessibilityIdentifier("total-remaining")
-                    }.font(.caption2.monospacedDigit()).foregroundColor(ShelfStyle.secondaryText)
+                        Text("−" + ShelfTime.describe(display.remaining)).accessibilityIdentifier("playback-remaining")
+                    }.font(.caption.monospacedDigit()).foregroundColor(ShelfStyle.secondaryText)
                 }
-                Text(l10n(player.mediaChapterWindow == nil ? (player.episodeID == nil ? "Book progress" : "Episode progress") : "Chapter progress")).font(.caption).foregroundColor(ShelfStyle.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
-                Slider(value: Binding(get: { min(max(scrubbing ? position : player.currentTime, display.range.lowerBound), display.range.upperBound) }, set: { position = $0 }), in: display.range, onEditingChanged: { editing in
-                    if editing && !scrubbing { NativeHaptic.impact("scrub") }
-                    scrubbing = editing
-                    if !editing { Task { do { try await player.seek(to: position, autoplay: player.wantsPlayback) } catch { player.error = ConnectionStore.recovery(for: error) } } }
-                }).accentColor(ShelfStyle.accent).disabled(locked).accessibilityIdentifier("playback-position").accessibilityLabel(l10n(player.mediaChapterWindow == nil ? (player.episodeID == nil ? "Book progress" : "Episode progress") : "Chapter progress"))
-                HStack {
-                    Text(ShelfTime.describe(display.elapsed)).accessibilityIdentifier("playback-elapsed")
-                    Spacer()
-                    Text("−" + ShelfTime.describe(display.remaining)).accessibilityIdentifier("playback-remaining")
-                }.font(.caption.monospacedDigit()).foregroundColor(ShelfStyle.secondaryText)
             }
             if locked {
                 Button { NativeHaptic.impact("lock"); locked = false } label: { Label(l10n("Unlock player"), systemImage: "lock.fill") }
@@ -228,7 +238,7 @@ struct NowListening: View {
                 Button { NativeHaptic.impact("skip"); Task { await player.skip(Double(player.forwardInterval)) } } label: { VStack { Image(systemName: "goforward").font(.system(size: 32)); Text("\(player.forwardInterval)").font(.caption) } }.frame(minWidth: 44, minHeight: 44).buttonStyle(PlainButtonStyle()).disabled(locked).accessibilityLabel(l10n("Forward {0} seconds", player.forwardInterval))
             }.foregroundColor(ShelfStyle.accent)
             secondaryActions(width: width)
-            if let remaining = player.sleepRemaining { Text(l10n("Sleep in {0}", ShelfTime.describe(remaining))).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
+            PlaybackTime(player) { if let remaining = player.sleepRemaining { Text(l10n("Sleep in {0}", ShelfTime.describe(remaining))).font(.caption).foregroundColor(ShelfStyle.secondaryText) } }
             if player.sleepChapterEnd != nil { Text(l10n("Sleep at chapter end")).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
             Button { panel = .settings } label: { Label(l10n("Playback settings"), systemImage: "slider.horizontal.3") }.font(.footnote).buttonStyle(PlainButtonStyle())
             if player.error != nil || player.needsSignIn {
@@ -298,7 +308,7 @@ struct NowListening: View {
         guard let id = player.itemID else { return }
         let account = connection.api.signIn?.account
         Task {
-            guard let data = try? await connection.api.coverData(itemID: id), player.itemID == id else { return }
+            guard let data = await player.coverData(), player.itemID == id else { return }
             let image = await ArtworkImage.decode(data)
             guard player.itemID == id, account == connection.api.signIn?.account, !Task.isCancelled else { return }
             artwork = image
@@ -455,8 +465,8 @@ struct ListeningControls: View {
                 case .sleep:
                     if player.sleepRemaining != nil || player.sleepChapterEnd != nil {
                         Section(header: Text(l10n("Active timer")).foregroundColor(ShelfStyle.secondaryText)) {
-                            if let remaining = player.sleepRemaining {
-                                Text(l10n("Sleep in {0}", ShelfTime.describe(remaining)))
+                            if player.sleepRemaining != nil {
+                                PlaybackTime(player) { Text(l10n("Sleep in {0}", ShelfTime.describe(player.sleepRemaining ?? 0))) }
                                 Button(l10n("Add 5 minutes")) { NativeHaptic.impact("sleep-timer"); player.adjustSleepTimer(by: 300) }
                                 Button(l10n("Subtract 5 minutes")) { NativeHaptic.impact("sleep-timer"); player.adjustSleepTimer(by: -300) }
                             } else { Text(l10n("Sleep at chapter end")) }
@@ -466,7 +476,7 @@ struct ListeningControls: View {
                     }
                     Section(header: Text(l10n("Audio"))) {
                         Toggle(l10n("Fade audio in the last minute"), isOn: $player.fadeSleepTimer)
-                        if player.sleepRemaining != nil { Text(l10n("Audio volume: {0}%", Int(player.audioVolume * 100))).accessibilityIdentifier("fade-volume") }
+                        if player.sleepRemaining != nil { PlaybackTime(player) { Text(l10n("Audio volume: {0}%", Int(player.audioVolume * 100))).accessibilityIdentifier("fade-volume") } }
                     }
                     Section(header: Text(l10n("Sleep after listening")).foregroundColor(ShelfStyle.secondaryText)) {
                         ForEach([5, 10, 15, 30, 45, 60], id: \.self) { minutes in
