@@ -2,6 +2,7 @@
 "+{0} this year" = "Bu yıl +{0}";
 "1 book" = "1 kitap";
 "1 episode" = "1 bölüm";
+"1 page left in chapter" = "Bölümde 1 sayfa kaldı";
 "1 title" = "1 başlık";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "İndirilen bir dosya eksik. Geri yüklemek için yeniden deneyin; mevcut dosyalar korunur.";
 "A migrated file changed while it was carried over. It was not used." = "Aktarılan bir dosya aktarım sırasında değişti. Kullanılmadı.";
@@ -28,6 +29,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "Bu başlığın daha önceki bir kaydına yanıt gelmedi, bu nedenle daha yeni dinlemeler bu TV'de kalıyor. Nasıl gönderileceğini Ayarlar'da görebilirsiniz.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "Bu başlığın ilerlemesine ait daha önceki bir kayda yanıt gelmedi ve sunucu bunu hâlâ daha yeni verilerin üzerine uygulayabilir. Daha yeni ilerleme bu cihazda tutulur ve sunucunun yeniden başlatıldığı onaylanınca gönderilir.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "Bu başlığın ilerlemesine ait daha önceki bir kayda yanıt gelmedi ve sunucu bunu hâlâ sonrasında gönderilen verilerin üzerine uygulayabilir. Sonraki ilerleme, Audiobookshelf sunucusunun yeniden başlatıldığı onaylanana kadar bu cihazda tutulur.";
+"Appearance" = "Görünüm";
 "Apple TV" = "Apple TV";
 "Ascending order" = "Artan sıralama";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "Önce sunucunun yeniden başlatılmasını isteyin, Audiobookshelf sunucusunu yeniden başlatın, sonra onaylayın.";
@@ -46,6 +48,7 @@
 "Book progress" = "Kitap ilerlemesi";
 "Book {0}" = "Kitap {0}";
 "Books, podcasts, authors, series…" = "Kitaplar, podcast'ler, yazarlar, seriler…";
+"Brightness" = "Parlaklık";
 "Browser sign-in was canceled. Your saved account is retained." = "Tarayıcıyla giriş iptal edildi. Kayıtlı hesabınız korunuyor.";
 "Buffering" = "Arabelleğe alınıyor";
 "Cancel download" = "İndirmeyi iptal et";
@@ -79,8 +82,10 @@
 "Couldn't open this part of your library" = "Kütüphanenizin bu bölümü açılamadı";
 "Create podcast" = "Podcast oluştur";
 "Creating image" = "Görüntü oluşturuluyor";
+"Curl" = "Kıvırma";
 "Custom duration in seconds" = "Saniye cinsinden özel süre";
 "Custom speed: {0}×" = "Özel hız: {0}×";
+"Customize" = "Özelleştir";
 "Date finished" = "Bitirme tarihi";
 "Date started" = "Başlama tarihi";
 "Delete collection" = "Koleksiyonu sil";
@@ -115,6 +120,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "Kayıtlar bu cihazda kalır. Parolalar, belirteçler ve adreslerdeki kimlik bilgileri kaydedilmeden önce kaldırılır.";
 "Every playable title in this group is finished." = "Bu gruptaki oynatılabilir tüm başlıklar bitirildi.";
 "Export your data from the previous app, then choose the export package here." = "Verilerinizi önceki uygulamadan dışa aktarın, sonra dışa aktarma paketini burada seçin.";
+"Fade" = "Solma";
 "Fade audio in the last minute" = "Son dakikada sesi azalt";
 "Failed" = "Başarısız";
 "Feed episodes" = "Akış bölümleri";
@@ -145,6 +151,9 @@
 "Just started" = "Yeni başlandı";
 "Keep your listening" = "Dinlemelerinizi koruyun";
 "Languages" = "Diller";
+"Larger text" = "Daha büyük metin";
+"Last page in chapter" = "Bölümün son sayfası";
+"Letter spacing" = "Harf aralığı";
 "Listen on the big screen" = "Büyük ekranda dinleyin";
 "Listening" = "Dinleme";
 "Listening could not be saved on this device: {0}" = "Dinleme bu cihaza kaydedilemedi: {0}";
@@ -211,6 +220,7 @@
 "Opens the share sheet with this image and a text summary." = "Bu görüntü ve bir metin özetiyle paylaşma sayfasını açar.";
 "Page" = "Sayfa";
 "Page fit" = "Sayfa sığdırma";
+"Page turning" = "Sayfa çevirme";
 "Page {0} of {1}" = "Sayfa {0}/{1}";
 "Pages" = "Sayfalar";
 "Pause collection" = "Koleksiyonu duraklat";
@@ -248,6 +258,7 @@
 "Reading could not be saved on this device: {0}" = "Okuma bu cihaza kaydedilemedi: {0}";
 "Reading could not be saved: {0}" = "Okuma kaydedilemedi: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Okuma bu cihaza kaydedildi ve eşzamanlanmayı bekliyor: {0}";
+"Reading menu" = "Okuma menüsü";
 "Reading progress" = "Okuma ilerlemesi";
 "Ready" = "Hazır";
 "Ready to import" = "İçe aktarmaya hazır";
@@ -259,6 +270,7 @@
 "Repair and retry import" = "Onar ve içe aktarmayı yeniden dene";
 "Repeated {0} times" = "{0} kez tekrarlandı";
 "Report" = "Rapor";
+"Reset theme" = "Temayı sıfırla";
 "Reset timer" = "Zamanlayıcıyı sıfırla";
 "Restart playback" = "Oynatmayı yeniden başlat";
 "Restart the server" = "Sunucuyu yeniden başlat";
@@ -292,6 +304,7 @@
 "Saves waiting" = "Bekleyen kayıtlar";
 "Saving changes…" = "Değişiklikler kaydediliyor…";
 "Saving your progress…" = "İlerlemeniz kaydediliyor…";
+"Scroll" = "Kaydırma";
 "Search podcasts" = "Podcast ara";
 "Search this book" = "Bu kitapta ara";
 "Searching your library…" = "Kütüphaneniz aranıyor…";
@@ -337,6 +350,8 @@
 "Sleep at chapter end" = "Bölüm sonunda uyku";
 "Sleep at end of chapter" = "Bölüm sonunda uyku";
 "Sleep in {0}" = "Uyku: {0} sonra";
+"Slide" = "Kaydırarak geçiş";
+"Smaller text" = "Daha küçük metin";
 "Some additions include" = "Eklenenlerden bazıları";
 "Some books finished this year" = "Bu yıl bitirilen bazı kitaplar";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "İçe aktarılan bazı dosyaların onarılması gerekiyor. Özgün dışa aktarmayı yeniden seçin. Kayıtlı verileriniz korunuyor.";
@@ -364,6 +379,7 @@
 "Sync" = "Eşzamanlama";
 "System" = "Sistem";
 "System default" = "Sistem varsayılanı";
+"Tap either margin for the next page" = "Sonraki sayfa için iki kenar boşluğundan birine dokunun";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "iPhone'daki Apple TV Remote, daha kolay yazmak için bir klavye sunar.";
 "The audio files stay in your library." = "Ses dosyaları kütüphanenizde kalır.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Tarayıcıyla giriş yanıtı doğrulanamadı. Yeniden giriş yapmayı deneyin ve sunucunun OpenID yönlendirmelerini kontrol edin.";
@@ -409,6 +425,7 @@
 "The signed-in account changed; the rest waits for its own account." = "Giriş yapılan hesap değişti; geri kalanı kendi hesabını bekliyor.";
 "The slug had to be modified. Check it, then open the feed again." = "Kısa adın değiştirilmesi gerekti. Kontrol edin, sonra akışı yeniden açın.";
 "The username or password was not accepted." = "Kullanıcı adı veya parola kabul edilmedi.";
+"Themes & Settings" = "Temalar ve Ayarlar";
 "There is not enough storage on this device for this download. Free up space, then retry." = "Bu indirme için cihazda yeterli depolama alanı yok. Yer açın, sonra yeniden deneyin.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "Bu Apple TV, sunucunun HTTPS sertifikasına güvenmiyor. Sertifika yetkilisi profilinizi TV'ye yükleyip güvenin veya sunucunun yerel HTTP adresini kullanın.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "Bu PDF açılamadı. Hasarlı olabilir veya parola gerektirebilir. Özgün dosyayı kontrol edip yeniden deneyin.";
@@ -455,6 +472,7 @@
 "Version" = "Sürüm";
 "While listening" = "Dinlerken";
 "Wi-Fi only" = "Yalnızca Wi-Fi";
+"Word spacing" = "Sözcük aralığı";
 "Working on your import…" = "İçe aktarma sürüyor…";
 "Your account is not allowed to do this on the server." = "Hesabınızın sunucuda bu işlemi yapma izni yok.";
 "Your books. Your server.\nListen wherever the day takes you." = "Kitaplarınız. Sunucunuz.\nGün sizi nereye götürürse orada dinleyin.";
@@ -482,6 +500,11 @@
 "session" = "oturum";
 "sessions" = "oturum";
 "supplementary PDF" = "ek PDF";
+"theme::Bold" = "Kalın";
+"theme::Calm" = "Sakin";
+"theme::Focus" = "Odak";
+"theme::Paper" = "Kâğıt";
+"theme::Quiet" = "Sessiz";
 "theme::System" = "Sistem";
 "this download" = "bu indirme";
 "this listening session" = "bu dinleme oturumu";
@@ -518,6 +541,7 @@
 "{0} of {1} files saved" = "{0}/{1} dosya kaydedildi";
 "{0} of {1} listened" = "{0} / {1} dinlendi";
 "{0} on {1}" = "{0}, sunucu: {1}";
+"{0} pages left in chapter" = "Bölümde {0} sayfa kaldı";
 "{0} podcast minutes" = "{0} dakika podcast";
 "{0} podcasts" = "{0} podcast";
 "{0} seconds" = "{0} saniye";

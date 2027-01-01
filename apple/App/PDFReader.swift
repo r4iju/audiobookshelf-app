@@ -104,7 +104,8 @@ import PDFKit
         if let root = document.outlineRoot { visit(root, 0) }
         return chapters
     }
-    var chapter: ReaderChapter? { chapters.last { ($0.label.flatMap(Int.init) ?? .max) <= page } }
+    var chapter: ReaderChapter? { chapter(at: page) }
+    func chapter(at page: Int) -> ReaderChapter? { chapters.last { ($0.label.flatMap(Int.init) ?? .max) <= page } }
     func attach(_ view: RestoringPDFView) {
         self.view = view
         restoring = true
@@ -235,7 +236,7 @@ import PDFKit
         if view.areaOfInterest(for: point).contains(.linkArea) { return }
         let zoomed = view.scaleFactor > view.scaleFactorForSizeToFit * 1.05
         guard !continuous, !zoomed, across < 0.2 || across > 0.8 else { controls.toggle(); return }
-        controls = false; turn(across > 0.8)
+        controls = false; turn(across > 0.8 || ReaderPreferenceStore.shared.value.bothMargins)
     }
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     enum ReaderFailure: LocalizedError {
@@ -285,24 +286,23 @@ struct PDFReader: View {
     }
     private var place: ReaderPlace {
         let text = reading.count == 0 ? "" : l10n("Page {0} of {1}", reading.page, reading.count)
-        return ReaderPlace(fraction: reading.count > 1 ? Double(reading.page - 1) / Double(reading.count - 1) : 0, chapter: reading.chapter?.title ?? "", position: text, footnote: text,
+        return ReaderPlace(fraction: reading.count > 1 ? Double(reading.page - 1) / Double(reading.count - 1) : 0, chapter: reading.chapter?.title ?? "", position: text, pageLabel: text,
                            atStart: reading.page <= 1, atEnd: reading.atEnd, back: reading.back.map { l10n("Page {0} of {1}", $0, reading.count) })
     }
     private func page(at fraction: Double) -> Int { Int((fraction * Double(max(reading.count - 1, 0))).rounded()) + 1 }
     var body: some View {
         ReaderStage(
-            store: store, title: reading.source.title, palette: preferences.value.readerTheme.palette(appearance), controls: $reading.controls, ready: reading.document != nil,
+            store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.document != nil,
             opening: l10n("Opening PDF…"), error: reading.error, retry: reading.open,
             place: place, warning: reading.locationWarning, savingError: reading.savingError,
-            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { l10n("Page {0} of {1}", page(at: $0), reading.count) }, goBack: reading.goBack
-        ) {
-            HStack(spacing: 0) {
-                Button { panel = .search } label: { ReaderSymbol("magnifyingglass") }.accessibilityLabel(l10n("Search"))
-                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
-                Button { panel = .settings } label: { ReaderSymbol("slider.horizontal.3") }.accessibilityLabel(l10n("Page actions"))
-            }
-        } canvas: {
-            if reading.document != nil { NativePDFCanvas(reading: reading) } else { Color.clear }
+            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: reading.chapter(at: page(at: $0))?.title ?? "", detail: l10n("Page {0} of {1}", page(at: $0), reading.count)) }, goBack: reading.goBack,
+            tools: [
+                .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
+                .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
+                .init(title: l10n("Page actions"), symbol: "slider.horizontal.3") { panel = .settings },
+            ]
+        ) { frame in
+            if reading.document != nil { NativePDFCanvas(reading: reading).padding(frame.picture) } else { Color.clear }
         }
             .sheet(item: $panel) { panel in
                 switch panel {

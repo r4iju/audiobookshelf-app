@@ -2,6 +2,7 @@
 "+{0} this year" = "+{0} هذا العام";
 "1 book" = "كتاب واحد";
 "1 episode" = "حلقة واحدة";
+"1 page left in chapter" = "بقيت صفحة واحدة في الفصل";
 "1 title" = "عنوان واحد";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "أحد الملفات التي تم تنزيلها مفقود. أعد المحاولة لاستعادته، مع الاحتفاظ بالملفات الموجودة.";
 "A migrated file changed while it was carried over. It was not used." = "تغيّر ملف منقول أثناء نقله، لذا لم يُستخدم.";
@@ -29,6 +30,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "لم يصل رد على عملية حفظ سابقة لهذا العنوان، لذا يبقى الاستماع الأحدث على جهاز التلفزيون هذا. تعرض الإعدادات طريقة إرساله.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "لم يصل رد على عملية حفظ سابقة لتقدّم هذا العنوان، وقد يطبّقها الخادم لاحقًا فوق أي تقدّم أحدث. يُحفظ التقدّم الأحدث على هذا الجهاز ويُرسل بعد تأكيد إعادة تشغيل الخادم.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "لم يصل رد على عملية حفظ سابقة لتقدّم هذا العنوان، وقد يطبّقها الخادم لاحقًا فوق أي شيء أُرسل بعدها. يُحفظ التقدّم اللاحق على هذا الجهاز إلى أن يتم تأكيد إعادة تشغيل خادم Audiobookshelf.";
+"Appearance" = "المظهر";
 "Apple TV" = "Apple TV";
 "Ascending order" = "ترتيب تصاعدي";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "اطلب إعادة تشغيل الخادم أولًا، ثم أعد تشغيل خادم Audiobookshelf، ثم أكّد ذلك.";
@@ -48,6 +50,7 @@
 "Book progress" = "تقدّم الكتاب";
 "Book {0}" = "الكتاب {0}";
 "Books, podcasts, authors, series…" = "كتب، بودكاست، مؤلفون، سلاسل…";
+"Brightness" = "السطوع";
 "Browser sign-in was canceled. Your saved account is retained." = "تم إلغاء تسجيل الدخول عبر المتصفح. تم الاحتفاظ بحسابك المحفوظ.";
 "Buffering" = "جارٍ التخزين المؤقت";
 "Cancel download" = "إلغاء التنزيل";
@@ -84,11 +87,13 @@
 "Couldn’t complete this action" = "تعذّر إكمال هذا الإجراء";
 "Create podcast" = "إنشاء بودكاست";
 "Creating image" = "جارٍ إنشاء الصورة";
+"Curl" = "طي";
 "Current account" = "الحساب الحالي";
 "Current chapter" = "الفصل الحالي";
 "Custom duration in seconds" = "مدة مخصصة بالثواني";
 "Custom speed" = "سرعة مخصصة";
 "Custom speed: {0}×" = "سرعة مخصصة: {0}×";
+"Customize" = "تخصيص";
 "Delete collection" = "حذف المجموعة";
 "Delete collection?" = "هل تريد حذف المجموعة؟";
 "Delete playlist" = "حذف قائمة التشغيل";
@@ -126,6 +131,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "تبقى السجلات على هذا الجهاز. تُزال كلمات المرور والرموز المميزة وبيانات الاعتماد الموجودة في العناوين قبل حفظها.";
 "Every playable title in this group is finished." = "تم إنهاء كل العناوين القابلة للتشغيل في هذه المجموعة.";
 "Export your data from the previous app, then choose the export package here." = "صدّر بياناتك من التطبيق السابق، ثم اختر حزمة التصدير هنا.";
+"Fade" = "تلاشٍ";
 "Fade audio in the last minute" = "خفض الصوت تدريجيًا في الدقيقة الأخيرة";
 "Failed" = "فشل";
 "Feed episodes" = "حلقات التغذية";
@@ -156,6 +162,9 @@
 "Just started" = "بدأت للتو";
 "Keep your listening" = "احتفظ بسجل استماعك";
 "Languages" = "اللغات";
+"Larger text" = "نص أكبر";
+"Last page in chapter" = "آخر صفحة في الفصل";
+"Letter spacing" = "تباعد الأحرف";
 "License" = "الترخيص";
 "Listen Now" = "استمع الآن";
 "Listen on the big screen" = "استمع على الشاشة الكبيرة";
@@ -228,6 +237,7 @@
 "Page" = "الصفحة";
 "Page actions" = "إجراءات الصفحة";
 "Page fit" = "ملاءمة الصفحة";
+"Page turning" = "قلب الصفحات";
 "Page {0} of {1}" = "الصفحة {0} من {1}";
 "Pages" = "الصفحات";
 "Pause collection" = "إيقاف المجموعة مؤقتًا";
@@ -268,6 +278,7 @@
 "Reading could not be saved on this device: {0}" = "تعذّر حفظ القراءة على هذا الجهاز: {0}";
 "Reading could not be saved: {0}" = "تعذّر حفظ القراءة: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "تم حفظ القراءة على هذا الجهاز وهي بانتظار المزامنة: {0}";
+"Reading menu" = "قائمة القراءة";
 "Reading preferences" = "تفضيلات القراءة";
 "Reading progress" = "تقدم القراءة";
 "Ready" = "جاهز";
@@ -280,6 +291,7 @@
 "Repair and retry import" = "إصلاح الاستيراد وإعادة المحاولة";
 "Repeated {0} times" = "عدد مرات التكرار: {0}";
 "Report" = "التقرير";
+"Reset theme" = "إعادة ضبط السمة";
 "Reset timer" = "إعادة تعيين المؤقت";
 "Restart playback" = "إعادة بدء التشغيل";
 "Restart the server" = "إعادة تشغيل الخادم";
@@ -315,6 +327,7 @@
 "Saves waiting" = "عمليات حفظ بالانتظار";
 "Saving changes…" = "جارٍ حفظ التغييرات…";
 "Saving your progress…" = "جارٍ حفظ تقدّمك…";
+"Scroll" = "تمرير";
 "Search podcasts" = "البحث عن بودكاست";
 "Search this book" = "ابحث في هذا الكتاب";
 "Searching your library…" = "جارٍ البحث في مكتبتك…";
@@ -361,6 +374,8 @@
 "Sleep at chapter end" = "النوم عند نهاية الفصل";
 "Sleep at end of chapter" = "النوم عند نهاية الفصل";
 "Sleep in {0}" = "النوم بعد {0}";
+"Slide" = "انزلاق";
+"Smaller text" = "نص أصغر";
 "Some additions include" = "من الإضافات";
 "Some books finished this year" = "بعض الكتب التي أنهيتها هذا العام";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "تحتاج بعض الملفات المستوردة إلى إصلاح. اختر ملف التصدير الأصلي مجددًا. تم الاحتفاظ ببياناتك المحفوظة.";
@@ -389,6 +404,7 @@
 "Sync" = "المزامنة";
 "System" = "النظام";
 "System default" = "افتراضي النظام";
+"Tap either margin for the next page" = "المس أي هامش للانتقال إلى الصفحة التالية";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "يوفر Apple TV Remote على iPhone لوحة مفاتيح لتسهيل الكتابة.";
 "The audio files stay in your library." = "تبقى الملفات الصوتية في مكتبتك.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "تعذّر التحقق من استجابة تسجيل الدخول عبر المتصفح. أعد محاولة تسجيل الدخول وتحقق من عمليات إعادة التوجيه الخاصة بـ OpenID على الخادم.";
@@ -435,6 +451,7 @@
 "The slug had to be modified. Check it, then open the feed again." = "تعيّن تعديل اسم التعريف. تحقق منه، ثم افتح التغذية مجددًا.";
 "The username or password was not accepted." = "لم يتم قبول اسم المستخدم أو كلمة المرور.";
 "Theme and feedback" = "المظهر والاستجابة اللمسية";
+"Themes & Settings" = "السمات والإعدادات";
 "There is not enough storage on this device for this download. Free up space, then retry." = "لا توجد مساحة تخزين كافية على هذا الجهاز لهذا التنزيل. حرّر بعض المساحة، ثم أعد المحاولة.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "لا يثق جهاز Apple TV هذا بشهادة HTTPS الخاصة بالخادم. ثبّت ملف تعريف مرجع الشهادات الخاص بك على التلفزيون وامنحه الثقة، أو استخدم عنوان HTTP المحلي للخادم.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "تعذّر فتح ملف PDF هذا. ربما يكون تالفًا أو يتطلب كلمة مرور. تحقق من الملف الأصلي وأعد المحاولة.";
@@ -482,6 +499,7 @@
 "Version" = "الإصدار";
 "While listening" = "أثناء الاستماع";
 "Wi-Fi only" = "Wi-Fi فقط";
+"Word spacing" = "تباعد الكلمات";
 "Working on your import…" = "جارٍ العمل على الاستيراد…";
 "Your account is not allowed to do this on the server." = "لا يُسمح لحسابك بتنفيذ هذا الإجراء على الخادم.";
 "Your books. Your server.\nListen wherever the day takes you." = "كتبك. خادمك.\nاستمع أينما يأخذك يومك.";
@@ -510,6 +528,11 @@
 "session" = "جلسة";
 "sessions" = "الجلسات";
 "supplementary PDF" = "ملف PDF تكميلي";
+"theme::Bold" = "عريض";
+"theme::Calm" = "سكينة";
+"theme::Focus" = "تركيز";
+"theme::Paper" = "ورق";
+"theme::Quiet" = "هادئ";
 "theme::System" = "النظام";
 "this download" = "هذا التنزيل";
 "this listening session" = "جلسة الاستماع هذه";
@@ -546,6 +569,7 @@
 "{0} of {1} files saved" = "تم حفظ {0} من {1} من الملفات";
 "{0} of {1} listened" = "تم الاستماع إلى {0} من {1}";
 "{0} on {1}" = "{0} على {1}";
+"{0} pages left in chapter" = "الصفحات المتبقية في الفصل: {0}";
 "{0} podcast minutes" = "دقائق البودكاست: {0}";
 "{0} podcasts" = "البودكاست: {0}";
 "{0} seconds" = "{0} ث";

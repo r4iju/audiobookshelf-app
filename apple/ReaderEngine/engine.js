@@ -18,4 +18,9 @@ window.reader = {
   openComic: async format => openComic(await bookFile(format), format),
   comicPage,
 };
+// WebKit takes most of a second over the first XHTML page it ever shows. A blank one here spares the book that wait.
+const blank = document.createElement('iframe');
+blank.onload = () => blank.remove();
+blank.src = URL.createObjectURL(new Blob(['<html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head><body/></html>'], {type: 'application/xhtml+xml'}));
+document.body.append(blank);
 window.webkit.messageHandlers.reader.postMessage({shell: true});

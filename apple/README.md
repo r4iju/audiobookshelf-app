@@ -120,6 +120,12 @@ Selected iPad journeys also passed downloaded offline restoration and publisher 
 
 Book completion, live-progress confirmation, filtered membership refresh and aligned cover layouts are described in [Apple book progress and catalog layout](../docs/modernization/APPLE-BOOK-PROGRESS.md). These are incremental preview capabilities, not completed Apple readiness.
 
+## Reading view
+
+Every format shares one frame (`App/ReaderStage.swift`): the page fills the display, and a tap shows or hides the controls floating over it without moving the text. `ReaderEngine/pages.js` lays chapters out as columns and keeps the chapters on either side ready, so a turn never waits. `App/PageTurner.swift` slides, curls or fades a picture of the old page over the new one, which is already in place beneath it; scrolling is the fourth choice. `ReaderEngine/count.js` counts the pages of the whole book in the background and `BookReader.swift` keeps the count for next time. Themes carry a day and a night palette (`App/ReaderPreferences.swift`), and settings saved by older versions are carried over.
+
+On a folding phone the controls avoid the camera, two pages meet at the fold, and with the display propped half open the controls move to the lower half. Rebuild the bundle with `bash apple/scripts/bundle-reader-engine.sh` after changing anything in `ReaderEngine`, then update its checksum in `App/ReaderAssets/VENDOR-PROVENANCE.txt`.
+
 ## Reader expansion (October 3)
 
 MOBI and AZW3 use the browser’s pinned foliate-js MOBI/KF8 parser in the existing local WebKit host. Comics use bundled JSZip for CBZ and libarchive WASM for RAR-based CBR. Native SwiftUI controls provide contents/page lists, text search, typography, comic page/width fit, keep-awake and volume preferences. Original documents stay intact; no cloud conversion, runtime download or DRM removal occurs. ComicInfo metadata appears with the page list. Book scripts and external resource requests remain blocked.

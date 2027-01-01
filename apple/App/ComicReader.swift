@@ -347,7 +347,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
         let across = gesture.location(in: view).x / max(view.bounds.width, 1)
         guard sheet?.zoomed != true, across < 0.25 || across > 0.75 else { reading.controls.toggle(); return }
         reading.controls = false
-        reading.turn((across > 0.75) != reading.rightToLeft)
+        reading.turn((across > 0.75) != reading.rightToLeft || ReaderPreferenceStore.shared.value.bothMargins)
     }
 }
 
@@ -378,25 +378,24 @@ struct ComicReader: View {
     private var count: Int { reading.names.count }
     private var place: ReaderPlace {
         let text = count == 0 ? "" : l10n("Page {0} of {1}", reading.page + 1, count)
-        return ReaderPlace(fraction: count > 1 ? Double(reading.page) / Double(count - 1) : 0, chapter: "", position: text, footnote: text,
+        return ReaderPlace(fraction: count > 1 ? Double(reading.page) / Double(count - 1) : 0, position: text, pageLabel: text,
                            atStart: reading.page == 0, atEnd: reading.atEnd, rightToLeft: reading.rightToLeft, back: reading.back.map { l10n("Page {0} of {1}", $0 + 1, count) })
     }
     private func page(at fraction: Double) -> Int { Int((fraction * Double(max(count - 1, 0))).rounded()) }
     var body: some View {
         ReaderStage(
-            store: store, title: reading.source.title, palette: preferences.value.readerTheme.palette(appearance), controls: $reading.controls, ready: reading.ready,
+            store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.ready,
             opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: reading.open,
             place: place, warning: reading.locationWarning, savingError: reading.savingError,
-            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { l10n("Page {0} of {1}", page(at: $0) + 1, count) }, goBack: reading.goBack
-        ) {
-            HStack(spacing: 0) {
-                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
-                Button { panel = .settings } label: { ReaderSymbol("slider.horizontal.3") }.accessibilityLabel(l10n("Reading settings"))
-            }
-        } canvas: {
+            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: "", detail: l10n("Page {0} of {1}", page(at: $0) + 1, count)) }, goBack: reading.goBack,
+            tools: [
+                .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
+                .init(title: l10n("Reading settings"), symbol: "slider.horizontal.3") { panel = .settings },
+            ]
+        ) { frame in
             ZStack {
                 ComicArchiveCanvas(reading: reading).frame(width: 1, height: 1).opacity(0.01).accessibilityHidden(true).allowsHitTesting(false)
-                if count > 0 { ComicCanvas(reading: reading, preferences: preferences.value) }
+                if count > 0 { ComicCanvas(reading: reading, preferences: preferences.value).padding(frame.picture) }
             }
         }
             .sheet(item: $panel) { panel in

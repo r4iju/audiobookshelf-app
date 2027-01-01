@@ -102,7 +102,7 @@ import UIKit
         app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
         try audit("pdf-reader", appearance: appearance)
-        app.buttons["Close reader"].tap()
+        readerControls(app).buttons["Close reader"].tap()
 
         app.buttons["play-book"].tap()
         XCTAssertTrue(app.buttons["mini-player"].waitForExistence(timeout: 10))

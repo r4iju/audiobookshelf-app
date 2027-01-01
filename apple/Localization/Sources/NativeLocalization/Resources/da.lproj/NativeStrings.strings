@@ -2,6 +2,7 @@
 "+{0} this year" = "+{0} i år";
 "1 book" = "1 bog";
 "1 episode" = "1 afsnit";
+"1 page left in chapter" = "1 side tilbage i kapitlet";
 "1 title" = "1 titel";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "En hentet fil mangler. Prøv igen for at gendanne den; eksisterende filer bevares.";
 "A migrated file changed while it was carried over. It was not used." = "En overført fil blev ændret under overførslen. Den blev ikke brugt.";
@@ -28,6 +29,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "En tidligere lagring af denne titel fik intet svar, så nyere lytning bliver på dette tv. Indstillinger viser, hvordan du sender den.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "En tidligere lagring af denne titels fremskridt fik intet svar, og serveren kan stadig anvende den oven på noget nyere. Nyere fremskridt gemmes på denne enhed og sendes, når en genstart af serveren er bekræftet.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "En tidligere lagring af denne titels fremskridt fik intet svar, og serveren kan stadig anvende den oven på alt, der er sendt efter den. Senere fremskridt gemmes på denne enhed, indtil en genstart af Audiobookshelf-serveren er bekræftet.";
+"Appearance" = "Udseende";
 "Apple TV" = "Apple TV";
 "Ascending order" = "Stigende rækkefølge";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "Anmod først om genstart af serveren, genstart Audiobookshelf-serveren, og bekræft det derefter.";
@@ -46,6 +48,7 @@
 "Book progress" = "Bogens fremskridt";
 "Book {0}" = "Bog {0}";
 "Books, podcasts, authors, series…" = "Bøger, podcasts, forfattere, serier…";
+"Brightness" = "Lysstyrke";
 "Browser sign-in was canceled. Your saved account is retained." = "Login via browseren blev annulleret. Din gemte konto bevares.";
 "Buffering" = "Bufferlagrer";
 "Cancel download" = "Annuller overførsel";
@@ -78,8 +81,10 @@
 "Couldn't open this part of your library" = "Denne del af dit bibliotek kunne ikke åbnes";
 "Create podcast" = "Opret podcast";
 "Creating image" = "Opretter billede";
+"Curl" = "Bøj";
 "Custom duration in seconds" = "Brugerdefineret varighed i sekunder";
 "Custom speed: {0}×" = "Brugerdefineret hastighed: {0}×";
+"Customize" = "Tilpas";
 "Delete collection" = "Slet samling";
 "Delete collection?" = "Vil du slette samlingen?";
 "Delete playlist" = "Slet playliste";
@@ -112,6 +117,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "Hændelser bliver på denne enhed. Adgangskoder, tokens og loginoplysninger i adresser fjernes, før de gemmes.";
 "Every playable title in this group is finished." = "Alle titler, der kan afspilles i denne gruppe, er færdige.";
 "Export your data from the previous app, then choose the export package here." = "Eksporter dine data fra den tidligere app, og vælg derefter eksportpakken her.";
+"Fade" = "Udtoning";
 "Fade audio in the last minute" = "Fade lyden ud i det sidste minut";
 "Failed" = "Mislykkedes";
 "Feed episodes" = "Afsnit i feed";
@@ -142,6 +148,9 @@
 "Just started" = "Lige begyndt";
 "Keep your listening" = "Bevar din lytning";
 "Languages" = "Sprog";
+"Larger text" = "Større tekst";
+"Last page in chapter" = "Sidste side i kapitlet";
+"Letter spacing" = "Bogstavafstand";
 "Listen on the big screen" = "Lyt på den store skærm";
 "Listening" = "Lytning";
 "Listening could not be saved on this device: {0}" = "Lytningen kunne ikke gemmes på denne enhed: {0}";
@@ -207,6 +216,7 @@
 "Opens the share sheet with this image and a text summary." = "Åbner delingsarket med dette billede og en tekstoversigt.";
 "Page" = "Side";
 "Page fit" = "Sidetilpasning";
+"Page turning" = "Sidevending";
 "Page {0} of {1}" = "Side {0} af {1}";
 "Pages" = "Sider";
 "Pause collection" = "Sæt samling på pause";
@@ -244,6 +254,7 @@
 "Reading could not be saved on this device: {0}" = "Læsningen kunne ikke gemmes på denne enhed: {0}";
 "Reading could not be saved: {0}" = "Læsningen kunne ikke gemmes: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Læsningen er gemt på denne enhed og venter på synkronisering: {0}";
+"Reading menu" = "Læsemenu";
 "Reading progress" = "Læsefremskridt";
 "Ready" = "Klar";
 "Ready to import" = "Klar til import";
@@ -255,6 +266,7 @@
 "Repair and retry import" = "Reparer, og prøv import igen";
 "Repeated {0} times" = "Gentaget {0} gange";
 "Report" = "Rapport";
+"Reset theme" = "Nulstil tema";
 "Reset timer" = "Nulstil timer";
 "Restart playback" = "Genstart afspilning";
 "Restart the server" = "Genstart serveren";
@@ -287,6 +299,7 @@
 "Saves waiting" = "Ventende lagringer";
 "Saving changes…" = "Gemmer ændringer…";
 "Saving your progress…" = "Gemmer dit fremskridt…";
+"Scroll" = "Rul";
 "Search podcasts" = "Søg efter podcasts";
 "Search this book" = "Søg i denne bog";
 "Searching your library…" = "Søger i dit bibliotek…";
@@ -331,6 +344,8 @@
 "Sleep at chapter end" = "Søvn ved kapitlets slutning";
 "Sleep at end of chapter" = "Søvn ved kapitlets slutning";
 "Sleep in {0}" = "Søvn om {0}";
+"Slide" = "Skub";
+"Smaller text" = "Mindre tekst";
 "Some additions include" = "Nogle af tilføjelserne";
 "Some books finished this year" = "Nogle bøger, der er færdige i år";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "Nogle importerede filer skal repareres. Vælg den oprindelige eksport igen. Dine gemte data bevares.";
@@ -358,6 +373,7 @@
 "Sync" = "Synkronisering";
 "System" = "System";
 "System default" = "Systemstandard";
+"Tap either margin for the next page" = "Tryk på en af margenerne for næste side";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Apple TV Remote på en iPhone har et tastatur, der gør det nemmere at skrive.";
 "The audio files stay in your library." = "Lydfilerne bliver i dit bibliotek.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Svaret fra login via browseren kunne ikke bekræftes. Prøv at logge ind igen, og tjek serverens OpenID-omdirigeringer.";
@@ -403,6 +419,7 @@
 "The signed-in account changed; the rest waits for its own account." = "Den loggede ind konto er ændret; resten venter på sin egen konto.";
 "The slug had to be modified. Check it, then open the feed again." = "Slug'en måtte ændres. Tjek den, og åbn derefter feedet igen.";
 "The username or password was not accepted." = "Brugernavnet eller adgangskoden blev ikke accepteret.";
+"Themes & Settings" = "Temaer og indstillinger";
 "There is not enough storage on this device for this download. Free up space, then retry." = "Der er ikke nok lagerplads på denne enhed til denne overførsel. Frigør plads, og prøv igen.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "Dette Apple TV har ikke tillid til serverens HTTPS-certifikat. Installer og hav tillid til profilen for din certifikatudsteder på tv'et, eller brug serverens lokale HTTP-adresse.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "Denne PDF kunne ikke åbnes. Den er muligvis beskadiget eller kræver en adgangskode. Tjek den oprindelige fil, og prøv igen.";
@@ -449,6 +466,7 @@
 "Version" = "Version";
 "While listening" = "Under lytning";
 "Wi-Fi only" = "Kun Wi-Fi";
+"Word spacing" = "Ordafstand";
 "Working on your import…" = "Arbejder på din import…";
 "Your account is not allowed to do this on the server." = "Din konto har ikke tilladelse til at gøre dette på serveren.";
 "Your books. Your server.\nListen wherever the day takes you." = "Dine bøger. Din server.\nLyt, hvor dagen end fører dig hen.";
@@ -476,6 +494,11 @@
 "session" = "session";
 "sessions" = "sessioner";
 "supplementary PDF" = "supplerende PDF";
+"theme::Bold" = "Fed";
+"theme::Calm" = "Rolig";
+"theme::Focus" = "Fokus";
+"theme::Paper" = "Papir";
+"theme::Quiet" = "Stille";
 "theme::System" = "System";
 "this download" = "denne overførsel";
 "this listening session" = "denne lyttesession";
@@ -512,6 +535,7 @@
 "{0} of {1} files saved" = "{0} af {1} filer gemt";
 "{0} of {1} listened" = "{0} af {1} lyttet";
 "{0} on {1}" = "{0} på {1}";
+"{0} pages left in chapter" = "{0} sider tilbage i kapitlet";
 "{0} podcast minutes" = "{0} podcastminutter";
 "{0} podcasts" = "{0} podcasts";
 "{0} seconds" = "{0} sekunder";

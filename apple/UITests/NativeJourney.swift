@@ -30,6 +30,23 @@ import XCTest
         done.tap()
     }
 
+    /// The reader with its controls in view. They hide while pages turn, and touching the middle of the page brings them back.
+    @discardableResult func readerControls(_ app: XCUIApplication) -> XCUIApplication {
+        let close = app.buttons["Close reader"]
+        if !close.waitForExistence(timeout: 1) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap(); _ = close.waitForExistence(timeout: 3) }
+        return app
+    }
+
+    func openReaderTool(_ name: String, in app: XCUIApplication) {
+        readerControls(app).buttons["reader-menu"].tap()
+        app.buttons[name].firstMatch.tap()
+    }
+
+    func customizeReader(_ app: XCUIApplication) {
+        openReaderTool("Themes & Settings", in: app)
+        reveal(app.buttons["reader-customize"], in: app).tap()
+    }
+
     func capture(_ name: String) {
         guard ProcessInfo.processInfo.environment["ABS_QA_CAPTURE_SCREENSHOTS"] == "1" else { return }
         let evidence = XCTAttachment(screenshot: XCUIApplication().screenshot())
