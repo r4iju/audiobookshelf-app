@@ -437,6 +437,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Μια άλλη συσκευή έχει αποθηκεύσει διαφορετική θέση ανάγνωσης. Επιλέξτε ποια θα κρατήσετε.</string>
+    <string name="rd_use_saved_location">Χρήση άλλης θέσης</string>
+    <string name="rd_keep_this_location">Διατήρηση αυτής της θέσης</string>
+    <string name="rd_location_unresolved">Επιλέξτε αποθηκευμένη θέση</string>
+    <string name="rd_location_preserved">Το έγγραφο δεν μπόρεσε να εμφανίσει την αποθηκευμένη θέση. Διατηρείται μέχρι να επιλέξετε να αποθηκεύσετε νέα θέση ανάγνωσης.</string>
+    <string name="rd_start_new_location">Αποθήκευση νέας θέσης</string>
+    <string name="rd_search_results">Αποτελέσματα αναζήτησης</string>
+    <string name="rd_font_mono">Σταθερού πλάτους</string>
+    <string name="rd_saved_documents">Αποθηκευμένα έγγραφα</string>
+    <string name="rd_available_offline">Διαθέσιμο εκτός σύνδεσης σε αυτή τη συσκευή</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d λεπτό ακρόασης</item>
         <item quantity="other">%1$d λεπτά ακρόασης</item>

@@ -18,6 +18,27 @@ final class ListeningJournalTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), corrupt)
     }
 
+    /// The server refuses a session that ends before it starts.
+    @MainActor
+    func testListeningAfterAFrozenSyncStaysValidWhenTheClockIsSetBack() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let account = try AccountIdentity(server: "https://books.example", userID: "reader")
+        let journal = try ListeningJournal(file: file)
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let id = try journal.begin(account: account, media: Self.media(), deviceID: "device", at: start)
+        try journal.record(id: id, position: 4, listened: 4, at: start.addingTimeInterval(600))
+        let sent = try XCTUnwrap(SentListening(session: XCTUnwrap(journal.pending(account: account).first).payload))
+        try journal.freeze(sent, account: account)
+        try journal.record(id: id, position: 9, listened: 5, at: start.addingTimeInterval(540))
+        try journal.finish(id: id)
+        let pending = journal.pending(account: account)
+        XCTAssertEqual(pending.map(\.timeListening).sorted(), [4, 5])
+        for record in pending {
+            XCTAssertLessThanOrEqual(try XCTUnwrap(record.payload["startedAt"] as? Double), try XCTUnwrap(record.payload["updatedAt"] as? Double))
+        }
+    }
+
     @MainActor
     func testBoundedJournalEvictsOldRemoteCacheButKeepsPendingListening() throws {
         let suite = "ListeningJournalQA." + UUID().uuidString
@@ -97,6 +118,56 @@ final class ListeningJournalTests: XCTestCase {
         let reopened = try ListeningJournal(file: file, persistentDefaults: defaults, maximumPersistentBytes: 1500)
         XCTAssertEqual(reopened.pending(account: account).map(\.id), [id])
         XCTAssertEqual(reopened.pending(account: account).first?.timeListening, 8)
+    }
+
+    /// Builds before progress generations saved every position without one, so rewriting the same listening takes more room.
+    @MainActor
+    func testANearlyFullJournalOfAnEarlierBuildCanStillBeDelivered() throws {
+        let suite = "ListeningJournalQA." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let account = try AccountIdentity(server: "https://books.example", userID: "reader")
+        let key = "NativeListeningJournal"
+        let old = try ListeningJournal(file: file, persistentDefaults: defaults)
+        for index in 0..<40 {
+            let media = ListeningMedia(itemID: "book-\(index)", episodeID: nil, title: "Book", author: "Writer", mediaType: "book", duration: 100, startTime: 0)
+            try old.record(id: old.begin(account: account, media: media, deviceID: "device"), position: 14, listened: 8)
+        }
+        try old.finishRecoveredSessions()
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(defaults.data(forKey: key))) as? [String: Any])
+        document["positions"] = try XCTUnwrap(document["positions"] as? [[String: Any]]).map { $0.filter { $0.key != "generation" } }
+        defaults.set(try JSONSerialization.data(withJSONObject: document), forKey: key)
+        let full = try XCTUnwrap(defaults.data(forKey: key)).count + 20
+
+        let upgraded = try ListeningJournal(file: file, persistentDefaults: defaults, maximumPersistentBytes: full)
+        try upgraded.finishRecoveredSessions()
+        let reopened = try ListeningJournal(file: file, persistentDefaults: defaults, maximumPersistentBytes: full)
+        XCTAssertEqual(reopened.pending(account: account).count, 40)
+        XCTAssertEqual(reopened.cachedPosition(account: account, itemID: "book-7", episodeID: nil, newerThan: 0), 14)
+        for record in reopened.pending(account: account) { try reopened.acknowledge(record) }
+        XCTAssertTrue(reopened.pending(account: account).isEmpty)
+        XCTAssertEqual(reopened.cachedPosition(account: account, itemID: "book-7", episodeID: nil, newerThan: 0), 14)
+    }
+
+    /// Another device's clock may be behind, and earlier builds saved positions without a generation.
+    @MainActor
+    func testProgressStartedOverElsewhereReplacesALaterDatedPositionFromBeforeTheDiscard() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let account = try AccountIdentity(server: "https://books.example", userID: "reader")
+        let journal = try ListeningJournal(file: file)
+        func row(_ item: String, time: Double) throws -> MediaProgress {
+            try JSONDecoder().decode(MediaProgress.self, from: Data(#"{"libraryItemId":"\#(item)","currentTime":\#(time),"lastUpdate":1000,"progressGeneration":1}"#.utf8))
+        }
+        try journal.rememberRemotePosition(account: account, itemID: "unversioned", episodeID: nil, time: 90, updatedAt: 2000)
+        try journal.rememberRemotePosition(account: account, itemID: "reset-here", episodeID: nil, time: 0, updatedAt: 2000)
+        let media = try Self.media()
+        _ = try journal.begin(account: account, media: media, deviceID: "device", at: Date(timeIntervalSince1970: 2))
+        try journal.rememberRemoteProgress([row("unversioned", time: 5), row("reset-here", time: 90), row(media.libraryItemID, time: 90)], account: account)
+        XCTAssertEqual(journal.cachedPosition(account: account, itemID: "unversioned", episodeID: nil, newerThan: 0), 5)
+        XCTAssertEqual(journal.cachedPosition(account: account, itemID: "reset-here", episodeID: nil, newerThan: 0), 0, "An older snapshot brought back a position discarded here")
+        XCTAssertEqual(journal.cachedPosition(account: account, itemID: media.libraryItemID, episodeID: nil, newerThan: 0), media.startTime, "Later listening here lost its place")
     }
 
     @MainActor

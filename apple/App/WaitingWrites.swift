@@ -29,7 +29,7 @@ import Foundation
             return
         }
         guard account == owner, api.signIn?.account == account else { waiting = false; return }
-        waiting = ledger.unresolved(account: account, itemID: itemID, episodeID: episodeID)
+        waiting = ledger.holdsBack(account: account, itemID: itemID, episodeID: episodeID)
     }
 
     /// The details are gone.

@@ -432,6 +432,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Ein anderes Gerät hat eine andere Leseposition gespeichert. Wählen Sie die Position, die Sie behalten möchten.</string>
+    <string name="rd_use_saved_location">Andere Position verwenden</string>
+    <string name="rd_keep_this_location">Diese Position behalten</string>
+    <string name="rd_location_unresolved">Gespeicherte Position auswählen</string>
+    <string name="rd_location_preserved">Die gespeicherte Position konnte in diesem Dokument nicht angezeigt werden. Sie bleibt erhalten, bis Sie eine neue Leseposition speichern möchten.</string>
+    <string name="rd_start_new_location">Neue Position speichern</string>
+    <string name="rd_search_results">Suchergebnisse</string>
+    <string name="rd_font_mono">Monospace</string>
+    <string name="rd_saved_documents">Gespeicherte Dokumente</string>
+    <string name="rd_available_offline">Auf diesem Gerät offline verfügbar</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d Minute gehört</item>
         <item quantity="other">%1$d Minuten gehört</item>

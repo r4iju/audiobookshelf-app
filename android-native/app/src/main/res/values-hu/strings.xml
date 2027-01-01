@@ -420,6 +420,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Egy másik eszköz más olvasási helyet mentett. Válassza ki, melyiket tartja meg.</string>
+    <string name="rd_use_saved_location">Másik hely használata</string>
+    <string name="rd_keep_this_location">E hely megtartása</string>
+    <string name="rd_location_unresolved">Válasszon mentett helyet</string>
+    <string name="rd_location_preserved">A dokumentum nem tudta megjeleníteni a mentett helyet. Megőrizzük, amíg új olvasási hely mentését nem választja.</string>
+    <string name="rd_start_new_location">Új hely mentése</string>
+    <string name="rd_search_results">Keresési eredmények</string>
+    <string name="rd_font_mono">Rögzített szélesség</string>
+    <string name="rd_saved_documents">Mentett dokumentumok</string>
+    <string name="rd_available_offline">Offline elérhető ezen az eszközön</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d perc hallgatás</item>
         <item quantity="other">%1$d perc hallgatás</item>

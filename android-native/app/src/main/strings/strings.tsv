@@ -597,3 +597,36 @@ pl_chapter_track	Chapter track
 pl_scale_elapsed	Scale elapsed time by speed
 pl_lock	Lock player
 pl_unlock	Unlock player
+rd_publication_conflict	Another device has a different saved location. Choose which location to keep.
+rd_use_saved_location	Use other location
+rd_keep_this_location	Keep this location
+rd_location_unresolved	Saved location needs a choice
+rd_location_preserved	This document could not resolve the saved location. It is preserved until you choose to save a new reading location.
+rd_start_new_location	Save a new location
+rd_contents	Contents
+rd_search_results	Search results
+rd_search_book	Search book
+rd_reading_settings	Reading settings
+rd_text_size	Text size
+rd_page_theme	Page theme
+rd_light	Light
+rd_dark	Dark
+rd_black	Black
+rd_font	Font
+rd_line_spacing	Line spacing
+rd_text_weight	Text weight
+rd_spread	Page spread
+rd_spread_auto	Automatic
+rd_spread_single	Single page
+rd_keep_awake	Keep screen awake
+rd_volume_navigation	Navigate with volume buttons
+rd_off	Off
+rd_on	On
+rd_mirrored	Mirrored
+rd_volume_with_audio	Navigate with volume while playing audio
+rd_font_serif	Serif
+rd_font_sans	Sans
+rd_font_mono	Monospace
+dl_cancelled	Download cancelled. Completed files are kept. Retry to finish.
+rd_saved_documents	Saved documents
+rd_available_offline	Available offline on this device

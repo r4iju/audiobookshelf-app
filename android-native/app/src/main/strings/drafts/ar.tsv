@@ -517,3 +517,13 @@ err_discards_unreadable	تعذّرت قراءة عمليات إلغاء التق
 # Independently maintained basic catalog labels.
 lib_sort_date_added	أضيفت على
 lib_filter_genre	التصنيف
+rd_publication_conflict	حفظ جهاز آخر موضع قراءة مختلفًا. اختر الموضع الذي تريد الاحتفاظ به.
+rd_use_saved_location	استخدام الموضع الآخر
+rd_keep_this_location	الاحتفاظ بهذا الموضع
+rd_location_unresolved	اختر الموضع المحفوظ
+rd_location_preserved	تعذر عرض الموضع المحفوظ في هذا المستند. سيُحتفظ به حتى تختار حفظ موضع قراءة جديد.
+rd_start_new_location	حفظ موضع جديد
+rd_search_results	نتائج البحث
+rd_font_mono	ثابت العرض
+rd_saved_documents	المستندات المحفوظة
+rd_available_offline	متاح دون اتصال على هذا الجهاز

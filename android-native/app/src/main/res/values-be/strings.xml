@@ -420,6 +420,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">На іншай прыладзе захавана іншая пазіцыя чытання. Выберыце, якую пакінуць.</string>
+    <string name="rd_use_saved_location">Выкарыстаць іншую пазіцыю</string>
+    <string name="rd_keep_this_location">Пакінуць гэтую пазіцыю</string>
+    <string name="rd_location_unresolved">Выберыце захаваную пазіцыю</string>
+    <string name="rd_location_preserved">Не ўдалося паказаць захаваную пазіцыю ў гэтым дакуменце. Яна будзе захоўвацца, пакуль вы не вырашыце захаваць новую пазіцыю чытання.</string>
+    <string name="rd_start_new_location">Захаваць новую пазіцыю</string>
+    <string name="rd_search_results">Вынікі пошуку</string>
+    <string name="rd_font_mono">Монашырынны</string>
+    <string name="rd_saved_documents">Захаваныя дакументы</string>
+    <string name="rd_available_offline">Даступна афлайн на гэтай прыладзе</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d хвіліна праслухоўвання</item>
         <item quantity="few">%1$d хвіліны праслухоўвання</item>

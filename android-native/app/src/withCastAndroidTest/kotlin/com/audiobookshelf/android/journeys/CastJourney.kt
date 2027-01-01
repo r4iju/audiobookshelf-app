@@ -17,7 +17,8 @@ class CastJourney {
     @Test
     fun receiverDiscoveryLeavesPhonePlaybackRunning() {
         Fixture.resetAppData()
-        Fixture.configure("baseline")
+        // Looking for receivers can take longer than the baseline book lasts.
+        Fixture.configure("long-audio")
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.signIn()
             compose.scrollTo("catalog-grid", "item-book-0")
@@ -30,7 +31,7 @@ class CastJourney {
             compose.waitForTag("cast-sheet")
             compose.waitForText("Playing on this phone")
             compose.waitUntil(30_000) {
-                compose.isShown("cast-receiver") || compose.onAllNodes(hasText("No cast devices found")).fetchSemanticsNodes().isNotEmpty()
+                compose.isShown("cast-receiver") || compose.onAllNodes(hasText("No cast devices found", substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
             val shown = compose.shownSeconds()
             compose.tap("cast-close")

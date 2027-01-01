@@ -191,6 +191,9 @@ import Foundation
         return try AccountIdentity(server: identified.server, userID: user.id)
     }
 
+    /// The server answered that it did not take a session, as for an item removed from it.
+    public struct ListeningRejected: Error {}
+
     /// `issuing` runs right before each transmission of the request, the first and any resent
     /// after a 401, and nothing is sent when it throws; see `IssuingHook`.
     public func syncListening(_ record: ListeningRecord, issuing: IssuingHook? = nil) async throws {
@@ -201,7 +204,7 @@ import Foundation
         struct Result: Decodable { let id: String; let success: Bool }
         struct Response: Decodable { let results: [Result] }
         let acknowledged = try JSONDecoder().decode(Response.self, from: response)
-        guard acknowledged.results.contains(where: { $0.id == record.id && $0.success }) else { throw APIError.http(500) }
+        guard acknowledged.results.contains(where: { $0.id == record.id && $0.success }) else { throw ListeningRejected() }
     }
 
     public func personalized(libraryID: String) async throws -> [PersonalizedShelf] {
@@ -418,7 +421,11 @@ import Foundation
             var request = URLRequest(url: try ServerAddress(original.server).url(path: "auth/refresh"))
             request.httpMethod = "POST"
             request.setValue(token, forHTTPHeaderField: "x-refresh-token")
-            let response = try JSONDecoder().decode(AuthResponse.self, from: await send(request))
+            let answer: Data
+            do { answer = try await send(request) }
+            catch APIError.http(401) { throw APIError.signInRequired }
+            catch APIError.http(403) { throw APIError.signInRequired }
+            let response = try JSONDecoder().decode(AuthResponse.self, from: answer)
             try Task.checkCancellation()
             guard let bearer = response.user.bearerToken, !bearer.isEmpty,
                   authGeneration == generation else { throw APIError.signInRequired }
@@ -429,9 +436,7 @@ import Foundation
         }
         refreshTask = task
         defer { if authGeneration == generation { refreshTask = nil } }
-        do { try await task.value }
-        catch APIError.http(401) { throw APIError.signInRequired }
-        catch APIError.http(403) { throw APIError.signInRequired }
+        try await task.value
     }
 
     private func send(_ request: URLRequest, transmitted: (@MainActor (Error?) -> Void)? = nil) async throws -> Data {

@@ -422,6 +422,16 @@
     <string name="pl_scale_elapsed">Scale elapsed time by speed</string>
     <string name="pl_lock">Lock player</string>
     <string name="pl_unlock">Unlock player</string>
+    <string name="rd_publication_conflict">Iné zariadenie uložilo inú pozíciu čítania. Vyberte, ktorú chcete zachovať.</string>
+    <string name="rd_use_saved_location">Použiť inú pozíciu</string>
+    <string name="rd_keep_this_location">Zachovať túto pozíciu</string>
+    <string name="rd_location_unresolved">Vyberte uloženú pozíciu</string>
+    <string name="rd_location_preserved">Tento dokument nedokázal zobraziť uloženú pozíciu. Zostane zachovaná, kým sa nerozhodnete uložiť novú pozíciu čítania.</string>
+    <string name="rd_start_new_location">Uložiť novú pozíciu</string>
+    <string name="rd_search_results">Výsledky vyhľadávania</string>
+    <string name="rd_font_mono">Pevná šírka</string>
+    <string name="rd_saved_documents">Uložené dokumenty</string>
+    <string name="rd_available_offline">Dostupné offline na tomto zariadení</string>
     <plurals name="set_minutes_listened">
         <item quantity="one">%1$d vypočutá minúta</item>
         <item quantity="few">%1$d vypočuté minúty</item>

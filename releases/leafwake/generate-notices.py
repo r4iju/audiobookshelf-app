@@ -119,6 +119,11 @@ def main():
                  'Source license header: https://github.com/javax-inject/javax-inject/blob/master/src/javax/inject/Inject.java')
     for filename in ('socket.io-client.txt', 'engine.io-client.txt'):
         parts.append(filename + '\n' + (ROOT / 'releases/leafwake/dependency-licenses' / filename).read_text())
+    readers = ROOT / 'android-native/app/src/main/assets/readers'
+    for path in [readers / 'NOTICE.md'] + sorted(p for p in readers.rglob('*') if 'LICENSE' in p.name or 'COPYING' in p.name):
+        parts.append(f'Bundled reader engines, {path.relative_to(readers)}:\n' + path.read_text())
+    for path in sorted((ROOT / 'apple/ReaderEngine/vendor/licenses').iterdir()):
+        parts.append(f'Compiled into the bundled libarchive WASM, {path.name}:\n' + path.read_text())
     for content, origins in notices.items():
         parts.append('Embedded notices from:\n' + '\n'.join(origins) + '\n\n' + content)
     assets.mkdir(parents=True, exist_ok=True)
