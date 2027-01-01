@@ -127,7 +127,7 @@ import XCTest
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         let scrubber = app.sliders["reader-scrubber"]
         XCTAssertTrue(scrubber.waitForExistence(timeout: 15))
-        for _ in 0..<150 where !scrubber.isEnabled { try await Task.sleep(nanoseconds: 100_000_000) }
+        for _ in 0..<150 { if scrubber.isEnabled { break }; try await Task.sleep(nanoseconds: 100_000_000) }
         XCTAssertTrue(scrubber.isEnabled, "The book must have opened")
         try await Task.sleep(nanoseconds: 3_000_000_000)
         XCTAssertEqual(Double(scrubber.normalizedSliderPosition), jumped, accuracy: 0.05, "The reopened book must show the saved place")

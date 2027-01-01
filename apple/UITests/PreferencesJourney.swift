@@ -229,6 +229,8 @@ import XCTest
     }
     func testBookCompletionAfterListeningSurvivesRelaunchAndCanBeReversed() async throws {
         try await FixtureControl.configure("baseline")
+        let changes = { (requests: [ObservedRequest]) in requests.filter { $0.method == "PATCH" && $0.path == "/api/me/progress/book-0" }.count }
+        let earlier = changes(try await fixtureRequests())
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap(); app.buttons["play-book"].tap(); app.buttons["mini-player"].tap()
@@ -248,8 +250,8 @@ import XCTest
         XCTAssertTrue(app.buttons["Mark unfinished"].waitForExistence(timeout: 8))
         app.buttons["Mark unfinished"].tap()
         XCTAssertTrue(app.buttons["Mark finished"].waitForExistence(timeout: 8))
-        let requests = try await fixtureRequests()
-        XCTAssertEqual(requests.filter { $0.method == "PATCH" && $0.path == "/api/me/progress/book-0" }.count, 2)
+        let now = changes(try await fixtureRequests())
+        XCTAssertEqual(now - earlier, 2)
         app.terminate(); app.launch(); app.buttons["book-book-0"].tap()
         XCTAssertTrue(app.buttons["Mark finished"].waitForExistence(timeout: 8))
     }
