@@ -101,6 +101,7 @@ import {
   saveProvider,
   upload,
 } from "./item-management";
+import { startLibraryWatch } from "./library-watch";
 import { importLists, inspectLists, listImportSchema } from "./list-migration";
 import {
   allListsFor,
@@ -215,6 +216,7 @@ export async function health() {
   startPodcasts();
   startPodcastSchedules();
   startBackupSchedules();
+  startLibraryWatch();
   database().prepare("SELECT 1").get();
   const current = await readiness(dataDirectory());
   return json(

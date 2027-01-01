@@ -615,13 +615,7 @@ export function metadataIdentity(
 }
 type ScanBudget = { entries: number; covers: number; coverBytes: number };
 const scanBudget = (): ScanBudget => ({ entries: 0, covers: 0, coverBytes: 0 });
-async function scanFolder(
-  library: Library,
-  folder: string,
-  errors: ScanError[],
-  pool: IdentityPool,
-  budget = scanBudget(),
-) {
+export async function mediaFolders(folder: string, budget: { entries: number }, errors?: ScanError[]) {
   const groups = new Map<string, string[]>();
   async function walk(directory: string, depth: number) {
     if (!within(folder, await realpath(directory)) || (await lstat(directory)).isSymbolicLink())
@@ -632,7 +626,7 @@ async function scanFolder(
         throw new Error("Folder entry count exceeds scan limit");
       const path = resolve(directory, entry.name);
       if (entry.isSymbolicLink()) {
-        errors.push({ path, message: "Symlink skipped" });
+        errors?.push({ path, message: "Symlink skipped" });
         continue;
       }
       if (entry.isDirectory()) {
@@ -648,6 +642,16 @@ async function scanFolder(
     }
   }
   await walk(folder, 0);
+  return groups;
+}
+async function scanFolder(
+  library: Library,
+  folder: string,
+  errors: ScanError[],
+  pool: IdentityPool,
+  budget = scanBudget(),
+) {
+  const groups = await mediaFolders(folder, budget, errors);
   const records: {
     item: LibraryItem;
     path: string;
