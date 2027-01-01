@@ -27,6 +27,7 @@ extension View {
 struct ReaderThemeSheet: View {
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.presentationMode) private var presentation
+    @Environment(\.verticalSizeClass) private var height
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @State private var brightness = Double(UIScreen.main.brightness)
     /// Vertical and fixed pages only turn.
@@ -52,7 +53,8 @@ struct ReaderThemeSheet: View {
                         Label(l10n("Customize"), systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, minHeight: 50).background(ReaderTile()).contentShape(Rectangle())
                     }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("reader-customize")
                 }.padding(.horizontal, 20).padding(.vertical, 8)
-            }.navigationTitle(l10n("Themes & Settings")).navigationBarTitleDisplayMode(.inline).toolbar { done }
+            // On a tall screen a corner camera is above the sheet, so its inset would only push this off centre.
+            }.ignoresSafeArea(.container, edges: height == .regular ? .horizontal : []).navigationTitle(l10n("Themes & Settings")).navigationBarTitleDisplayMode(.inline).toolbar { done }
         }.statusBar(hidden: true).readerSettingsSheet(height: 500).readerSheetColors().onChange(of: brightness) { UIScreen.main.brightness = CGFloat($0) }
     }
     private var done: some ToolbarContent {

@@ -45,6 +45,7 @@ export class PageCount {
       } catch { pages[index] = 1; this.host.replaceChildren(); }
       if (run !== this.#run) return;
       await pause(0);
+      if (run !== this.#run) return;
     }
     this.#finish({key, pages, places});
   }

@@ -160,6 +160,8 @@ import PDFKit
     func go(to number: Int) {
         guard number >= 1, number <= count, let target = document?.page(at: number - 1) else { return }
         unknownLocation = false
+        // A layout still on its way would put back the page from before.
+        if view?.restorePage != nil { view?.restorePage = target }
         view?.go(to: target); arrived(number, target)
     }
     func rotate() {

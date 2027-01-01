@@ -101,15 +101,17 @@ enum PageMotion: String, CaseIterable, Identifiable {
         cover(kept: kept)
         if next.motion == .slide, forward, finger == nil { release(1, velocity: 2.6) }
         enqueue { [self] in
-            let shown = await book.peek(forward)
+            let found = await book.peek(forward)
+            if !found, turn?.id == next.id { stop() }
+            let arrived = found && turn?.id == next.id ? await arrive(next) : false
             let passed = passed.remove(next.id) != nil
-            guard turn?.id == next.id else { if shown { await book.settle(passed) }; return }
-            if shown { await arrive(next) } else { stop() }
+            if found, !arrived { await book.settle(passed) }
         }
     }
     /// Turns that were on their way when another took over before their page was there.
     private var passed: Set<UUID> = []
-    private func arrive(_ begun: Turn) async {
+    /// Whether the turn is still on, and settles itself once it lands.
+    private func arrive(_ begun: Turn) async -> Bool {
         if begun.motion == .curl {
             guard let image = try? await web.takeSnapshot(configuration: nil), turn?.id == begun.id, let flip, let from = picture.image,
                   let old = flip.texture(from), let new = flip.texture(image) else { return fallBack(begun) }
@@ -120,21 +122,23 @@ enum PageMotion: String, CaseIterable, Identifiable {
                               paper: UIColor(hex: look.page), dark: look.dark, width: look.paired ? bounds.width / 2 : bounds.width)
             flip.grab = begun.finger?.y ?? bounds.height * 0.72
         }
-        guard var current = turn, current.id == begun.id else { return }
+        guard var current = turn, current.id == begun.id else { return false }
         current.shown = true
         turn = current
-        if begun.motion == .fade { fade(); return }
+        if begun.motion == .fade { fade(); return true }
         present()
         if begun.motion == .curl { flip?.isHidden = false; flip?.draw(); over.isHidden = true }
         if current.finger == nil, current.spring == nil { release(1, velocity: begun.motion == .curl ? 2.4 : 2.6) }
         // Pages asked for in quick succession do not wait for one another to land.
         if turn?.spring?.target == 1, let next = waiting.first { let rest = waiting.dropFirst(); begin(next); waiting = Array(rest) }
+        return true
     }
     /// A page that cannot be drawn as paper still turns.
-    private func fallBack(_ begun: Turn) {
-        guard turn?.id == begun.id else { return }
+    private func fallBack(_ begun: Turn) -> Bool {
+        guard turn?.id == begun.id else { return false }
         turn?.shown = true
         fade()
+        return true
     }
     private func stop() {
         turn?.stuck = true
@@ -233,7 +237,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
     /// The display link would outlive a page that leaves the display in the middle of a turn.
     override func willMove(toWindow window: UIWindow?) {
         super.willMove(toWindow: window)
-        if window == nil { finish() }
+        if window == nil { waiting = []; finish() }
     }
 
     /// Shows a page somewhere else in the book, which is no neighbour to slide to.

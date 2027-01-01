@@ -19,7 +19,7 @@ foliate-fxl { position: absolute; top: var(--top); right: var(--right); bottom: 
 .scrolling, .scrolling body { height: auto; overflow: visible; }
 .scrolling #viewer { position: static; height: auto; padding: var(--top) 0 var(--bottom); box-sizing: border-box; min-height: 100vh; }
 .scrolling .leaf { position: relative; margin: 0 auto 56px; }
-.scrolling .leaf.away { position: absolute; top: 0; left: 0; }
+.scrolling .leaf.away { position: fixed; top: 0; left: 0; }
 </style>
 </head>
 <body><div id="viewer"></div><div id="measure" aria-hidden="true"></div><div id="numbers" aria-hidden="true"></div><script src="engine.min.js"></script></body>

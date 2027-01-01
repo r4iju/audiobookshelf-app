@@ -128,7 +128,10 @@ export class Leaf {
   }
   /** How long one column and the space beside it are. */
   get column() { return this.vertical ? this.size : this.size / this.plan.count; }
-  columnOf(anchor) { return Math.min(this.columns - 1, Math.max(0, Math.floor((this.offsetOf(anchor) + 1) / this.column))); }
+  columnOf(anchor) {
+    const column = typeof anchor === 'number' ? anchor * this.columns + 1e-6 : (this.offsetOf(anchor) + 1) / this.column;
+    return Math.min(this.columns - 1, Math.max(0, Math.floor(column)));
+  }
   pageOf(anchor) { return Math.floor(this.columnOf(anchor) / this.plan.count); }
   turnTo(page) {
     this.page = page;
@@ -191,6 +194,7 @@ export class Leaf {
     return range;
   }
   /** Laid out but not on show. */
+  get away() { return this.window.classList.contains('away'); }
   set away(away) {
     this.window.classList.toggle('away', away);
     // WebKit would go on telling VoiceOver that a chapter loaded out of sight is empty.
@@ -246,7 +250,9 @@ export class Pages extends EventTarget {
   get atEnd() {
     if (!this.current) return false;
     if (!this.scrolling) return this.neighbour(this.index, 1) < 0 && this.current.page >= this.current.pages - 1;
-    return this.neighbour(Math.max(...this.#leaves.keys()), 1) < 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    // After a jump, chapters from the place before can still be below this one.
+    for (let at = this.index; (at = this.neighbour(at, 1)) >= 0;) if (!this.#shown(at)) return false;
+    return scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   }
 
   // MARK: Chapters
@@ -287,25 +293,30 @@ export class Pages extends EventTarget {
   #tend() {
     const index = this.index;
     if (index < 0) return;
-    const before = this.neighbour(index, -1), after = this.neighbour(index, 1), keep = new Set([index, before, ...this.scrolling ? this.#ahead() : [after]]);
+    const before = this.neighbour(index, -1), after = this.neighbour(index, 1), keep = this.#near();
     if (this.#held) keep.add(this.#held.index);
     for (const [other, leaf] of this.#leaves) if (!keep.has(other)) {
       if (this.scrolling) { if (this.#touching) continue; this.#shift(() => leaf.remove()); } else leaf.remove();
       this.#leaves.delete(other);
     }
     const open = async other => {
-      if (other < 0 || this.#leaves.has(other)) return;
+      if (other < 0 || (this.scrolling ? this.#shown(other) : this.#leaves.has(other))) return;
       const leaf = await this.leaf(other);
-      if (this.scrolling && this.index >= 0) this.#shift(() => { leaf.away = false; });
+      if (this.scrolling && this.#near().has(other)) this.#shift(() => { leaf.away = false; });
     };
     if (!this.scrolling || !this.#touching) open(before).catch(() => {});
     if (!this.scrolling) { open(after).catch(() => {}); return; }
     this.#fill(open);
   }
+  #shown(index) { return this.#leaves.get(index)?.away === false; }
+  #near() {
+    const {index} = this;
+    return new Set(index < 0 ? [] : [index, this.neighbour(index, -1), ...this.scrolling ? this.#ahead() : [this.neighbour(index, 1)]]);
+  }
   #filling = 0; #broken = new Set();
   async #fill(open) {
     const run = ++this.#filling;
-    for (let next; run === this.#filling && this.scrolling && (next = this.#ahead().find(other => !this.#leaves.has(other))) !== undefined;) {
+    for (let next; run === this.#filling && this.scrolling && (next = this.#ahead().find(other => !this.#shown(other))) !== undefined;) {
       await open(next).catch(() => this.#broken.add(next));
     }
   }
@@ -314,10 +325,11 @@ export class Pages extends EventTarget {
     const list = [];
     let room = 0;
     for (let at = this.index; (at = this.neighbour(at, 1)) >= 0 && (list.length < 2 || room < innerHeight * 2);) {
-      const leaf = this.#leaves.get(at);
       list.push(at);
-      if (!leaf && list.length >= 2) break;
-      room += leaf?.height ?? 0;
+      // One chapter at a time, so none shows up below a gap.
+      if (!this.#shown(at)) break;
+      const leaf = this.#leaves.get(at);
+      room += leaf.height + parseFloat(getComputedStyle(leaf.window).marginBottom);
     }
     return list;
   }
@@ -436,7 +448,7 @@ export class Pages extends EventTarget {
     if (Math.abs(scrollY - this.#expected) < 1) return;
     this.#expected = -1;
     const line = this.#plan.top + 1;
-    const shown = [...this.#leaves.values()].filter(leaf => !leaf.window.classList.contains('away')).sort((one, other) => one.index - other.index);
+    const shown = [...this.#leaves.values()].filter(leaf => !leaf.away).sort((one, other) => one.index - other.index);
     this.current = shown.find(leaf => leaf.window.getBoundingClientRect().bottom > line) ?? shown[shown.length - 1] ?? this.current;
     this.#rest();
   };

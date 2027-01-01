@@ -443,7 +443,16 @@ function pagesLeft(index, chapter) {
   const end = Math.min(...[...entriesIn.keys()].filter(other => other > index), book.sections.length);
   const between = [...book.sections.keys()].slice(index + 1, end).filter(other => book.sections[other].linear !== 'no');
   if (between.length && !count.pages) return -1;
-  return Math.max(0, current.columns - shown) + between.reduce((sum, other) => sum + count.pages[other], 0);
+  // The next chapter can start partway through its file, after the last pages of this one.
+  const next = entriesIn.get(end)?.[0];
+  let rest = 0;
+  if (next && count.pages) rest = count.places[next.id] ?? 0;
+  else if (next) {
+    const leaf = pages.open(end);
+    if (!leaf) return -1;
+    rest = leaf.columnOf(next.anchor?.(leaf.doc) ?? 0);
+  }
+  return Math.max(0, current.columns - shown) + between.reduce((sum, other) => sum + count.pages[other], 0) + rest;
 }
 
 // MARK: Contents
