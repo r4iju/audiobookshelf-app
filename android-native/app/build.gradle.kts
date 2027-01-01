@@ -31,8 +31,8 @@ android {
         applicationId = if (leafwake) "com.forkzed.leafwake" else "com.audiobookshelf.app.nativepreview"
         minSdk = 24
         targetSdk = 36
-        versionCode = if (leafwake) 3 else 200
-        versionName = if (leafwake) "1.0.0-beta.3" else "0.15.0-native-preview"
+        versionCode = if (leafwake) 4 else 200
+        versionName = if (leafwake) "1.0.0-beta.4" else "0.15.0-native-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val scheme = if (leafwake) "leafwake" else "audiobookshelf-native-preview"
         manifestPlaceholders["oauthScheme"] = scheme
