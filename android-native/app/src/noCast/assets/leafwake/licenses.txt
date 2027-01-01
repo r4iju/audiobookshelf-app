@@ -1,6 +1,6 @@
 
 
-Audiobook Loft, independently implemented native Android client, 2026.
+Bookshelf, independently implemented native Android client, 2026.
 Origin: independent Audiobookshelf fork, not affiliated with upstream.
 Source is available using the Source code button.
 
@@ -20,7 +20,7 @@ excluded from this grant and keep their own licenses. Google Cast and Play
 Services binaries are proprietary; this grant does not relicense them.
 
 The repository-root GPLv3 license, inherited source and prior release licenses
-remain unchanged. Audiobook Loft began as an independent Audiobookshelf fork;
+remain unchanged. Bookshelf began as an independent Audiobookshelf fork;
 this grant covers owner-controlled replacement code, not upstream rights.
 
 MIT License

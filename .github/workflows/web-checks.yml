@@ -1,4 +1,4 @@
-name: Leafwake web checks
+name: Bookshelf web checks
 on:
   push:
   pull_request:

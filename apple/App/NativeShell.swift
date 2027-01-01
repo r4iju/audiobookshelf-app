@@ -72,7 +72,7 @@ private struct NativeShellNavigation: View {
                     ForEach(ShellDestination.allCases) { item in
                         Button { selected = item } label: { Label(l10n(item.title), systemImage: item.symbol) }
                     }
-                }.listStyle(SidebarListStyle()).navigationTitle("Audiobook Loft")
+                }.listStyle(SidebarListStyle()).navigationTitle("Bookshelf")
             } detail: {
                 // Keep the same native tab container when the sidebar collapses, so each stack survives selection changes.
                 legacyTabs.toolbar(sizeClass == .regular ? .hidden : .visible, for: .tabBar)

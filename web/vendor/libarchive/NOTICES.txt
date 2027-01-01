@@ -1,4 +1,4 @@
-Leafwake comic decoder dependency notices
+Bookshelf comic decoder dependency notices
 
 This build excludes OpenSSL and retains the upstream MIT/BSD/public-domain notices.
 

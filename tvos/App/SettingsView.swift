@@ -38,7 +38,7 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("auth-modes")
                 }
-                section("Audiobook Loft") {
+                section("Bookshelf") {
                     NavigationLink(value: ReturnFocus.notices) {
                         Label(l10n("Source and license notices"), systemImage: "doc.text")
                     }

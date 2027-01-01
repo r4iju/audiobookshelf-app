@@ -6,7 +6,7 @@ import { initialLanguage } from "@/i18n/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Audiobook Loft", template: "%s · Audiobook Loft" },
+  title: { default: "Bookshelf", template: "%s · Bookshelf" },
   description: "Your self-hosted library, wherever you listen",
   robots: { index: false, follow: false },
 };

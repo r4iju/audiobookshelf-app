@@ -10,13 +10,13 @@ plugins {
 val leafwake = providers.gradleProperty("leafwake").map { it.toBooleanStrict() }.getOrElse(false)
 val castEnabled = providers.gradleProperty("leafwakeCast").map { it.toBooleanStrict() }.getOrElse(!leafwake)
 val ownerKeystore = System.getenv("ABS_ANDROID_KEYSTORE")
-val leafwakeSourceUrl = providers.gradleProperty("leafwakeSourceUrl").getOrElse("https://github.com/r4iju/audiobookshelf-app/tree/fork/native-tv")
+val leafwakeSourceUrl = providers.gradleProperty("leafwakeSourceUrl").getOrElse("https://github.com/r4iju/bookshelf/tree/fork/native-tv")
 gradle.taskGraph.whenReady {
     if (leafwake && allTasks.any { it.name in setOf("packageRelease", "signReleaseBundle", "bundleRelease", "assembleRelease") }) {
         require(!ownerKeystore.isNullOrBlank() && listOf("ABS_ANDROID_KEYSTORE_PASSWORD", "ABS_ANDROID_KEY_ALIAS", "ABS_ANDROID_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
             "Leafwake release tasks require an owner signing key; debug-key fallback is forbidden."
         }
-        require(Regex("https://github\\.com/r4iju/audiobookshelf-app/tree/[0-9a-f]{40}").matches(leafwakeSourceUrl)) {
+        require(Regex("https://github\\.com/r4iju/bookshelf/tree/[0-9a-f]{40}").matches(leafwakeSourceUrl)) {
             "Leafwake releases require leafwakeSourceUrl pointing to the exact 40-character source commit."
         }
     }
@@ -31,18 +31,18 @@ android {
         applicationId = if (leafwake) "com.forkzed.leafwake" else "com.audiobookshelf.app.nativepreview"
         minSdk = 24
         targetSdk = 36
-        versionCode = if (leafwake) 3 else 200
-        versionName = if (leafwake) "1.0.0-beta.3" else "0.15.0-native-preview"
+        versionCode = if (leafwake) 4 else 200
+        versionName = if (leafwake) "1.0.0-beta.4" else "0.15.0-native-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val scheme = if (leafwake) "leafwake" else "audiobookshelf-native-preview"
         manifestPlaceholders["oauthScheme"] = scheme
-        manifestPlaceholders["displayName"] = if (leafwake) "Audiobook Loft" else "@string/app_name"
+        manifestPlaceholders["displayName"] = if (leafwake) "Bookshelf" else "@string/app_name"
         manifestPlaceholders["launcherIcon"] = if (leafwake) "@drawable/leafwake_icon" else "@drawable/leafwake_icon"
         buildConfigField("String", "OAUTH_REDIRECT", "\"$scheme://oauth\"")
         buildConfigField("boolean", "PUBLIC_RELEASE", leafwake.toString())
         buildConfigField("boolean", "CAST_ENABLED", castEnabled.toString())
         buildConfigField("String", "SOURCE_URL", "\"${leafwakeSourceUrl}\"")
-        resValue("string", "product_name", if (leafwake) "Audiobook Loft" else "Audiobook Loft Preview")
+        resValue("string", "product_name", if (leafwake) "Bookshelf" else "Bookshelf Preview")
     }
 
     if (ownerKeystore != null) signingConfigs.create("owner") {

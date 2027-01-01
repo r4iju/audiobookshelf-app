@@ -1,19 +1,21 @@
-# Audiobook Loft release workspace
+# Bookshelf release workspace
 
-[RELEASE-STATUS.md](RELEASE-STATUS.md) is the authoritative release and verification record. The current live browser/backend is Audiobook Loft rc.6, served by one Next.js/TypeScript image. [Its release](https://github.com/r4iju/audiobookshelf-app/releases/tag/audiobook-loft-v1.0.0-rc.6) contains the exact image, corresponding source, dependency materials and checksums. Earlier source-matched releases remain immutable historical artifacts.
+Bookshelf was called Audiobook Loft until January 1, 2027. Releases from before then keep that name.
+
+[RELEASE-STATUS.md](RELEASE-STATUS.md) is the authoritative release and verification record. The current live browser/backend is Audiobook Loft rc.6, served by one Next.js/TypeScript image. [Its release](https://github.com/r4iju/bookshelf/releases/tag/audiobook-loft-v1.0.0-rc.6) contains the exact image, corresponding source, dependency materials and checksums. Earlier source-matched releases remain immutable historical artifacts.
 
 | Channel | Current state |
 | --- | --- |
 | Browser/backend | Rc.6 is deployed and verified on the owner's server. The original Audiobookshelf backend and browser deployments are retired. |
-| Google Play | Audiobook Loft beta 2 is uploaded and completed on the internal track; closed alpha version 2 is a draft. Package `com.forkzed.leafwake`, free download, locale `en-GB`. Production still needs the documented closed-testing and review gates. |
+| Google Play | Bookshelf beta 4 is completed on the internal track; closed alpha version 2 is a draft. Package `com.forkzed.leafwake`, free download, locale `en-GB`. Production still needs the documented closed-testing and review gates. |
 | Direct Android APK | Unpublished. The local signer differs from Google's Play app signer, so direct APKs do not update Play installs. |
-| Apple stores/TestFlight | Separate Audiobook Loft record 6819142007, bundle `com.forkzed.leafwake`; iOS/tvOS remain Prepare for Submission with no public upload. Rights, privacy, signing and review-access gates remain open. |
+| Apple stores/TestFlight | Separate "Bookshelf: Ebooks & Audiobooks" record 6819142007, bundle `com.forkzed.leafwake`; iOS/tvOS remain Prepare for Submission with no public upload. Rights, privacy, signing and review-access gates remain open. |
 
 Initial public Android builds are Cast-free. The default internal preview retains Cast; private builds and distributed releases have different licensing considerations. The [upstream permission request](https://github.com/advplyr/audiobookshelf-app/discussions/2051) is pending. Independent branding and the backend rewrite do not grant exceptions for inherited native code.
 
 ## Android publishing setup
 
-Barbellry uses `apps/expo/eas.json` to submit to Play's `alpha` closed-testing track. Its private service-account JSON is at `apps/expo/credentials/android/barbellry-45151cd5babe.json`. Reuse the account only if it is authorized for Audiobook Loft; do not copy the secret into this repository, release archive, logs or app assets. The native Audiobook Loft app is a Gradle build and does not need Expo/EAS.
+Barbellry uses `apps/expo/eas.json` to submit to Play's `alpha` closed-testing track. Its private service-account JSON is at `apps/expo/credentials/android/barbellry-45151cd5babe.json`. Reuse the account only if it is authorized for Bookshelf; do not copy the secret into this repository, release archive, logs or app assets. The native Audiobook Loft app is a Gradle build and does not need Expo/EAS.
 
 Check access using an absolute path to that private credential:
 
@@ -43,7 +45,7 @@ Do not substitute a different license for inherited code, reuse upstream's Cast 
 
 ## Android build procedure and earlier candidate evidence
 
-The default Gradle build retains the internal preview identity and Chromecast. `-Pleafwake=true` selects Audiobook Loft's independent application ID, callback scheme, original icon, privacy/license screens, and Cast-free source/dependency graph. Legal screens are accessible before sign-in and in Settings. Cast instrumentation tests are compiled only for the preview.
+The default Gradle build retains the internal preview identity and Chromecast. `-Pleafwake=true` selects Bookshelf's independent application ID, callback scheme, original icon, privacy/license screens, and Cast-free source/dependency graph. Legal screens are accessible before sign-in and in Settings. Cast instrumentation tests are compiled only for the preview.
 
 ```sh
 cd android-native
@@ -54,7 +56,7 @@ python3 releases/leafwake/generate-notices.py
 
 The generator rejects unknown license name/URL metadata and all GMS or media3-cast artifacts. It preserves embedded notices (including OkHttp's MPL public suffix notice and checker-qual's MIT grant) and includes full GPL, Apache, MIT and MPL license texts. This is a metadata check plus notice collection, not a complete legal opinion. Verify the packaged artifact, not just the source inventory.
 
-Public release packaging requires the owner signing environment variables documented in `android-native/app/build.gradle.kts`, plus `-PleafwakeSourceUrl=https://github.com/r4iju/audiobookshelf-app/tree/<exact-40-character-commit>`. This guard applies when release packaging is reached through aggregate Gradle tasks too. The public build never falls back to the debug signer. Supply passwords through environment variables from the private signing configuration, without printing them or adding them to command arguments.
+Public release packaging requires the owner signing environment variables documented in `android-native/app/build.gradle.kts`, plus `-PleafwakeSourceUrl=https://github.com/r4iju/bookshelf/tree/<exact-40-character-commit>`. This guard applies when release packaging is reached through aggregate Gradle tasks too. The public build never falls back to the debug signer. Supply passwords through environment variables from the private signing configuration, without printing them or adding them to command arguments.
 
 Before distributing, archive the exact committed source and build materials with `git archive`, retain the dependency inventory and source access for included dependencies, check the signer and application ID, and complete the current replacement-image and device gates in [RELEASE-STATUS.md](RELEASE-STATUS.md). An owner-signed build is still a candidate, not acceptance or publication clearance.
 

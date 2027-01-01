@@ -34,7 +34,7 @@ export function database() {
     if (existing > maximumSchemaVersion) {
       db.close();
       throw new Error(
-        "This database needs a newer Audiobook Loft image. Preserve the volume and use a compatible image.",
+        "This database needs a newer Bookshelf image. Preserve the volume and use a compatible image.",
       );
     }
   }
@@ -174,7 +174,7 @@ export function database() {
     } catch {}
     db.close();
     console.error(
-      "Audiobook Loft schema upgrade failed; preserve the volume and inspect it with the maintenance CLI.",
+      "Bookshelf schema upgrade failed; preserve the volume and inspect it with the maintenance CLI.",
       error instanceof Error ? error.name : "UnknownError",
     );
     throw new Error(

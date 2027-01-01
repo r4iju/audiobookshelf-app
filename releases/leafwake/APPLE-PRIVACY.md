@@ -1,8 +1,8 @@
-# Audiobook Loft Apple privacy policy
+# Bookshelf Apple privacy policy
 
 Effective date: October 9, 2026. Developer: Emanuel Franzen. Contact: leakwake@mozdom.mozmail.com.
 
-This policy covers the independent iPhone, iPad and Apple TV clients. You choose and operate, or obtain access to, a self-hosted Audiobook Loft or compatible Audiobookshelf server. The developer does not operate a media relay or require a developer-hosted user account.
+This policy covers the independent iPhone, iPad and Apple TV clients. You choose and operate, or obtain access to, a self-hosted Bookshelf or compatible Audiobookshelf server. The developer does not operate a media relay or require a developer-hosted user account.
 
 ## Connections and server data
 

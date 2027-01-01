@@ -1,16 +1,16 @@
-# Audiobook Loft Android Cast candidate privacy policy
+# Bookshelf Android Cast candidate privacy policy
 
 Prepared: October 9, 2026. Not the policy of the existing Cast-free beta. Developer: Emanuel Franzen (GitHub account r4iju).
 
-Audiobook Loft is an independent app for a self-hosted Audiobook Loft or compatible Audiobookshelf server that you choose. This policy describes the independently implemented Android Cast candidate. The existing public beta remains Cast-free.
+Bookshelf is an independent app for a self-hosted Bookshelf or compatible Audiobookshelf server that you choose. This policy describes the independently implemented Android Cast candidate. The existing public beta remains Cast-free.
 
 ## Your server and local storage
 
-When you connect, Audiobook Loft sends your server address, username and password or browser authentication response to that server to authenticate. The app stores server/account information and authentication tokens on your device so you can reconnect. Downloaded audio, companion documents, settings, reading locations, listening progress and a journal of unsent listening are also stored locally. Listening and reading progress are sent to your server to support synchronization and statistics. Your server administrator controls server-side retention, access, backups and deletion.
+When you connect, Bookshelf sends your server address, username and password or browser authentication response to that server to authenticate. The app stores server/account information and authentication tokens on your device so you can reconnect. Downloaded audio, companion documents, settings, reading locations, listening progress and a journal of unsent listening are also stored locally. Listening and reading progress are sent to your server to support synchronization and statistics. Your server administrator controls server-side retention, access, backups and deletion.
 
 The app generates and saves a random installation identifier. Playback and listening synchronization send this identifier, the app version, device manufacturer/model and Android version to your selected server to identify the listening session. It is not an advertising identifier, and the developer receives no analytics copy.
 
-The developer does not operate a media relay, require a Audiobook Loft cloud account, or receive your library, credentials or listening history. The app contains no advertising SDK or developer-operated analytics or automatic crash-report upload SDK. Google Cast has the separate data practices below. Android and Google Play may separately process device or app information under their own policies.
+The developer does not operate a media relay, require a Bookshelf cloud account, or receive your library, credentials or listening history. The app contains no advertising SDK or developer-operated analytics or automatic crash-report upload SDK. Google Cast has the separate data practices below. Android and Google Play may separately process device or app information under their own policies.
 
 ## Connections and optional actions
 
@@ -30,8 +30,8 @@ See Google's current Cast SDK disclosure: https://developers.google.com/cast/doc
 
 ## Retention and deletion
 
-Local data remains until you delete downloads, clear diagnostics, clear the app's storage or uninstall. Signing out removes the saved connection but deliberately retains recoverable listening and downloads; it does not delete your server account or all local media. To remove all local data, use Android Settings to clear Audiobook Loft storage, and separately delete any downloads saved in a user-selected shared folder. Contact your server administrator to delete server-side history or an account. Audiobook Loft does not create developer-hosted user accounts.
+Local data remains until you delete downloads, clear diagnostics, clear the app's storage or uninstall. Signing out removes the saved connection but deliberately retains recoverable listening and downloads; it does not delete your server account or all local media. To remove all local data, use Android Settings to clear Bookshelf storage, and separately delete any downloads saved in a user-selected shared folder. Contact your server administrator to delete server-side history or an account. Bookshelf does not create developer-hosted user accounts.
 
 ## Support
 
-For privacy questions contact the developer through https://github.com/r4iju/audiobookshelf-app/issues. Do not include passwords, authentication tokens, private server addresses or personal libraries in public issues. If you post an issue, GitHub processes that information under its privacy policy. This policy will be updated when the public app's data practices change.
+For privacy questions contact the developer through https://github.com/r4iju/bookshelf/issues. Do not include passwords, authentication tokens, private server addresses or personal libraries in public issues. If you post an issue, GitHub processes that information under its privacy policy. This policy will be updated when the public app's data practices change.

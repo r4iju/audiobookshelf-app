@@ -20,7 +20,7 @@ final class ReadinessJourney: TVJourney {
         focus(app.cells.containing(.staticText, identifier: "notices-license").firstMatch)
         XCTAssertTrue(license.label.contains("MIT license"))
         XCTAssertTrue(license.label.contains("Bundled reader libraries retain their own licenses."))
-        XCTAssertTrue(license.label.contains("https://github.com/r4iju/audiobookshelf-app/releases"))
+        XCTAssertTrue(license.label.contains("https://github.com/r4iju/bookshelf/releases"))
         capture("notices-license-focused")
         remote.press(.menu)
         waitForFocus(entry, "Back returns to Source and license notices")

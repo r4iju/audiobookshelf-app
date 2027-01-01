@@ -44,7 +44,7 @@ try {
     if (schemaVersion > maximumSchemaVersion) {
       result.ready = false;
       result.issues.push(
-        "This database needs a newer Leafwake image. Preserve the volume and use a compatible image.",
+        "This database needs a newer Bookshelf image. Preserve the volume and use a compatible image.",
       );
     }
     console.log(JSON.stringify({ ...result, database: { integrity, schemaVersion } }));

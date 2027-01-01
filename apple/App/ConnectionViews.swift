@@ -104,7 +104,7 @@ struct ConnectionForm: View {
                         Button(l10n("Cancel")) { Task { await connection.cancelConnection() } }
                     }
                 }
-                Section(footer: Text(l10n("Connect directly to your Audiobook Loft or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported.")).foregroundColor(ShelfStyle.secondaryText)) {
+                Section(footer: Text(l10n("Connect directly to your Bookshelf or compatible Audiobookshelf server. Local HTTP and trusted HTTPS servers are supported.")).foregroundColor(ShelfStyle.secondaryText)) {
                     Button(l10n("Import previous app data")) { NativeHaptic.impact("migration"); panel = .migration }
                     Button(l10n("Diagnostics")) { panel = .diagnostics }.accessibilityIdentifier("connection-diagnostics")
                     Button(l10n("Open downloads")) { downloads.presented = true }

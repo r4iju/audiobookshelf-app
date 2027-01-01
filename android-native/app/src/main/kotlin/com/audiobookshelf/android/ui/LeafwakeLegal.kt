@@ -26,10 +26,10 @@ fun LeafwakeLegal() {
     val uri = LocalUriHandler.current
     var document by remember { mutableStateOf<String?>(null) }
     Column {
-        Text("Audiobook Loft began as an independently maintained fork of the Audiobookshelf app. Its native Android app, browser and backend have been independently reimplemented. Owned native Android code is available under MIT; dependencies retain their own licenses. The repository retains inherited code and GPL notices outside this app. It is not affiliated with or endorsed by the Audiobookshelf project.")
+        Text("Bookshelf began as an independently maintained fork of the Audiobookshelf app. Its native Android app, browser and backend have been independently reimplemented. Owned native Android code is available under MIT; dependencies retain their own licenses. The repository retains inherited code and GPL notices outside this app. It is not affiliated with or endorsed by the Audiobookshelf project.")
         OutlinedButton(onClick = { document = "privacy.txt" }, modifier = Modifier.fillMaxWidth().testTag("leafwake-privacy")) { Text("Privacy policy") }
         OutlinedButton(onClick = { document = "licenses.txt" }, modifier = Modifier.fillMaxWidth().testTag("leafwake-licenses")) { Text("Open source licenses") }
-        TextButton(onClick = { uri.openUri("https://github.com/r4iju/audiobookshelf-app/issues") }) { Text("Support") }
+        TextButton(onClick = { uri.openUri("https://github.com/r4iju/bookshelf/issues") }) { Text("Support") }
     }
     document?.let { name ->
         val text = remember(name) { context.assets.open("leafwake/$name").bufferedReader().use { it.readText() } }
