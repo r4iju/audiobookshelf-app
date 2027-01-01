@@ -22,6 +22,9 @@ const failed = error => report({error: String(error?.message || error)});
 let book, view, format, style, sizes, total, vertical, paired;
 /** The chapters as pages, or `fixed` for a book whose pages are finished drawings. Only one of them is there. */
 let pages, fixed, count;
+/** Counting pages means loading every chapter, and Kindle books only let go of one when they close. */
+const MOST_COUNTED = 64 << 20;
+let heavy = false;
 let opened = false, last = null, home = null, pagesSinceJump = 0, known = [];
 let moving = Promise.resolve(), searching = 0, marked = null;
 
@@ -33,7 +36,7 @@ const painted = () => Promise.race([
 export async function openBook(file, options) {
   opened = false; last = home = marked = null; searching++;
   clear(); book?.destroy?.();
-  ({format, style} = options); known = options.counted ?? [];
+  ({format, style} = options); heavy = format !== 'epub' && file.size > MOST_COUNTED; known = options.counted ?? [];
   book = format === 'epub' ? await openEPUB(file) : await openMOBI(file);
   // The paginator's own style sheet rewriting needs regular expressions the oldest supported systems cannot compile.
   const styles = book.transformTarget;
@@ -160,12 +163,14 @@ function layout() {
   root.style.setProperty('--page', style.page);
   if (fixed) return;
   pages.arrange(css());
-  const {scrolling, ...shape} = plan(vertical);
-  if (scrolling) count.stop();
+  const {scrolling, ...shape} = plan(vertical), numbered = count.pages;
+  if (scrolling || heavy) count.stop();
   else {
     const {font, scale, spacing, stroke, letters, words, justified} = style;
     count.start(JSON.stringify([shape, font, scale, spacing, stroke, letters, words, justified]), {css: css(), plan, fit, known}).catch(failed);
   }
+  // Numbers of the earlier layout are wrong in this one.
+  if (numbered && !count.pages) { report({pages: {total: 0, sections: [], chapters: []}}); if (opened) measure({}); }
   drawNumbers();
 }
 
@@ -334,6 +339,7 @@ new ResizeObserver(resized).observe(document.documentElement);
 /** Readies a chapter once its text is there. One that is only measured needs no answer to touches. */
 function prepare(doc, index, live) {
   if (!doc.body) return;
+  view.speak(doc);
   if (live) view.adopt(doc, index, {link: followLink, external: href => report({link: href})});
   plate(doc);
   if (!fixed) freeSizes(doc);
@@ -359,8 +365,10 @@ function plate(doc) {
 
 function resolveLocation(location) {
   if (format === 'epub') {
-    const place = isCFI.test(location) ? view.resolve(location) : null;
-    return place && place.index >= 0 ? place : null;
+    try {
+      const place = isCFI.test(location) ? view.resolve(location) : null;
+      return place && place.index >= 0 ? place : null;
+    } catch { return null; }
   }
   const [, section, block] = location.match(/^mobi:1:(\d+):(\d+)$/) ?? [];
   if (section === undefined || !book.sections[section] || book.sections[section].linear === 'no') return null;
@@ -414,24 +422,28 @@ function measure({save = false, location = null}) {
   const end = fixed ? sharesSpread(index, book.sections.length - 1) : pages.atEnd;
   const read = end ? 1 : Math.min(1, Math.max(0, (before + (fixed ? 0 : pages.fraction) * sizes[index]) / total));
   const chapter = view.entryAt(index, range);
-  last = {key: placeKey(), index, location: location ?? locationOf(index, range), fraction: read};
+  last = {key: placeKey(), index, location: location ?? locationOf(index, range), fraction: read, page: pageNumber(), numbering: count?.pages};
   if (save) report({warning: false});
   report({
     place: {
       fraction: read, chapter: chapter?.label?.trim() ?? '', chapterID: chapter?.id ?? -1, left: fixed || pages.scrolling ? -1 : pagesLeft(index, chapter),
-      atStart: fixed ? sharesSpread(index, 0) : pages.atStart, atEnd: end, back: home && home.key !== last.key ? home.fraction : -1,
+      atStart: fixed ? sharesSpread(index, 0) : pages.atStart, atEnd: end, back: home && home.key !== last.key ? home.fraction : -1, backPage: home && home.numbering === count?.pages ? home.page : 0,
       page: pageNumber(), pages: fixed ? sizes.length : count?.total ?? 0, paired: paired && !vertical,
       ...(save ? {location: last.location} : {}),
     },
   });
 }
 
-/** Pages after this one in the chapter, which ends at the next contents entry in this section or at the section's end. */
+/** Pages after this one in the chapter, which ends where the next contents entry starts, or nothing while that is unknown. */
 function pagesLeft(index, chapter) {
-  const {current} = pages, entries = entriesIn.get(index) ?? [];
-  const next = chapter && entries[entries.findIndex(entry => entry.id === chapter.id) + 1];
-  const start = next?.anchor?.(current.doc), page = start ? current.pageOf(start) : 0;
-  return Math.max(0, (page > current.page ? page : current.pages) - 1 - current.page);
+  if (!chapter) return -1;
+  const {current} = pages, entries = entriesIn.get(index) ?? [], shown = (current.page + 1) * current.plan.count;
+  const start = entries[entries.findIndex(entry => entry.id === chapter.id) + 1]?.anchor?.(current.doc);
+  if (start) return Math.max(0, current.columnOf(start) - shown);
+  const end = Math.min(...[...entriesIn.keys()].filter(other => other > index), book.sections.length);
+  const between = [...book.sections.keys()].slice(index + 1, end).filter(other => book.sections[other].linear !== 'no');
+  if (between.length && !count.pages) return -1;
+  return Math.max(0, current.columns - shown) + between.reduce((sum, other) => sum + count.pages[other], 0);
 }
 
 // MARK: Contents
@@ -499,9 +511,9 @@ export function goBack() {
 }
 function unmark() {
   if (!marked) return;
-  view.unmark(marked);
+  const leaf = pages?.open(view.unmark(marked));
   marked = null;
-  if (pages?.current) view.drawMarks(pages.current);
+  if (leaf) view.drawMarks(leaf);
 }
 
 // MARK: Turning

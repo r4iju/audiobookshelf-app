@@ -16,7 +16,7 @@ struct ReaderPalette: Equatable {
     }
     var pageColor: Color { Self.color(page) }
     /// What floats over a page: a dark one needs its controls lighter than itself to be seen at all.
-    var controlColor: Color { dark ? Self.color([16, 8, 0].reduce(0) { $0 | ((page >> $1 & 0xff) * 86 / 100 + 36 << $1) }) : pageColor }
+    var controlColor: Color { dark ? Self.color([16, 8, 0].reduce(0) { $0 | (((page >> $1) & 0xff) * 86 / 100 + 36) << $1 }) : pageColor }
     var textColor: Color { Self.color(text) }
     var secondaryColor: Color { Self.color(secondary) }
     var accentColor: Color { Self.color(accent) }

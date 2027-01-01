@@ -86,7 +86,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
 
     func turn(_ forward: Bool) {
         if look.motion == .scroll { scrollPage(forward); return }
-        if let turn, turn.spring == nil { if waiting.count < 3 { waiting.append(forward) }; return }
+        if let turn, turn.spring == nil || !turn.shown && !turn.stuck { if waiting.count < 3 { waiting.append(forward) }; return }
         begin(forward)
     }
     /// The web view hears about one turn at a time, in the order they were asked for.
@@ -102,10 +102,13 @@ enum PageMotion: String, CaseIterable, Identifiable {
         if next.motion == .slide, forward, finger == nil { release(1, velocity: 2.6) }
         enqueue { [self] in
             let shown = await book.peek(forward)
-            guard turn?.id == next.id else { if shown { await book.settle(false) }; return }
+            let passed = passed.remove(next.id) != nil
+            guard turn?.id == next.id else { if shown { await book.settle(passed) }; return }
             if shown { await arrive(next) } else { stop() }
         }
     }
+    /// Turns that were on their way when another took over before their page was there.
+    private var passed: Set<UUID> = []
     private func arrive(_ begun: Turn) async {
         if begun.motion == .curl {
             guard let image = try? await web.takeSnapshot(configuration: nil), turn?.id == begun.id, let flip, let from = picture.image,
@@ -124,6 +127,8 @@ enum PageMotion: String, CaseIterable, Identifiable {
         present()
         if begun.motion == .curl { flip?.isHidden = false; flip?.draw(); over.isHidden = true }
         if current.finger == nil, current.spring == nil { release(1, velocity: begun.motion == .curl ? 2.4 : 2.6) }
+        // Pages asked for in quick succession do not wait for one another to land.
+        if turn?.spring?.target == 1, let next = waiting.first { let rest = waiting.dropFirst(); begin(next); waiting = Array(rest) }
     }
     /// A page that cannot be drawn as paper still turns.
     private func fallBack(_ begun: Turn) {
@@ -218,10 +223,17 @@ enum PageMotion: String, CaseIterable, Identifiable {
     @discardableResult private func finish() -> Bool {
         guard let current = turn else { return false }
         let turned = current.shown && (current.motion == .fade || current.spring?.target == 1)
+        if !current.shown, !current.stuck, current.spring?.target == 1 { passed.insert(current.id) }
         waiting = []
         land(turned)
         uncover()
         return !turned
+    }
+
+    /// The display link would outlive a page that leaves the display in the middle of a turn.
+    override func willMove(toWindow window: UIWindow?) {
+        super.willMove(toWindow: window)
+        if window == nil { finish() }
     }
 
     /// Shows a page somewhere else in the book, which is no neighbour to slide to.

@@ -113,8 +113,7 @@ struct ReaderStage<Canvas: View>: View {
     @State private var menu = false
     @State private var slow = false
 
-    private var assisted: Bool { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
-    private var showing: Bool { controls || !ready || assisted }
+    private var showing: Bool { controls || !ready || UIAccessibility.isVoiceOverRunning }
     private var large: Bool { sizeCategory.isAccessibilityCategory }
     private var failure: String? { store.error ?? savingError }
     private var motion: Animation? { reduceMotion ? nil : .easeOut(duration: 0.2) }
@@ -156,11 +155,20 @@ struct ReaderStage<Canvas: View>: View {
 
     /// The margins turn the page when they are touched; these name them for assistive technology.
     private var turners: some View {
-        HStack { turner(place.rightToLeft); Spacer(); turner(!place.rightToLeft) }.allowsHitTesting(false)
+        HStack {
+            turner(place.rightToLeft)
+            Spacer()
+            if !showing {
+                Color.clear.frame(width: 120).frame(maxHeight: 260).accessibilityElement().accessibilityLabel(l10n("Reading menu"))
+                    .accessibilityAddTraits(.isButton).accessibilityAction { controls = true }
+                Spacer()
+            }
+            turner(!place.rightToLeft)
+        }.environment(\.layoutDirection, .leftToRight).allowsHitTesting(false)
     }
     private func turner(_ forward: Bool) -> some View {
         Color.clear.frame(width: 44).frame(maxHeight: 260).accessibilityElement().accessibilityLabel(l10n(forward ? "Next page" : "Previous page"))
-            .accessibilityAddTraits(.isButton).accessibilityAction { turn(forward) }.disabled(forward ? place.atEnd : place.atStart)
+            .accessibilityAddTraits(.isButton).accessibilityAction { controls = false; turn(forward) }.disabled(forward ? place.atEnd : place.atStart)
     }
 
     // MARK: Floating controls
@@ -296,11 +304,13 @@ struct ReaderStage<Canvas: View>: View {
     private var shortcuts: some View {
         Group {
             Button("") { presentation.wrappedValue.dismiss() }.keyboardShortcut(.cancelAction)
-            Button("") { turn(place.rightToLeft) }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button("") { turn(!place.rightToLeft) }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button("") { turn(true) }.keyboardShortcut(.space, modifiers: [])
-            Button("") { turn(false) }.keyboardShortcut(.space, modifiers: .shift)
-        }.disabled(!ready).frame(width: 0, height: 0).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+            Group {
+                Button("") { turn(place.rightToLeft) }.keyboardShortcut(.leftArrow, modifiers: [])
+                Button("") { turn(!place.rightToLeft) }.keyboardShortcut(.rightArrow, modifiers: [])
+                Button("") { turn(true) }.keyboardShortcut(.space, modifiers: [])
+                Button("") { turn(false) }.keyboardShortcut(.space, modifiers: .shift)
+            }.disabled(!ready)
+        }.frame(width: 0, height: 0).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

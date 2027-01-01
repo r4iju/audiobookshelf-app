@@ -35,6 +35,7 @@ export class Leaf {
   constructor(index) {
     this.index = index;
     this.window = create('leaf');
+    this.window.dataset.index = index;
     this.sheet = create('sheet');
     this.frame = document.createElement('iframe');
     // WebKit needs scripts allowed for events to reach a sandboxed page; the reader's own policy still blocks them.
@@ -104,8 +105,7 @@ export class Leaf {
       frame.style.height = sheet.style.height = this.height + 'px';
     } else {
       const end = vertical ? text.bottom - root.top : this.rightToLeft ? root.right - text.left : text.right - root.left;
-      const column = vertical ? this.size : this.size / plan.count;
-      this.columns = Math.max(1, Math.ceil((end - 1) / column));
+      this.columns = Math.max(1, Math.ceil((end - 1) / this.column));
       this.pages = Math.ceil(this.columns / plan.count);
       const long = this.pages * this.size + 'px', along = vertical ? 'height' : 'width', across = vertical ? 'width' : 'height';
       frame.style[along] = sheet.style[along] = long;
@@ -122,18 +122,14 @@ export class Leaf {
   }
   /** Where a passage starts, in pixels along the chapter. An anchor is a share of the chapter, an element or a range. */
   offsetOf(anchor) {
-    if (typeof anchor === 'number') return Math.min(1, Math.max(0, anchor)) * (this.plan.scrolling ? this.height : this.pages * this.size);
+    if (typeof anchor === 'number') return Math.min(1, Math.max(0, anchor)) * (this.plan.scrolling ? this.height : this.columns * this.column);
     const box = anchor && firstBox(anchor);
     return box ? Math.max(0, this.along(box)[0]) : 0;
   }
-  pageOf(anchor) {
-    const page = typeof anchor === 'number' ? Math.round(Math.min(1, Math.max(0, anchor)) * (this.pages - 1)) : Math.floor((this.offsetOf(anchor) + 1) / this.size);
-    return Math.min(this.pages - 1, Math.max(0, page));
-  }
-  columnOf(anchor) {
-    const column = this.vertical ? this.size : this.size / this.plan.count;
-    return Math.min(this.columns - 1, Math.max(0, Math.floor((this.offsetOf(anchor) + 1) / column)));
-  }
+  /** How long one column and the space beside it are. */
+  get column() { return this.vertical ? this.size : this.size / this.plan.count; }
+  columnOf(anchor) { return Math.min(this.columns - 1, Math.max(0, Math.floor((this.offsetOf(anchor) + 1) / this.column))); }
+  pageOf(anchor) { return Math.floor(this.columnOf(anchor) / this.plan.count); }
   turnTo(page) {
     this.page = page;
     const at = page * this.size;
@@ -165,7 +161,7 @@ export class Leaf {
     let first = null, last = null;
     for (let node; (node = walker.nextNode());) { first ??= node; last = node; }
     const range = doc.createRange();
-    if (!first) { range.selectNodeContents(doc.body); range.collapse(true); return range; }
+    if (!first) return this.#textBefore(start);
     // The first letter drawn on the far side of an edge.
     const letter = (node, edge) => {
       let low = 0, high = node.length;
@@ -178,6 +174,20 @@ export class Leaf {
     const text = node => node.nodeType === Node.TEXT_NODE;
     if (text(first)) range.setStart(first, Math.min(letter(first, start), Math.max(0, first.length - 1))); else range.setStart(first, 0);
     if (text(last)) range.setEnd(last, letter(last, end)); else range.setEnd(last, last.childNodes.length);
+    return range;
+  }
+  /** The end of the text before a blank stretch, or the start of a chapter without any. */
+  #textBefore(start) {
+    const {doc} = this, range = doc.createRange(), walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    let before = null;
+    for (let node; (node = walker.nextNode());) {
+      if (!node.nodeValue.trim()) continue;
+      range.selectNodeContents(node);
+      if (this.along(range.getBoundingClientRect())[1] > start) break;
+      before = node;
+    }
+    if (before) range.setStart(before, before.length); else range.selectNodeContents(doc.body);
+    range.collapse(true);
     return range;
   }
   /** Laid out but not on show. */
@@ -229,13 +239,14 @@ export class Pages extends EventTarget {
   get index() { return this.current?.index ?? -1; }
   get scrolling() { return !!this.#plan?.scrolling; }
   neighbour(index, step) {
-    for (let at = index + step; at >= 0 && at < this.sections.length; at += step) if (this.sections[at].linear !== 'no') return at;
+    for (let at = index + step; at >= 0 && at < this.sections.length; at += step) if (this.sections[at].linear !== 'no' && !(this.scrolling && this.#broken.has(at))) return at;
     return -1;
   }
   get atStart() { return !this.current || this.neighbour(this.index, -1) < 0 && (this.scrolling ? scrollY <= 1 : this.current.page === 0); }
   get atEnd() {
-    if (!this.current || this.neighbour(this.index, 1) >= 0) return false;
-    return this.scrolling ? scrollY + innerHeight >= document.documentElement.scrollHeight - 2 : this.current.page >= this.current.pages - 1;
+    if (!this.current) return false;
+    if (!this.scrolling) return this.neighbour(this.index, 1) < 0 && this.current.page >= this.current.pages - 1;
+    return this.neighbour(Math.max(...this.#leaves.keys()), 1) < 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   }
 
   // MARK: Chapters
@@ -266,8 +277,7 @@ export class Pages extends EventTarget {
   }
   /** In a long scroll the chapters follow one another; as pages they lie on top of one another. */
   #place(leaf) {
-    const after = [...this.#leaves.values()].filter(other => other.index > leaf.index).sort((one, other) => one.index - other.index)[0];
-    this.host.insertBefore(leaf.window, after?.window ?? null);
+    this.host.insertBefore(leaf.window, [...this.host.children].find(other => Number(other.dataset.index) > leaf.index) ?? null);
   }
   #settle(leaf) {
     if (leaf === this.current && !this.#held) this.#return(); else if (!this.scrolling) leaf.turnTo(Math.min(leaf.page, leaf.pages - 1));
@@ -277,8 +287,7 @@ export class Pages extends EventTarget {
   #tend() {
     const index = this.index;
     if (index < 0) return;
-    const before = this.neighbour(index, -1), after = this.neighbour(index, 1), keep = new Set([index, before, after]);
-    if (this.scrolling) keep.add(this.neighbour(after < 0 ? index : after, 1));
+    const before = this.neighbour(index, -1), after = this.neighbour(index, 1), keep = new Set([index, before, ...this.scrolling ? this.#ahead() : [after]]);
     if (this.#held) keep.add(this.#held.index);
     for (const [other, leaf] of this.#leaves) if (!keep.has(other)) {
       if (this.scrolling) { if (this.#touching) continue; this.#shift(() => leaf.remove()); } else leaf.remove();
@@ -286,12 +295,31 @@ export class Pages extends EventTarget {
     }
     const open = async other => {
       if (other < 0 || this.#leaves.has(other)) return;
-      if (!this.scrolling) { await this.leaf(other); return; }
       const leaf = await this.leaf(other);
-      if (this.index >= 0) this.#shift(() => { leaf.away = false; });
+      if (this.scrolling && this.index >= 0) this.#shift(() => { leaf.away = false; });
     };
-    open(after).catch(() => {}); if (!this.scrolling || !this.#touching) open(before).catch(() => {});
-    if (this.scrolling) for (const other of keep) if (other > after) open(other).catch(() => {});
+    if (!this.scrolling || !this.#touching) open(before).catch(() => {});
+    if (!this.scrolling) { open(after).catch(() => {}); return; }
+    this.#fill(open);
+  }
+  #filling = 0; #broken = new Set();
+  async #fill(open) {
+    const run = ++this.#filling;
+    for (let next; run === this.#filling && this.scrolling && (next = this.#ahead().find(other => !this.#leaves.has(other))) !== undefined;) {
+      await open(next).catch(() => this.#broken.add(next));
+    }
+  }
+  /** The chapters to have ready below the open one: two, or as many short ones as it takes to have somewhere to scroll to. */
+  #ahead() {
+    const list = [];
+    let room = 0;
+    for (let at = this.index; (at = this.neighbour(at, 1)) >= 0 && (list.length < 2 || room < innerHeight * 2);) {
+      const leaf = this.#leaves.get(at);
+      list.push(at);
+      if (!leaf && list.length >= 2) break;
+      room += leaf?.height ?? 0;
+    }
+    return list;
   }
   /** Chapters that come or go above the page must not move the text being read. */
   #shift(change) {
@@ -389,7 +417,7 @@ export class Pages extends EventTarget {
   /** How much of the chapter comes before this page. */
   get fraction() {
     const {current} = this;
-    if (!this.scrolling) return current.page / current.pages;
+    if (!this.scrolling) return current.page * current.plan.count / current.columns;
     return Math.min(1, Math.max(0, (this.#plan.top - current.window.getBoundingClientRect().top) / Math.max(1, current.height)));
   }
   #moved(reason) { this.dispatchEvent(new CustomEvent('moved', {detail: {reason, index: this.index}})); }
@@ -408,8 +436,8 @@ export class Pages extends EventTarget {
     if (Math.abs(scrollY - this.#expected) < 1) return;
     this.#expected = -1;
     const line = this.#plan.top + 1;
-    const here = [...this.#leaves.values()].filter(leaf => leaf.window.getBoundingClientRect().top <= line).sort((one, other) => other.index - one.index)[0];
-    if (here) this.current = here;
+    const shown = [...this.#leaves.values()].filter(leaf => !leaf.window.classList.contains('away')).sort((one, other) => one.index - other.index);
+    this.current = shown.find(leaf => leaf.window.getBoundingClientRect().bottom > line) ?? shown[shown.length - 1] ?? this.current;
     this.#rest();
   };
   #rest() {
@@ -423,7 +451,7 @@ export class Pages extends EventTarget {
     }, 200);
   }
   destroy() {
-    this.#listen(window, false); removeEventListener('scroll', this.#scrolled); clearTimeout(this.#idle); clearTimeout(this.#late); this.#move++;
+    this.#listen(window, false); removeEventListener('scroll', this.#scrolled); clearTimeout(this.#idle); clearTimeout(this.#late); this.#move++; this.#filling++;
     for (const leaf of this.#leaves.values()) leaf.remove();
     this.#leaves.clear(); this.current = null;
     document.documentElement.classList.remove('scrolling');

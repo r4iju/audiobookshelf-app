@@ -23,11 +23,14 @@ export class BookView {
       toc: book.toc ?? [], ids: book.sections.map(section => section.id), splitHref: book.splitTOCHref.bind(book), getFragment: book.getTOCFragment.bind(book),
     });
   }
-  /** Gives a chapter the book's language and sends its links here instead of anywhere else. */
-  adopt(doc, index, {link, external}) {
-    const {book} = this, root = doc.documentElement;
+  /** A chapter that names no language of its own is in the book's. */
+  speak({documentElement: root}) {
     if (!root.lang) root.lang = this.#language.code;
     if (!root.dir && this.#language.direction) root.dir = this.#language.direction;
+  }
+  /** Sends a chapter's links here instead of anywhere else. */
+  adopt(doc, index, {link, external}) {
+    const {book} = this;
     doc.addEventListener('click', event => {
       const a = event.target.closest?.('a[href]');
       if (!a) return;
@@ -51,7 +54,8 @@ export class BookView {
 
   /** Marks stay with their passage while its chapter comes and goes. */
   mark(key, place, draw, options) { this.#marks.set(key, {...this.resolve(place), draw, options}); }
-  unmark(key) { this.#marks.delete(key); }
+  /** Forgets a mark and says which chapter still shows it. */
+  unmark(key) { const index = this.#marks.get(key)?.index; this.#marks.delete(key); return index; }
   /** Draws the marks of a chapter that is open. */
   drawMarks(leaf) {
     const mine = [...this.#marks].filter(([, mark]) => mark.index === leaf.index);

@@ -218,6 +218,8 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         settle: { [weak self] in _ = await self?.ask("await reader.settle(turned)", ["turned": $0]) },
         handled: { [weak self] in self?.controls = false }))
     private var task: Task<Void, Never>?
+    /// From asking for the book until the page has it on show or gives up.
+    private var opening = false
     private var generation = UUID()
     private var restarts = 0
     private var searchID = 0
@@ -246,7 +248,8 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
 
     func open(_ style: Style) {
         self.style = style
-        guard task == nil, !ready else { return }
+        guard !opening, !ready else { return }
+        opening = true
         hardware.attach(to: web) { [weak self] forward in if self?.ready == true { self?.controls = false; self?.turn(forward) } }
         let id = UUID(); generation = id
         error = nil
@@ -260,7 +263,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
                 counts = PageCounts(book: source.itemID + "/" + source.ebook.ino + "/" + String(data.count))
                 pending = Opening(format: source.ebook.format, location: saved.flatMap { $0.location.isEmpty ? nil : $0.location }, style: style, counted: counts?.known ?? [])
                 openPending()
-            } catch { if !(error is CancellationError), generation == id { self.error = error.localizedDescription } }
+            } catch { if generation == id { opening = false; if !(error is CancellationError) { self.error = error.localizedDescription } } }
         }
     }
     private func openPending() {
@@ -276,7 +279,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     }
     func close() {
         hardware.detach()
-        generation = UUID(); task?.cancel(); task = nil
+        generation = UUID(); task?.cancel(); task = nil; opening = false
         web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
         web.stopLoading(); web.navigationDelegate = nil; files.book = nil
     }
@@ -319,7 +322,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         guard let pages, let index = pages.sections.lastIndex(where: { $0[0] <= fraction + 1e-9 }) else { return nil }
         let section = pages.sections[index], end = pages.sections.indices.contains(index + 1) ? pages.sections[index + 1][0] : 1
         let within = end > section[0] ? (fraction - section[0]) / (end - section[0]) : 0
-        return min(pages.total, Int(section[1] + min(max(0, section[2] - 1), (within * section[2]).rounded(.down))) + 1)
+        return min(pages.total, Int(section[1] + min(max(0, section[2] - 1), (within * section[2] + 1e-6).rounded(.down))) + 1)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -339,7 +342,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
             locationWarning = warned ? NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.") : nil
         }
         if let moved = value["place"] as? [String: Any] { arrived(moved) }
-        if value["ready"] != nil { ready = true; error = nil; restarts = 0; if let style { call("setStyle", style) } }
+        if value["ready"] != nil { ready = true; opening = false; error = nil; restarts = 0; if let style { call("setStyle", style) } }
         if let tapped = value["tapped"] as? String { touched(tapped) }
         if let selecting = value["selecting"] as? Bool { turner.selecting = selecting }
         if let href = value["follow"] as? String { follow(href) }
@@ -359,7 +362,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         }
         if value["searched"] as? Int == searchID { searching = false }
         if value["stopped"] != nil { ready = false; error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.") }
-        if let failure = value["error"] as? String, !ready { error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), failure) }
+        if let failure = value["error"] as? String, !ready { opening = false; error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), failure) }
     }
     private func touched(_ part: String) {
         let preferences = ReaderPreferenceStore.shared.value
@@ -370,7 +373,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     /// Every page is known, so the contents and the scrubber can name them.
     private func numbered(_ counted: [String: Any]) {
         guard let total = counted["total"] as? Int, let sections = counted["sections"] as? [[Double]], sections.allSatisfy({ $0.count == 3 }) else { return }
-        pages = Pages(total: total, sections: sections)
+        pages = total > 0 ? Pages(total: total, sections: sections) : nil
         starts = Dictionary((counted["chapters"] as? [[Int]] ?? []).compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }, uniquingKeysWith: { first, _ in first })
         label()
     }
@@ -387,7 +390,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     }
     private func arrived(_ moved: [String: Any]) {
         guard let fraction = moved["fraction"] as? Double, fraction.isFinite, (0...1).contains(fraction) else { return }
-        let left = moved["left"] as? Int ?? -1, back = moved["back"] as? Double ?? -1, page = moved["page"] as? Int ?? 0, total = moved["pages"] as? Int ?? 0
+        let left = moved["left"] as? Int ?? -1, back = moved["back"] as? Double ?? -1, backPage = moved["backPage"] as? Int ?? 0, page = moved["page"] as? Int ?? 0, total = moved["pages"] as? Int ?? 0
         chapter = (moved["chapterID"] as? Int).flatMap { $0 < 0 ? nil : $0 }
         paired = moved["paired"] as? Bool ?? false
         var next = place
@@ -395,7 +398,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         next.position = page > 0 && total > 0 ? NativeStrings.current("Page {0} of {1}", page, total) : ReaderText.percent(fraction)
         next.footnote = left < 0 ? "" : left == 0 ? NativeStrings.current("Last page in chapter") : left == 1 ? NativeStrings.current("1 page left in chapter") : NativeStrings.current("{0} pages left in chapter", left)
         next.atStart = moved["atStart"] as? Bool ?? false; next.atEnd = moved["atEnd"] as? Bool ?? false
-        next.back = back < 0 ? nil : self.page(at: back).map(String.init) ?? ReaderText.percent(back)
+        next.back = back < 0 ? nil : backPage > 0 ? String(backPage) : self.page(at: back).map(String.init) ?? ReaderText.percent(back)
         place = next
         guard let location = moved["location"] as? String, validLocation(location) else { return }
         do { try source.save(location, fraction: fraction, api: api, store: store); savingError = nil }
@@ -410,7 +413,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     }
     /// The system can reclaim the page's memory; the book then opens again at the last saved place.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        ready = false; shell.stopped(); restarts += 1
+        ready = false; opening = false; shell.stopped(); restarts += 1
         if restarts <= 2, let style { task?.cancel(); task = nil; open(style) }
         else { error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.") }
     }
