@@ -87,8 +87,9 @@ private struct NativeGlassButton: ViewModifier {
 
 #if os(iOS)
 extension View {
-    func nativeFloatingControl(background: Color) -> some View {
-        modifier(NativeFloatingControl(background: background))
+    /// `tint` colours the glass where text behind it would make the control hard to read.
+    func nativeFloatingControl(background: Color, tint: Color? = nil) -> some View {
+        modifier(NativeFloatingControl(background: background, tint: tint))
     }
 
     @ViewBuilder func listeningSheet() -> some View {
@@ -103,12 +104,13 @@ private struct NativeFloatingControl: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     let background: Color
+    let tint: Color?
 
     @ViewBuilder func body(content: Content) -> some View {
         Group {
             #if ABS_SDK_26
             if #available(iOS 26, *), !reduceTransparency, contrast != .increased {
-                content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+                content.background(RoundedRectangle(cornerRadius: 24).fill(tint ?? .clear)).glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
             } else { solidSurface(content) }
             #else
             solidSurface(content)

@@ -59,6 +59,7 @@ targets:
           NSAllowsArbitraryLoads: true
         NSPhotoLibraryAddUsageDescription: Save your year in review image to Photos.
         UIFileSharingEnabled: true
+        CADisableMinimumFrameDurationOnPhone: true
         LSSupportsOpeningDocumentsInPlace: true
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: org.audiobookshelf.legacy-migration

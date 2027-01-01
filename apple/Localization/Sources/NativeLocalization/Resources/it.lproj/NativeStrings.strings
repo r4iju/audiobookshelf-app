@@ -2,6 +2,7 @@
 "+{0} this year" = "+{0} quest’anno";
 "1 book" = "1 libro";
 "1 episode" = "1 episodio";
+"1 page left in chapter" = "1 pagina alla fine del capitolo";
 "1 title" = "1 titolo";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "Manca un file scaricato. Riprova per ripristinarlo; i file esistenti vengono conservati.";
 "A migrated file changed while it was carried over. It was not used." = "Un file migrato è cambiato durante il trasferimento. Non è stato usato.";
@@ -28,6 +29,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "Un salvataggio precedente di questo titolo non ha ricevuto risposta, quindi l’ascolto più recente resta su questa TV. Nelle impostazioni trovi come inviarlo.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "Un salvataggio precedente dei progressi di questo titolo non ha ricevuto risposta e il server potrebbe ancora applicarlo sopra qualsiasi dato più recente. I progressi più recenti restano su questo dispositivo e vengono inviati appena viene confermato un riavvio del server.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "Un salvataggio precedente dei progressi di questo titolo non ha ricevuto risposta e il server potrebbe ancora applicarlo sopra tutto ciò che è stato inviato dopo. I progressi successivi restano su questo dispositivo finché non viene confermato un riavvio del server Audiobookshelf.";
+"Appearance" = "Aspetto";
 "Apple TV" = "Apple TV";
 "Ascending order" = "Ordine crescente";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "Richiedi prima il riavvio del server, riavvia il server Audiobookshelf, poi confermalo.";
@@ -46,6 +48,7 @@
 "Book progress" = "Progressi del libro";
 "Book {0}" = "Libro {0}";
 "Books, podcasts, authors, series…" = "Libri, podcast, autori, serie…";
+"Brightness" = "Luminosità";
 "Browser sign-in was canceled. Your saved account is retained." = "L’accesso dal browser è stato annullato. Il tuo account salvato viene conservato.";
 "Buffering" = "Buffering";
 "Cancel download" = "Annulla scaricamento";
@@ -78,8 +81,10 @@
 "Couldn't open this part of your library" = "Impossibile aprire questa parte della tua biblioteca";
 "Create podcast" = "Crea podcast";
 "Creating image" = "Creazione immagine";
+"Curl" = "Piega";
 "Custom duration in seconds" = "Durata personalizzata in secondi";
 "Custom speed: {0}×" = "Velocità personalizzata: {0}×";
+"Customize" = "Personalizza";
 "Delete collection" = "Elimina raccolta";
 "Delete collection?" = "Eliminare la raccolta?";
 "Delete playlist" = "Elimina playlist";
@@ -112,6 +117,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "I registri restano su questo dispositivo. Password, token e credenziali negli indirizzi vengono rimossi prima del salvataggio.";
 "Every playable title in this group is finished." = "Tutti i titoli riproducibili di questo gruppo sono finiti.";
 "Export your data from the previous app, then choose the export package here." = "Esporta i tuoi dati dall’app precedente, poi scegli qui il pacchetto di esportazione.";
+"Fade" = "Dissolvenza";
 "Fade audio in the last minute" = "Abbassa gradualmente l’audio nell’ultimo minuto";
 "Failed" = "Non riuscito";
 "Feed episodes" = "Episodi del flusso";
@@ -142,6 +148,9 @@
 "Just started" = "Appena iniziato";
 "Keep your listening" = "Conserva i tuoi ascolti";
 "Languages" = "Lingue";
+"Larger text" = "Testo più grande";
+"Last page in chapter" = "Ultima pagina del capitolo";
+"Letter spacing" = "Spaziatura lettere";
 "Listen on the big screen" = "Ascolta sul grande schermo";
 "Listening" = "Ascolto";
 "Listening could not be saved on this device: {0}" = "Impossibile salvare l’ascolto su questo dispositivo: {0}";
@@ -207,6 +216,7 @@
 "Opens the share sheet with this image and a text summary." = "Apre il foglio di condivisione con questa immagine e un riepilogo testuale.";
 "Page" = "Pagina";
 "Page fit" = "Adattamento pagina";
+"Page turning" = "Cambio pagina";
 "Page {0} of {1}" = "Pagina {0} di {1}";
 "Pages" = "Pagine";
 "Pause collection" = "Metti in pausa la raccolta";
@@ -244,6 +254,7 @@
 "Reading could not be saved on this device: {0}" = "Impossibile salvare la lettura su questo dispositivo: {0}";
 "Reading could not be saved: {0}" = "Impossibile salvare la lettura: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "La lettura è salvata su questo dispositivo ed è in attesa di sincronizzazione: {0}";
+"Reading menu" = "Menu di lettura";
 "Reading progress" = "Avanzamento lettura";
 "Ready" = "Disponibile";
 "Ready to import" = "Pronto per l’importazione";
@@ -255,6 +266,7 @@
 "Repair and retry import" = "Ripara e riprova l’importazione";
 "Repeated {0} times" = "Ripetuto {0} volte";
 "Report" = "Rapporto";
+"Reset theme" = "Ripristina tema";
 "Reset timer" = "Reimposta temporizzatore";
 "Restart playback" = "Riavvia riproduzione";
 "Restart the server" = "Riavvia il server";
@@ -287,6 +299,7 @@
 "Saves waiting" = "Salvataggi in attesa";
 "Saving changes…" = "Salvataggio modifiche…";
 "Saving your progress…" = "Salvataggio dei progressi…";
+"Scroll" = "Scorrimento";
 "Search podcasts" = "Cerca podcast";
 "Search this book" = "Cerca in questo libro";
 "Searching your library…" = "Ricerca nella biblioteca…";
@@ -331,6 +344,8 @@
 "Sleep at chapter end" = "Spegni a fine capitolo";
 "Sleep at end of chapter" = "Spegni alla fine del capitolo";
 "Sleep in {0}" = "Spegnimento tra {0}";
+"Slide" = "Scorrimento laterale";
+"Smaller text" = "Testo più piccolo";
 "Some additions include" = "Alcune aggiunte";
 "Some books finished this year" = "Alcuni libri finiti quest’anno";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "Alcuni file importati devono essere riparati. Scegli di nuovo l’esportazione originale. I tuoi dati salvati vengono conservati.";
@@ -358,6 +373,7 @@
 "Sync" = "Sincronizzazione";
 "System" = "Sistema";
 "System default" = "Predefinita di sistema";
+"Tap either margin for the next page" = "Tocca uno dei margini per la pagina successiva";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Apple TV Remote su iPhone offre una tastiera per digitare più facilmente.";
 "The audio files stay in your library." = "I file audio restano nella tua biblioteca.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Impossibile verificare la risposta dell’accesso dal browser. Riprova ad accedere e controlla i reindirizzamenti OpenID del server.";
@@ -403,6 +419,7 @@
 "The signed-in account changed; the rest waits for its own account." = "L’account connesso è cambiato; il resto attende il proprio account.";
 "The slug had to be modified. Check it, then open the feed again." = "È stato necessario modificare la parola chiave. Controllala, poi riapri il flusso.";
 "The username or password was not accepted." = "Nome utente o password non accettati.";
+"Themes & Settings" = "Temi e impostazioni";
 "There is not enough storage on this device for this download. Free up space, then retry." = "Spazio insufficiente su questo dispositivo per questo scaricamento. Libera spazio, poi riprova.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "Questa Apple TV non considera attendibile il certificato HTTPS del server. Installa sulla TV il profilo della tua autorità di certificazione e rendilo attendibile, oppure usa l’indirizzo HTTP locale del server.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "Impossibile aprire questo PDF. Potrebbe essere danneggiato o richiedere una password. Controlla il file originale e riprova.";
@@ -449,6 +466,7 @@
 "Version" = "Versione";
 "While listening" = "Durante l’ascolto";
 "Wi-Fi only" = "Solo Wi-Fi";
+"Word spacing" = "Spaziatura parole";
 "Working on your import…" = "Importazione in corso…";
 "Your account is not allowed to do this on the server." = "Il tuo account non è autorizzato a farlo sul server.";
 "Your books. Your server.\nListen wherever the day takes you." = "I tuoi libri. Il tuo server.\nAscolta ovunque ti porti la giornata.";
@@ -476,6 +494,11 @@
 "session" = "sessione";
 "sessions" = "sessioni";
 "supplementary PDF" = "PDF supplementare";
+"theme::Bold" = "Grassetto";
+"theme::Calm" = "Calma";
+"theme::Focus" = "Concentrazione";
+"theme::Paper" = "Carta";
+"theme::Quiet" = "Discreto";
 "theme::System" = "Sistema";
 "this download" = "questo scaricamento";
 "this listening session" = "questa sessione di ascolto";
@@ -512,6 +535,7 @@
 "{0} of {1} files saved" = "{0} file salvati su {1}";
 "{0} of {1} listened" = "{0} ascoltati su {1}";
 "{0} on {1}" = "{0} su {1}";
+"{0} pages left in chapter" = "{0} pagine alla fine del capitolo";
 "{0} podcast minutes" = "{0} minuti di podcast";
 "{0} podcasts" = "{0} podcast";
 "{0} seconds" = "{0} secondi";

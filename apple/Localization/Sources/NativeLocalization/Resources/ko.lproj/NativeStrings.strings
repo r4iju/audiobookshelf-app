@@ -2,6 +2,7 @@
 "+{0} this year" = "올해 +{0}";
 "1 book" = "책 1권";
 "1 episode" = "에피소드 1개";
+"1 page left in chapter" = "이 장에 1페이지 남음";
 "1 title" = "항목 1개";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "다운로드한 파일이 없습니다. 다시 시도하여 복원하십시오. 기존 파일은 유지됩니다.";
 "A migrated file changed while it was carried over. It was not used." = "마이그레이션한 파일이 옮기는 도중 변경되어 사용되지 않았습니다.";
@@ -28,6 +29,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "이 항목의 이전 저장에 응답이 없어 최신 청취 기록은 이 TV에 남아 있습니다. 전송 방법은 설정에서 확인할 수 있습니다.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "이 항목의 이전 진행 상황 저장에 응답이 없었으며, 서버가 여전히 이를 최신 진행 상황 위에 적용할 수 있습니다. 최신 진행 상황은 이 기기에 보관되며 서버 재시작이 확인되면 전송됩니다.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "이 항목의 이전 진행 상황 저장에 응답이 없었으며, 서버가 여전히 이를 이후에 전송된 내용 위에 적용할 수 있습니다. 이후 진행 상황은 Audiobookshelf 서버 재시작이 확인될 때까지 이 기기에 보관됩니다.";
+"Appearance" = "화면 모드";
 "Apple TV" = "Apple TV";
 "Ascending order" = "오름차순";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "먼저 서버 재시작을 요청하고 Audiobookshelf 서버를 재시작한 다음 확인하십시오.";
@@ -46,6 +48,7 @@
 "Book progress" = "책 진행 상황";
 "Book {0}" = "{0}권";
 "Books, podcasts, authors, series…" = "책, 팟캐스트, 작가, 시리즈…";
+"Brightness" = "밝기";
 "Browser sign-in was canceled. Your saved account is retained." = "브라우저 로그인이 취소되었습니다. 저장된 계정은 유지됩니다.";
 "Buffering" = "버퍼링 중";
 "Cancel download" = "다운로드 취소";
@@ -79,8 +82,10 @@
 "Couldn't open this part of your library" = "라이브러리의 이 부분을 열 수 없습니다";
 "Create podcast" = "팟캐스트 생성";
 "Creating image" = "이미지 생성 중";
+"Curl" = "말기";
 "Custom duration in seconds" = "사용자 지정 시간(초)";
 "Custom speed: {0}×" = "사용자 지정 속도: {0}×";
+"Customize" = "사용자화";
 "Date finished" = "완료한 날짜";
 "Date started" = "시작한 날짜";
 "Delete collection" = "컬렉션 삭제";
@@ -115,6 +120,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "로그는 이 기기에만 보관됩니다. 암호, 토큰 및 주소의 자격 증명은 저장 전에 제거됩니다.";
 "Every playable title in this group is finished." = "이 그룹의 재생 가능한 항목을 모두 완료했습니다.";
 "Export your data from the previous app, then choose the export package here." = "이전 앱에서 데이터를 내보낸 다음 여기에서 내보내기 패키지를 선택하십시오.";
+"Fade" = "페이드";
 "Fade audio in the last minute" = "마지막 1분 동안 오디오 페이드 아웃";
 "Failed" = "실패";
 "Feed episodes" = "피드 에피소드";
@@ -145,6 +151,9 @@
 "Just started" = "방금 시작함";
 "Keep your listening" = "청취 기록 유지";
 "Languages" = "언어";
+"Larger text" = "큰 텍스트";
+"Last page in chapter" = "이 장의 마지막 페이지";
+"Letter spacing" = "자간";
 "Listen on the big screen" = "큰 화면으로 듣기";
 "Listening" = "청취";
 "Listening could not be saved on this device: {0}" = "이 기기에 청취 기록을 저장할 수 없습니다: {0}";
@@ -211,6 +220,7 @@
 "Opens the share sheet with this image and a text summary." = "이 이미지와 텍스트 요약이 포함된 공유 시트를 엽니다.";
 "Page" = "페이지";
 "Page fit" = "페이지 맞춤";
+"Page turning" = "페이지 넘기기";
 "Page {0} of {1}" = "{0}/{1} 페이지";
 "Pages" = "페이지";
 "Pause collection" = "컬렉션 일시정지";
@@ -248,6 +258,7 @@
 "Reading could not be saved on this device: {0}" = "이 기기에 읽기 기록을 저장할 수 없습니다: {0}";
 "Reading could not be saved: {0}" = "읽기 기록을 저장할 수 없습니다: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "읽기 기록이 이 기기에 저장되어 동기화를 기다리는 중입니다: {0}";
+"Reading menu" = "읽기 메뉴";
 "Reading progress" = "독서 진행률";
 "Ready" = "준비됨";
 "Ready to import" = "가져오기 준비됨";
@@ -259,6 +270,7 @@
 "Repair and retry import" = "복구 후 가져오기 재시도";
 "Repeated {0} times" = "{0}회 반복됨";
 "Report" = "보고서";
+"Reset theme" = "테마 재설정";
 "Reset timer" = "타이머 재설정";
 "Restart playback" = "재생 다시 시작";
 "Restart the server" = "서버 재시작";
@@ -291,6 +303,7 @@
 "Saves waiting" = "대기 중인 저장";
 "Saving changes…" = "변경 사항 저장 중…";
 "Saving your progress…" = "진행 상황 저장 중…";
+"Scroll" = "스크롤";
 "Search podcasts" = "팟캐스트 검색";
 "Search this book" = "이 책에서 검색";
 "Searching your library…" = "라이브러리 검색 중…";
@@ -335,6 +348,8 @@
 "Sleep at chapter end" = "챕터 끝에서 잠자기";
 "Sleep at end of chapter" = "챕터가 끝나면 잠자기";
 "Sleep in {0}" = "{0} 후 잠자기";
+"Slide" = "밀기";
+"Smaller text" = "작은 텍스트";
 "Some additions include" = "추가된 항목 일부";
 "Some books finished this year" = "올해 완료한 책 일부";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "가져온 일부 파일을 복구해야 합니다. 원본 내보내기를 다시 선택하십시오. 저장된 데이터는 유지됩니다.";
@@ -362,6 +377,7 @@
 "Sync" = "동기화";
 "System" = "시스템";
 "System default" = "시스템 기본값";
+"Tap either margin for the next page" = "양쪽 여백 중 아무 곳이나 탭하면 다음 페이지로 이동";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "iPhone의 Apple TV 리모컨을 사용하면 키보드로 더 쉽게 입력할 수 있습니다.";
 "The audio files stay in your library." = "오디오 파일은 라이브러리에 그대로 남습니다.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "브라우저 로그인 응답을 확인할 수 없습니다. 다시 로그인하고 서버의 OpenID 리디렉션을 확인하십시오.";
@@ -407,6 +423,7 @@
 "The signed-in account changed; the rest waits for its own account." = "로그인한 계정이 변경되었습니다. 나머지는 해당 계정을 기다립니다.";
 "The slug had to be modified. Check it, then open the feed again." = "슬러그를 수정해야 했습니다. 확인한 후 피드를 다시 여십시오.";
 "The username or password was not accepted." = "사용자 이름 또는 비밀번호가 받아들여지지 않았습니다.";
+"Themes & Settings" = "테마 및 설정";
 "There is not enough storage on this device for this download. Free up space, then retry." = "이 기기에 다운로드할 저장 공간이 충분하지 않습니다. 공간을 확보한 후 다시 시도하십시오.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "이 Apple TV는 서버의 HTTPS 인증서를 신뢰하지 않습니다. TV에 인증 기관 프로파일을 설치하고 신뢰하거나 서버의 로컬 HTTP 주소를 사용하십시오.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "이 PDF를 열 수 없습니다. 손상되었거나 암호가 필요할 수 있습니다. 원본 파일을 확인한 후 다시 시도하십시오.";
@@ -453,6 +470,7 @@
 "Version" = "버전";
 "While listening" = "듣는 중";
 "Wi-Fi only" = "Wi-Fi만 사용";
+"Word spacing" = "단어 간격";
 "Working on your import…" = "가져오는 중…";
 "Your account is not allowed to do this on the server." = "계정에 서버에서 이 작업을 수행할 권한이 없습니다.";
 "Your books. Your server.\nListen wherever the day takes you." = "나의 책. 나의 서버.\n어디서든 원하는 대로 들으세요.";
@@ -480,6 +498,11 @@
 "session" = "청취 세션";
 "sessions" = "청취 세션";
 "supplementary PDF" = "보충 PDF";
+"theme::Bold" = "굵게";
+"theme::Calm" = "차분함";
+"theme::Focus" = "집중";
+"theme::Paper" = "종이";
+"theme::Quiet" = "조용함";
 "theme::System" = "시스템";
 "this download" = "이 다운로드";
 "this listening session" = "이 청취 세션";
@@ -516,6 +539,7 @@
 "{0} of {1} files saved" = "파일 {1}개 중 {0}개 저장됨";
 "{0} of {1} listened" = "{1} 중 {0} 청취함";
 "{0} on {1}" = "{1}의 {0}";
+"{0} pages left in chapter" = "이 장에 {0}페이지 남음";
 "{0} podcast minutes" = "팟캐스트 {0}분";
 "{0} podcasts" = "팟캐스트 {0}개";
 "{0} seconds" = "{0}초";

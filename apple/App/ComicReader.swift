@@ -283,6 +283,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     private var preferences: ReaderPreferences
     private var spreads: [[Int]] = []
     private var laidOut = CGSize.zero
+    private var sliding = false
     private var preparing: Task<Void, Never>?
     init(reading: ComicReading, preferences: ReaderPreferences) {
         self.reading = reading; self.preferences = preferences
@@ -293,7 +294,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = reading.source.ebook.format + "-document"
-        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:))); double.numberOfTapsRequired = 2
+        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:))); double.numberOfTapsRequired = 2; double.delegate = self
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.require(toFail: double)
         view.addGestureRecognizer(double); view.addGestureRecognizer(single)
         reading.show = { [weak self] in self?.show($0, animated: $1) }
@@ -323,7 +324,9 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     private func show(_ page: Int, animated: Bool) {
         guard let target = spreads.firstIndex(where: { $0.contains(page) }), let controller = controller(target) else { return }
         let forward = target >= (position(viewControllers?.first) ?? 0)
-        setViewControllers([controller], direction: forward == !reading.rightToLeft ? .forward : .reverse, animated: animated && !UIAccessibility.isReduceMotionEnabled)
+        // A page asked for while another still slides in takes its place at once.
+        sliding = animated && !sliding && !UIAccessibility.isReduceMotionEnabled
+        setViewControllers([controller], direction: forward == !reading.rightToLeft ? .forward : .reverse, animated: sliding) { [weak self] _ in self?.sliding = false }
         prepare(around: target)
     }
     private func prepare(around spread: Int) {
@@ -345,9 +348,14 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) { if let sheet { sheet.zoom(at: gesture.location(in: sheet.view)) } }
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
         let across = gesture.location(in: view).x / max(view.bounds.width, 1)
-        guard sheet?.zoomed != true, across < 0.25 || across > 0.75 else { reading.controls.toggle(); return }
+        guard turns(at: across) else { reading.controls.toggle(); return }
         reading.controls = false
-        reading.turn((across > 0.75) != reading.rightToLeft)
+        reading.turn((across > 0.75) != reading.rightToLeft || ReaderPreferenceStore.shared.value.bothMargins)
+    }
+    private func turns(at across: CGFloat) -> Bool { sheet?.zoomed != true && (across < 0.25 || across > 0.75) }
+    /// Two quick taps in the margin are two turns.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        (gesture as? UITapGestureRecognizer)?.numberOfTapsRequired != 2 || !turns(at: touch.location(in: view).x / max(view.bounds.width, 1))
     }
 }
 
@@ -378,25 +386,24 @@ struct ComicReader: View {
     private var count: Int { reading.names.count }
     private var place: ReaderPlace {
         let text = count == 0 ? "" : l10n("Page {0} of {1}", reading.page + 1, count)
-        return ReaderPlace(fraction: count > 1 ? Double(reading.page) / Double(count - 1) : 0, chapter: "", position: text, footnote: text,
+        return ReaderPlace(fraction: count > 1 ? Double(reading.page) / Double(count - 1) : 0, position: text, pageLabel: text,
                            atStart: reading.page == 0, atEnd: reading.atEnd, rightToLeft: reading.rightToLeft, back: reading.back.map { l10n("Page {0} of {1}", $0 + 1, count) })
     }
     private func page(at fraction: Double) -> Int { Int((fraction * Double(max(count - 1, 0))).rounded()) }
     var body: some View {
         ReaderStage(
-            store: store, title: reading.source.title, palette: preferences.value.readerTheme.palette(appearance), controls: $reading.controls, ready: reading.ready,
+            store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.ready,
             opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: reading.open,
             place: place, warning: reading.locationWarning, savingError: reading.savingError,
-            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { l10n("Page {0} of {1}", page(at: $0) + 1, count) }, goBack: reading.goBack
-        ) {
-            HStack(spacing: 0) {
-                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
-                Button { panel = .settings } label: { ReaderSymbol("slider.horizontal.3") }.accessibilityLabel(l10n("Reading settings"))
-            }
-        } canvas: {
+            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: "", detail: l10n("Page {0} of {1}", page(at: $0) + 1, count)) }, goBack: reading.goBack,
+            tools: [
+                .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
+                .init(title: l10n("Reading settings"), symbol: "slider.horizontal.3") { panel = .settings },
+            ]
+        ) { frame in
             ZStack {
                 ComicArchiveCanvas(reading: reading).frame(width: 1, height: 1).opacity(0.01).accessibilityHidden(true).allowsHitTesting(false)
-                if count > 0 { ComicCanvas(reading: reading, preferences: preferences.value) }
+                if count > 0 { ComicCanvas(reading: reading, preferences: preferences.value).padding(frame.picture) }
             }
         }
             .sheet(item: $panel) { panel in

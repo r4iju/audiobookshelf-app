@@ -168,7 +168,8 @@ struct BookDetails: View {
                     }
                 }
             }
-            .fullScreenCover(item: $reader) { source in EbookReader(source: source, api: catalog.api, store: readingStore) }
+            .fullScreenCover(item: $reader, onDismiss: { if let ebook = readable { warmReader(ebook) } }) { source in EbookReader(source: source, api: catalog.api, store: readingStore) }
+            .onDisappear { ReaderShell.discard() }
             .alert(item: $progressConfirmation) { confirmation in
                 switch confirmation {
                 case .finish:
@@ -257,6 +258,8 @@ struct BookDetails: View {
         return local.fraction
     }
 
+    private func warmReader(_ ebook: EbookFile) { if ["epub", "mobi", "azw3"].contains(ebook.format) { ReaderShell.prepare() } }
+
     @ViewBuilder private var readingAction: some View {
         if let ebook = readable {
             let fraction = readFraction(ebook)
@@ -273,7 +276,7 @@ struct BookDetails: View {
                     Text(canListen ? l10n("Read {0}", ebook.format.uppercased()) : l10n(started ? "Continue reading" : "Read")).fixedSize(horizontal: false, vertical: true)
                 }
                     .font(.body.weight(.semibold)).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 44)
-            }.accessibilityIdentifier("read-book")
+            }.accessibilityIdentifier("read-book").onAppear { if reader == nil { warmReader(ebook) } }
             if canListen { button.nativeGlassButton() }
             else { button.foregroundColor(.white).nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint()) }
             if fraction > 0 {

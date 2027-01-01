@@ -2,6 +2,7 @@ import SwiftUI
 import WebKit
 import UIKit
 import Combine
+import CryptoKit
 
 struct ReadingSource: Identifiable {
     let id = UUID()
@@ -47,6 +48,8 @@ struct ReadingSource: Identifiable {
     var book: Data?
     private var active: Set<ObjectIdentifier> = []
     private var pin: NSKeyValueObservation?
+    /// A page stays where it is put, unless the whole chapter scrolls.
+    var pinned = true
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, let (data, type) = content(url) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
         let id = ObjectIdentifier(task)
@@ -85,8 +88,8 @@ struct ReadingSource: Identifiable {
         web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.backgroundColor = .clear
         web.scrollView.isScrollEnabled = false; web.scrollView.contentInsetAdjustmentBehavior = .never
         // A keyboard over a sheet scrolls the page behind it, which would leave the text out of view.
-        pin = web.scrollView.observe(\.contentOffset) { scroll, _ in
-            if scroll.contentOffset != .zero, scroll.zoomScale <= scroll.minimumZoomScale { scroll.contentOffset = .zero }
+        pin = web.scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
+            if self?.pinned == true, scroll.contentOffset != .zero, scroll.zoomScale <= scroll.minimumZoomScale { scroll.contentOffset = .zero }
         }
         #if DEBUG && ABS_SDK_18
         if #available(iOS 16.4, *) { web.isInspectable = true }
@@ -147,9 +150,41 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { target?.userContentController(controller, didReceive: message) }
 }
 
+/// A web view with the reader's own page in it. Starting one takes longer than opening most books, so the screen that
+/// offers a book keeps one ready.
+@MainActor final class ReaderShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    private static var spare: ReaderShell?
+    static func prepare() { if spare == nil { spare = ReaderShell(); spare?.load() } }
+    static func discard() { spare = nil }
+    fileprivate static func take() -> ReaderShell { defer { spare = nil }; return spare ?? ReaderShell() }
+
+    fileprivate let files = ReaderFiles()
+    fileprivate private(set) lazy var web: WKWebView = {
+        let web = files.makeWebView(WeakMessages(self))
+        web.navigationDelegate = self
+        return web
+    }()
+    fileprivate weak var reader: WKScriptMessageHandler?
+    fileprivate private(set) var loaded = false
+    private var loading = false
+    fileprivate func load() {
+        guard !loading else { return }
+        loading = true
+        web.load(URLRequest(url: ReaderFiles.page))
+    }
+    fileprivate func stopped() { loading = false; loaded = false }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.frameInfo.isMainFrame, (message.body as? [String: Any])?["shell"] != nil { loaded = true }
+        reader?.userContentController(controller, didReceive: message)
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { stopped() }
+}
+
 @MainActor private final class BookReading: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     struct Note: Identifiable { let id = UUID(); let text: String; let href: String }
+    struct Picture: Identifiable { let id = UUID(); let image: UIImage; let caption: String }
     @Published private(set) var chapters: [ReaderChapter] = []
+    private var starts: [Int: Int] = [:]
     @Published private(set) var chapter: Int?
     @Published private(set) var place = ReaderPlace()
     @Published private(set) var ready = false
@@ -159,64 +194,84 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     @Published private(set) var results: [ReaderMatch] = []
     @Published private(set) var searching = false
     @Published private(set) var searched = ""
+    /// Whether the book can run down the screen instead of turning; upright and fixed pages cannot.
+    @Published private(set) var scrolls = true
+    @Published private(set) var paired = false
     @Published var note: Note?
+    @Published var picture: Picture?
     @Published var controls = true
     let source: ReadingSource
     let hardware = ReaderHardware()
     private let api: APIClient
     private let store: ReadingStore
-    private let files = ReaderFiles()
+    private let shell = ReaderShell.take()
+    private var files: ReaderFiles { shell.files }
     private(set) lazy var web: WKWebView = {
-        let web = files.makeWebView(WeakMessages(self))
+        let web = shell.web
+        shell.reader = self
         web.accessibilityIdentifier = source.ebook.format + "-document"
         web.navigationDelegate = self
         return web
     }()
+    private(set) lazy var turner = PageTurner(web: web, book: .init(
+        peek: { [weak self] in await self?.ask("return await reader.peek(forward)", ["forward": $0]) as? Bool ?? false },
+        settle: { [weak self] in _ = await self?.ask("await reader.settle(turned)", ["turned": $0]) },
+        handled: { [weak self] in self?.controls = false }))
     private var task: Task<Void, Never>?
+    /// From asking for the book until the page has it on show or gives up.
+    private var opening = false
     private var generation = UUID()
-    private var shell = false
     private var restarts = 0
     private var searchID = 0
     private var style: Style?
     private var pending: Opening?
-    private struct Opening: Encodable { let format: String; let location: String?; let style: Style }
+    private struct Opening: Encodable { let format: String; let location: String?; let style: Style; let counted: [PageCounts.Count] }
     struct Style: Encodable, Equatable {
-        let foreground: String, link: String, highlight: String, override: Bool, font: String
-        let scale: Double, spacing: Double, stroke: Double, gap: Double
-        let justified: Bool, spread: String, animated: Bool
-        init(_ preferences: ReaderPreferences, palette: ReaderPalette, animated: Bool) {
-            foreground = ReaderPalette.css(palette.text); link = ReaderPalette.css(palette.accent); override = palette.overrides
+        struct Insets: Encodable, Equatable { let top: Double, bottom: Double, left: Double, right: Double }
+        let page: String, foreground: String, secondary: String, link: String, highlight: String, dark: Bool, override: Bool, font: String
+        let scale: Double, spacing: Double, stroke: Double, letters: Double, words: Double, margin: Double
+        let justified: Bool, spread: String, flow: String, locale: String, insets: Insets
+        init(_ preferences: ReaderPreferences, palette: ReaderPalette, edges: EdgeInsets, language: NativeLanguage) {
+            page = ReaderPalette.css(palette.page); foreground = ReaderPalette.css(palette.text); secondary = ReaderPalette.css(palette.secondary)
+            link = ReaderPalette.css(palette.accent); dark = palette.dark; override = palette.overrides
             highlight = palette.dark ? "#b98a2f" : "#ffd84d"
             font = preferences.readerFont.css; scale = preferences.scale; spacing = preferences.spacing; stroke = preferences.stroke
-            gap = preferences.margins == "narrow" ? 4.5 : preferences.margins == "wide" ? 13 : 8
-            justified = preferences.justified; spread = preferences.spread; self.animated = animated
+            letters = preferences.letters; words = preferences.words
+            margin = preferences.margins == "narrow" ? 5 : preferences.margins == "wide" ? 12 : 8
+            justified = preferences.justified; spread = preferences.spread; flow = preferences.pageMotion == .scroll ? "scroll" : "paged"
+            locale = language.locale.identifier
+            let flipped = language.isRightToLeft
+            insets = .init(top: edges.top, bottom: edges.bottom, left: flipped ? edges.trailing : edges.leading, right: flipped ? edges.leading : edges.trailing)
         }
     }
     init(source: ReadingSource, api: APIClient, store: ReadingStore) { self.source = source; self.api = api; self.store = store }
 
     func open(_ style: Style) {
         self.style = style
-        guard task == nil, !ready else { return }
-        hardware.attach(to: web) { [weak self] forward in if self?.ready == true { self?.turn(forward) } }
+        guard !opening, !ready else { return }
+        opening = true
+        hardware.attach(to: web) { [weak self] forward in if self?.ready == true { self?.controls = false; self?.turn(forward) } }
         let id = UUID(); generation = id
         error = nil
-        if !shell { web.load(URLRequest(url: ReaderFiles.page)) }
+        shell.load()
         task = Task {
             defer { if generation == id { task = nil } }
             do {
                 let (data, saved) = try await source.load(api: api, store: store)
                 guard generation == id, let style = self.style else { throw CancellationError() }
                 files.book = data
-                pending = Opening(format: source.ebook.format, location: saved.flatMap { $0.location.isEmpty ? nil : $0.location }, style: style)
+                counts = PageCounts(book: source.itemID + "/" + source.ebook.ino + "/" + String(data.count))
+                pending = Opening(format: source.ebook.format, location: saved.flatMap { $0.location.isEmpty ? nil : $0.location }, style: style, counted: counts?.known ?? [])
                 openPending()
-            } catch { if !(error is CancellationError), generation == id { self.error = error.localizedDescription } }
+            } catch { if generation == id { opening = false; if !(error is CancellationError) { self.error = error.localizedDescription } } }
         }
     }
     private func openPending() {
-        guard shell, let pending else { return }
+        guard shell.loaded, let pending else { return }
         self.pending = nil
         call("openBook", pending)
     }
+    func look(_ look: PageTurner.Look) { turner.look = look; files.pinned = look.motion != .scroll; if files.pinned { web.scrollView.contentOffset = .zero } }
     func restyle(_ style: Style) {
         guard style != self.style else { return }
         self.style = style
@@ -224,50 +279,78 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     }
     func close() {
         hardware.detach()
-        generation = UUID(); task?.cancel(); task = nil
+        generation = UUID(); task?.cancel(); task = nil; opening = false
         web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
         web.stopLoading(); web.navigationDelegate = nil; files.book = nil
     }
 
-    func turn(_ forward: Bool) { call("turn", forward) }
-    func seek(_ fraction: Double) { call("goToFraction", fraction) }
-    func goBack() { call("goBack", 0) }
-    func go(to chapter: ReaderChapter) { call("goToChapter", chapter.id) }
-    func follow(_ note: Note) { self.note = nil; call("openNote", note.href) }
+    private var counts: PageCounts?
+    private var pages: Pages?
+    private struct Pages { let total: Int; let sections: [[Double]] }
+    func turn(_ forward: Bool) { if ready { turner.turn(forward) } }
+    func seek(_ fraction: Double) { jump("goToFraction(fraction)", ["fraction": fraction]) }
+    func goBack() { jump("goBack()") }
+    func go(to chapter: ReaderChapter) { jump("goToChapter(id)", ["id": chapter.id]) }
+    func follow(_ note: Note) { self.note = nil; follow(note.href) }
+    private func follow(_ href: String) { jump("goToLink(href)", ["href": href]) }
+    private func jump(_ script: String, _ arguments: [String: Any] = [:]) {
+        turner.jump { [weak self] in _ = await self?.ask("await reader." + script, arguments) }
+    }
+    private func ask(_ script: String, _ arguments: [String: Any]) async -> Any? {
+        await withCheckedContinuation { continuation in
+            web.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { continuation.resume(returning: try? $0.get()) }
+        }
+    }
     private var places: [Int: String] = [:]
-    func go(to match: ReaderMatch) { if let place = places[match.id] { call("goToResult", place) } }
+    /// The controls would cover a match near the foot of the page.
+    func go(to match: ReaderMatch) { controls = false; if let place = places[match.id] { jump("goToResult(place)", ["place": place]) } }
     func search(_ text: String) {
         searchID += 1; results = []; places = [:]; searched = text
         searching = !text.isEmpty
         call("search", searchID, text)
     }
-    /// The chapter a spot in the book falls in, for the scrubber.
-    func describe(_ fraction: Double) -> String {
-        let percent = ReaderText.percent(fraction)
-        guard let start = chapters.last(where: { ($0.start ?? 2) <= fraction + 1e-6 })?.start else { return percent }
+    /// The chapter and the page a spot in the book falls on, for the scrubber.
+    func describe(_ fraction: Double) -> ReaderSpot {
+        let detail = page(at: fraction).map { NativeStrings.current("Page {0} of {1}", $0, pages?.total ?? 0) } ?? ReaderText.percent(fraction)
+        guard let start = chapters.last(where: { ($0.start ?? 2) <= fraction + 1e-6 })?.start else { return .init(title: "", detail: detail) }
         // Chapters inside one file are only known to start where the file does, so which of them this is cannot be told.
         let same = chapters.filter { $0.start == start }
-        guard let chapter = same.first, !same.dropFirst().contains(where: { $0.level <= chapter.level }) else { return percent }
-        return chapter.title + " · " + percent
+        guard let chapter = same.first, !same.dropFirst().contains(where: { $0.level <= chapter.level }) else { return .init(title: "", detail: detail) }
+        return .init(title: chapter.title, detail: detail)
+    }
+    private func page(at fraction: Double) -> Int? {
+        guard let pages, let index = pages.sections.lastIndex(where: { $0[0] <= fraction + 1e-9 }) else { return nil }
+        let section = pages.sections[index], end = pages.sections.indices.contains(index + 1) ? pages.sections[index + 1][0] : 1
+        let within = end > section[0] ? (fraction - section[0]) / (end - section[0]) : 0
+        return min(pages.total, Int(section[1] + min(max(0, section[2] - 1), (within * section[2] + 1e-6).rounded(.down))) + 1)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let value = message.body as? [String: Any] else { return }
-        if value["shell"] != nil { shell = true; openPending() }
+        if value["shell"] != nil { openPending() }
         if let items = value["contents"] as? [[String: Any]] {
             chapters = items.compactMap { item in
                 guard let id = item["id"] as? Int, let title = item["title"] as? String, !title.isEmpty else { return nil }
                 let start = item["start"] as? Double ?? -1
                 return ReaderChapter(id: id, title: title, level: item["level"] as? Int ?? 0, start: start < 0 ? nil : start)
             }
+            label()
             place.rightToLeft = value["rightToLeft"] as? Bool ?? false
+            scrolls = value["scrolls"] as? Bool ?? false
         }
         if let warned = value["warning"] as? Bool {
             locationWarning = warned ? NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.") : nil
         }
         if let moved = value["place"] as? [String: Any] { arrived(moved) }
-        if value["ready"] != nil { ready = true; error = nil; restarts = 0; if let style { call("setStyle", style) } }
-        if let tapped = value["tapped"] as? String { controls = tapped == "middle" ? !controls : false }
+        if value["ready"] != nil { ready = true; opening = false; error = nil; restarts = 0; if let style { call("setStyle", style) } }
+        if let tapped = value["tapped"] as? String { touched(tapped) }
+        if let selecting = value["selecting"] as? Bool { turner.selecting = selecting }
+        if let href = value["follow"] as? String { follow(href) }
+        if let counted = value["counted"] as? [String: Any] { counts?.add(counted) }
+        if let counted = value["pages"] as? [String: Any] { numbered(counted) }
+        if let source = (value["picture"] as? String)?.components(separatedBy: ";base64,").last, let data = Data(base64Encoded: source), let image = UIImage(data: data) {
+            picture = Picture(image: image, caption: value["caption"] as? String ?? "")
+        }
         if let found = value["note"] as? [String: String], let text = found["text"], let href = found["href"] { note = Note(text: text, href: href) }
         if let link = (value["link"] as? String).flatMap(URL.init), ["http", "https", "mailto"].contains(link.scheme?.lowercased() ?? "") { UIApplication.shared.open(link) }
         if let found = value["results"] as? [[String: String]], value["search"] as? Int == searchID {
@@ -279,19 +362,44 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         }
         if value["searched"] as? Int == searchID { searching = false }
         if value["stopped"] != nil { ready = false; error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.") }
-        if let failure = value["error"] as? String, !ready { error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), failure) }
+        if let failure = value["error"] as? String, !ready { opening = false; error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), failure) }
+    }
+    private func touched(_ part: String) {
+        let preferences = ReaderPreferenceStore.shared.value
+        guard part != "middle", turner.look.motion != .scroll else { controls.toggle(); return }
+        controls = false
+        turn((part == "right") != place.rightToLeft || preferences.bothMargins)
+    }
+    /// Every page is known, so the contents and the scrubber can name them.
+    private func numbered(_ counted: [String: Any]) {
+        guard let total = counted["total"] as? Int, let sections = counted["sections"] as? [[Double]], sections.allSatisfy({ $0.count == 3 }) else { return }
+        pages = total > 0 ? Pages(total: total, sections: sections) : nil
+        starts = Dictionary((counted["chapters"] as? [[Int]] ?? []).compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }, uniquingKeysWith: { first, _ in first })
+        label()
+    }
+    /// The page each chapter starts on, or how far into the book until the pages are known. Chapters inside one file
+    /// then share the file's place, which only says something about the first of them.
+    private func label() {
+        var last: Double?
+        chapters = chapters.map {
+            var chapter = $0
+            chapter.label = starts[chapter.id].map(String.init) ?? (chapter.start == last ? nil : chapter.start.map(ReaderText.percent))
+            last = chapter.start ?? last
+            return chapter
+        }
     }
     private func arrived(_ moved: [String: Any]) {
         guard let fraction = moved["fraction"] as? Double, fraction.isFinite, (0...1).contains(fraction) else { return }
-        let left = moved["left"] as? Int ?? -1, back = moved["back"] as? Double ?? -1
+        let left = moved["left"] as? Int ?? -1, back = moved["back"] as? Double ?? -1, backPage = moved["backPage"] as? Int ?? 0, page = moved["page"] as? Int ?? 0, total = moved["pages"] as? Int ?? 0
         chapter = (moved["chapterID"] as? Int).flatMap { $0 < 0 ? nil : $0 }
+        paired = moved["paired"] as? Bool ?? false
         var next = place
-        next.fraction = fraction; next.chapter = moved["chapter"] as? String ?? ""; next.position = ReaderText.percent(fraction)
+        next.fraction = fraction; next.chapter = moved["chapter"] as? String ?? ""
+        next.position = page > 0 && total > 0 ? NativeStrings.current("Page {0} of {1}", page, total) : ReaderText.percent(fraction)
         next.footnote = left < 0 ? "" : left == 0 ? NativeStrings.current("Last page in chapter") : left == 1 ? NativeStrings.current("1 page left in chapter") : NativeStrings.current("{0} pages left in chapter", left)
         next.atStart = moved["atStart"] as? Bool ?? false; next.atEnd = moved["atEnd"] as? Bool ?? false
-        next.back = back < 0 ? nil : ReaderText.percent(back)
+        next.back = back < 0 ? nil : backPage > 0 ? String(backPage) : self.page(at: back).map(String.init) ?? ReaderText.percent(back)
         place = next
-        if moved["touched"] as? Bool == true { controls = false }
         guard let location = moved["location"] as? String, validLocation(location) else { return }
         do { try source.save(location, fraction: fraction, api: api, store: store); savingError = nil }
         catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
@@ -305,7 +413,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     }
     /// The system can reclaim the page's memory; the book then opens again at the last saved place.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        ready = false; shell = false; restarts += 1
+        ready = false; opening = false; shell.stopped(); restarts += 1
         if restarts <= 2, let style { task?.cancel(); task = nil; open(style) }
         else { error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.") }
     }
@@ -317,52 +425,94 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     private struct Argument: Encodable { let value: Encodable; func encode(to encoder: Encoder) throws { try value.encode(to: encoder) } }
 }
 
+/// How many pages each chapter fills, which takes a moment to find out and stays true for the same letters on the same
+/// display. Losing the file only means counting again.
+@MainActor private final class PageCounts {
+    struct Count: Codable { let key: String; let pages: [Int]; let places: [String: Int] }
+    private(set) var known: [Count]
+    private let file: URL
+    init(book: String) {
+        let name = SHA256.hash(data: Data(book.utf8)).map { String(format: "%02x", $0) }.joined()
+        file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ReaderPages/" + name + ".json")
+        known = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Count].self, from: $0) } ?? []
+    }
+    func add(_ value: [String: Any]) {
+        guard JSONSerialization.isValidJSONObject(value), let data = try? JSONSerialization.data(withJSONObject: value), let count = try? JSONDecoder().decode(Count.self, from: data) else { return }
+        known = Array(([count] + known.filter { $0.key != count.key }).prefix(4))
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(known).write(to: file, options: .atomic)
+    }
+}
+
 private struct BookCanvas: UIViewRepresentable {
-    let web: WKWebView
-    func makeUIView(context: Context) -> WKWebView { web }
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    let turner: PageTurner
+    func makeUIView(context: Context) -> PageTurner { turner }
+    func updateUIView(_ turner: PageTurner, context: Context) {}
+}
+
+/// Scrolled text fades out before it reaches the camera and the home indicator.
+private struct ScrollEdges: View {
+    let color: Color
+    let frame: StageFrame
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [color, color.opacity(0)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom).frame(height: frame.text.top)
+            Spacer(minLength: 0)
+            LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom).frame(height: frame.text.bottom)
+        }.allowsHitTesting(false).accessibilityHidden(true)
+    }
 }
 
 struct BookReader: View {
     private enum Panel: String, Identifiable { case contents, search, settings; var id: String { rawValue } }
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.shelfAppearance) private var appearance
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var reading: BookReading
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @State private var panel: Panel?
     @State private var query = ""
+    /// What the text keeps clear of, known once the page is on the display.
+    @State private var edges: EdgeInsets?
     private let store: ReadingStore
     init(source: ReadingSource, api: APIClient, store: ReadingStore) {
         self.store = store
         _reading = StateObject(wrappedValue: BookReading(source: source, api: api, store: store))
     }
-    private var palette: ReaderPalette { preferences.value.readerTheme.palette(appearance) }
-    private var style: BookReading.Style { .init(preferences.value, palette: palette, animated: !reduceMotion) }
+    private var palette: ReaderPalette { preferences.value.palette(appearance) }
+    private var style: BookReading.Style? { edges.map { .init(preferences.value, palette: palette, edges: $0, language: l10n.language) } }
+    private var look: PageTurner.Look {
+        let motion = preferences.value.pageMotion
+        return .init(motion: motion == .scroll && !reading.scrolls ? .slide : motion, page: palette.page, dark: palette.dark, rightToLeft: reading.place.rightToLeft, paired: reading.paired)
+    }
     var body: some View {
         ReaderStage(
             store: store, title: reading.source.title, palette: palette, controls: $reading.controls, ready: reading.ready,
-            opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: { reading.open(style) },
+            opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: { if let style { reading.open(style) } },
             place: reading.place, warning: reading.locationWarning, savingError: reading.savingError,
-            turn: reading.turn, seek: reading.seek, preview: reading.describe, goBack: reading.goBack
-        ) {
-            HStack(spacing: 0) {
-                Button { panel = .search } label: { ReaderSymbol("magnifyingglass") }.accessibilityLabel(l10n("Search"))
-                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
-                Button { panel = .settings } label: { ReaderSymbol("textformat.size") }.accessibilityLabel(l10n("Reading settings"))
-            }
-        } canvas: { BookCanvas(web: reading.web) }
+            turn: reading.turn, seek: reading.seek, preview: reading.describe, goBack: reading.goBack,
+            tools: [
+                .init(title: l10n("Contents"), symbol: "list.bullet", detail: ReaderText.percent(reading.place.fraction)) { panel = .contents },
+                .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
+                .init(title: l10n("Themes & Settings"), symbol: "textformat.size") { panel = .settings },
+            ]
+        ) { frame in
+            BookCanvas(turner: reading.turner).onAppear { edges = frame.text }.onChange(of: frame.text) { edges = $0 }
+                .overlay(Group { if look.motion == .scroll { ScrollEdges(color: palette.pageColor, frame: frame) } })
+        }
             .sheet(item: $panel) { panel in
                 switch panel {
                 case .contents: ReaderContentsSheet(chapters: reading.chapters, current: reading.chapter) { reading.go(to: $0) }
                 case .search: ReaderSearchSheet(query: $query, results: reading.results, searching: reading.searching, searched: reading.searched, search: reading.search) { reading.go(to: $0) }
-                case .settings: ReaderSettingsSheet(title: l10n("Reading settings"), content: .text) { EmptyView() }
+                case .settings: ReaderThemeSheet(scrolls: reading.scrolls)
                 }
             }
             .background(EmptyView().sheet(item: $reading.note) { note in NoteSheet(note: note.text) { reading.follow(note) } })
-            .readerHardware(reading.hardware, covered: panel != nil || reading.note != nil)
-            .onAppear { reading.open(style) }
-            .onChange(of: style) { reading.restyle($0) }
+            .background(EmptyView().fullScreenCover(item: $reading.picture) { PictureViewer(image: $0.image, caption: $0.caption).nativeLocalization() })
+            .readerHardware(reading.hardware, covered: panel != nil || reading.note != nil || reading.picture != nil)
+            .onChange(of: panel) { if $0 == .settings { reading.controls = false } }
+            .onAppear { reading.look(look) }
+            .onChange(of: look) { reading.look($0) }
+            .onChange(of: style) { if let style = $0 { if reading.ready { reading.restyle(style) } else { reading.open(style) } } }
             .onDisappear { reading.close() }
     }
 }

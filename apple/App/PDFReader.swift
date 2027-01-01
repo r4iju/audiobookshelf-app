@@ -20,6 +20,24 @@ import PDFKit
     }
 }
 
+/// PDFKit's own gestures keep a tap recognizer busy for up to 0.4 s, and it misses the next tap. This one never finishes, so it hears every tap.
+private final class MarginTap: UIGestureRecognizer {
+    var tapped: ((CGPoint) -> Void)?
+    private var start: (point: CGPoint, time: TimeInterval)?
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        start = event.allTouches?.count == 1 ? touches.first.map { ($0.location(in: view), $0.timestamp) } : nil
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let start, let now = touches.first?.location(in: view), hypot(now.x - start.point.x, now.y - start.point.y) > 10 { self.start = nil }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let start, let touch = touches.first, event.allTouches?.count == 1, touch.timestamp - start.time < 0.5 { tapped?(start.point) }
+        start = nil
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { start = nil }
+    override func reset() { start = nil }
+}
+
 @MainActor private final class PDFReading: NSObject, ObservableObject, UIGestureRecognizerDelegate {
     @Published private(set) var document: PDFDocument?
     @Published private(set) var page = 1
@@ -104,12 +122,15 @@ import PDFKit
         if let root = document.outlineRoot { visit(root, 0) }
         return chapters
     }
-    var chapter: ReaderChapter? { chapters.last { ($0.label.flatMap(Int.init) ?? .max) <= page } }
+    var chapter: ReaderChapter? { chapter(at: page) }
+    func chapter(at page: Int) -> ReaderChapter? { chapters.last { ($0.label.flatMap(Int.init) ?? .max) <= page } }
     func attach(_ view: RestoringPDFView) {
         self.view = view
         restoring = true
         view.document = document
         view.resized = { [weak self] in self?.configureDisplay() }
+        let margin = MarginTap(); margin.delegate = self; margin.tapped = { [weak self] in self?.tapped(at: $0) }
+        view.addGestureRecognizer(margin)
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.delegate = self
         let double = UITapGestureRecognizer(target: self, action: nil); double.numberOfTapsRequired = 2; double.delegate = self; double.cancelsTouchesInView = false
         single.require(toFail: double)
@@ -229,15 +250,25 @@ import PDFKit
         guard paired, let view, view.scaleFactor <= view.scaleFactorForSizeToFit * 1.05 else { return }
         controls = false; turn(gesture.direction == .left)
     }
-    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+    @objc private func tapped(_ gesture: UITapGestureRecognizer) { tapped(at: gesture.location(in: view)) }
+    private func tapped(at point: CGPoint) {
         guard let view else { return }
-        let point = gesture.location(in: view), across = point.x / max(view.bounds.width, 1)
+        let across = point.x / max(view.bounds.width, 1)
         if view.areaOfInterest(for: point).contains(.linkArea) { return }
-        let zoomed = view.scaleFactor > view.scaleFactorForSizeToFit * 1.05
-        guard !continuous, !zoomed, across < 0.2 || across > 0.8 else { controls.toggle(); return }
-        controls = false; turn(across > 0.8)
+        guard turns(at: across) else { controls.toggle(); return }
+        // PDFKit would zoom at the second of two quick taps.
+        for case let tap as UITapGestureRecognizer in view.gestureRecognizers ?? [] where tap.numberOfTapsRequired == 2 { tap.isEnabled = false; tap.isEnabled = true }
+        controls = false; turn(across > 0.8 || ReaderPreferenceStore.shared.value.bothMargins)
+    }
+    private func turns(at across: CGFloat) -> Bool {
+        guard let view, !continuous, view.scaleFactor <= view.scaleFactorForSizeToFit * 1.05 else { return false }
+        return across < 0.2 || across > 0.8
     }
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let view, gesture is UITapGestureRecognizer || gesture is MarginTap else { return true }
+        return turns(at: touch.location(in: view).x / max(view.bounds.width, 1)) == (gesture is MarginTap)
+    }
     enum ReaderFailure: LocalizedError {
         case invalidPDF
         var errorDescription: String? { NativeStrings.current("This PDF could not be opened. It may be damaged or require a password. Check the original file and retry.") }
@@ -285,24 +316,23 @@ struct PDFReader: View {
     }
     private var place: ReaderPlace {
         let text = reading.count == 0 ? "" : l10n("Page {0} of {1}", reading.page, reading.count)
-        return ReaderPlace(fraction: reading.count > 1 ? Double(reading.page - 1) / Double(reading.count - 1) : 0, chapter: reading.chapter?.title ?? "", position: text, footnote: text,
+        return ReaderPlace(fraction: reading.count > 1 ? Double(reading.page - 1) / Double(reading.count - 1) : 0, chapter: reading.chapter?.title ?? "", position: text, pageLabel: text,
                            atStart: reading.page <= 1, atEnd: reading.atEnd, back: reading.back.map { l10n("Page {0} of {1}", $0, reading.count) })
     }
     private func page(at fraction: Double) -> Int { Int((fraction * Double(max(reading.count - 1, 0))).rounded()) + 1 }
     var body: some View {
         ReaderStage(
-            store: store, title: reading.source.title, palette: preferences.value.readerTheme.palette(appearance), controls: $reading.controls, ready: reading.document != nil,
+            store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.document != nil,
             opening: l10n("Opening PDF…"), error: reading.error, retry: reading.open,
             place: place, warning: reading.locationWarning, savingError: reading.savingError,
-            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { l10n("Page {0} of {1}", page(at: $0), reading.count) }, goBack: reading.goBack
-        ) {
-            HStack(spacing: 0) {
-                Button { panel = .search } label: { ReaderSymbol("magnifyingglass") }.accessibilityLabel(l10n("Search"))
-                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
-                Button { panel = .settings } label: { ReaderSymbol("slider.horizontal.3") }.accessibilityLabel(l10n("Page actions"))
-            }
-        } canvas: {
-            if reading.document != nil { NativePDFCanvas(reading: reading) } else { Color.clear }
+            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: reading.chapter(at: page(at: $0))?.title ?? "", detail: l10n("Page {0} of {1}", page(at: $0), reading.count)) }, goBack: reading.goBack,
+            tools: [
+                .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
+                .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
+                .init(title: l10n("Page actions"), symbol: "slider.horizontal.3") { panel = .settings },
+            ]
+        ) { frame in
+            if reading.document != nil { NativePDFCanvas(reading: reading).padding(frame.picture) } else { Color.clear }
         }
             .sheet(item: $panel) { panel in
                 switch panel {

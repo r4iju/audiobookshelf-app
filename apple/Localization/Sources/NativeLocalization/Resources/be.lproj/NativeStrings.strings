@@ -2,6 +2,7 @@
 "+{0} this year" = "+{0} за гэты год";
 "1 book" = "1 кніга";
 "1 episode" = "1 выпуск";
+"1 page left in chapter" = "Засталася 1 старонка ў раздзеле";
 "1 title" = "1 твор";
 "A downloaded file is missing. Retry to restore it; existing files are retained." = "Спампаваны файл адсутнічае. Паўтарыце спробу, каб аднавіць яго; наяўныя файлы захаваны.";
 "A migrated file changed while it was carried over. It was not used." = "Перанесены файл змяніўся падчас пераносу, таму ён не выкарыстаны.";
@@ -28,6 +29,7 @@
 "An earlier save of this title got no answer, so newer listening stays on this TV. Settings shows how to send it." = "Сервер не адказаў на папярэдняе захаванне гэтага твора, таму навейшае праслухоўванне застаецца на гэтым тэлевізары. Як яго адправіць, паказана ў Наладах.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything newer. Newer progress is kept on this device and sent once a server restart is confirmed." = "Сервер не адказаў на папярэдняе захаванне прагрэсу гэтага твора і ўсё яшчэ можа ўжыць яго паверх навейшых даных. Навейшы прагрэс захоўваецца на гэтай прыладзе і будзе адпраўлены пасля пацвярджэння перазапуску сервера.";
 "An earlier save of this title's progress got no answer, and the server may still apply it over anything sent after it. Later progress is kept on this device until a restart of the Audiobookshelf server is confirmed." = "Сервер не адказаў на папярэдняе захаванне прагрэсу гэтага твора і ўсё яшчэ можа ўжыць яго паверх усяго, што было адпраўлена пазней. Пазнейшы прагрэс захоўваецца на гэтай прыладзе, пакуль не будзе пацверджаны перазапуск сервера Audiobookshelf.";
+"Appearance" = "Выгляд";
 "Apple TV" = "Apple TV";
 "Ascending order" = "Па ўзрастанні";
 "Ask for the server restart first, restart the Audiobookshelf server, then confirm it." = "Спачатку запытайце перазапуск сервера, перазапусціце сервер Audiobookshelf, потым пацвердзіце гэта.";
@@ -46,6 +48,7 @@
 "Book progress" = "Прагрэс кнігі";
 "Book {0}" = "Кніга {0}";
 "Books, podcasts, authors, series…" = "Кнігі, падкасты, аўтары, серыі…";
+"Brightness" = "Яркасць";
 "Browser sign-in was canceled. Your saved account is retained." = "Уваход праз браўзер скасаваны. Захаваны ўліковы запіс не зменены.";
 "Buffering" = "Буферызацыя";
 "Cancel download" = "Скасаваць спампоўку";
@@ -78,8 +81,10 @@
 "Couldn't open this part of your library" = "Не ўдалося адкрыць гэты раздзел бібліятэкі";
 "Create podcast" = "Стварыць падкаст";
 "Creating image" = "Стварэнне выявы";
+"Curl" = "Загіб";
 "Custom duration in seconds" = "Свая працягласць у секундах";
 "Custom speed: {0}×" = "Свая хуткасць: {0}×";
+"Customize" = "Наладзіць";
 "Delete collection" = "Выдаліць калекцыю";
 "Delete collection?" = "Выдаліць калекцыю?";
 "Delete playlist" = "Выдаліць плэй-ліст";
@@ -112,6 +117,7 @@
 "Events stay on this device. Passwords, tokens and address credentials are removed before they are saved." = "Падзеі захоўваюцца толькі на гэтай прыладзе. Паролі, токены і ўліковыя даныя ў адрасах выдаляюцца перад захаваннем.";
 "Every playable title in this group is finished." = "Усе даступныя для прайгравання творы ў гэтай групе завершаны.";
 "Export your data from the previous app, then choose the export package here." = "Экспартуйце даныя з папярэдняй праграмы, потым выберыце тут пакет экспарту.";
+"Fade" = "Згасанне";
 "Fade audio in the last minute" = "Плаўна сцішаць у апошнюю хвіліну";
 "Failed" = "Памылка";
 "Feed episodes" = "Выпускі стужкі";
@@ -142,6 +148,9 @@
 "Just started" = "Толькі пачата";
 "Keep your listening" = "Захавайце сваё праслухоўванне";
 "Languages" = "Мовы";
+"Larger text" = "Большы тэкст";
+"Last page in chapter" = "Апошняя старонка раздзела";
+"Letter spacing" = "Інтэрвал паміж літарамі";
 "Listen on the big screen" = "Слухайце на вялікім экране";
 "Listening" = "Праслухоўванне";
 "Listening could not be saved on this device: {0}" = "Не ўдалося захаваць праслухоўванне на гэтай прыладзе: {0}";
@@ -207,6 +216,7 @@
 "Opens the share sheet with this image and a text summary." = "Адкрывае меню «Абагуліць» з гэтай выявай і тэкставым зводам.";
 "Page" = "Старонка";
 "Page fit" = "Маштаб старонкі";
+"Page turning" = "Перагортванне";
 "Page {0} of {1}" = "Старонка {0} з {1}";
 "Pages" = "Старонкі";
 "Pause collection" = "Прыпыніць калекцыю";
@@ -244,6 +254,7 @@
 "Reading could not be saved on this device: {0}" = "Не ўдалося захаваць чытанне на гэтай прыладзе: {0}";
 "Reading could not be saved: {0}" = "Не ўдалося захаваць чытанне: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Чытанне захавана на гэтай прыладзе і чакае сінхранізацыі: {0}";
+"Reading menu" = "Меню чытання";
 "Reading progress" = "Прагрэс чытання";
 "Ready" = "Гатова";
 "Ready to import" = "Гатова да імпарту";
@@ -255,6 +266,7 @@
 "Repair and retry import" = "Выправіць і паўтарыць імпарт";
 "Repeated {0} times" = "Паўтораў: {0}";
 "Report" = "Справаздача";
+"Reset theme" = "Скінуць тэму";
 "Reset timer" = "Скінуць таймер";
 "Restart playback" = "Перазапусціць прайграванне";
 "Restart the server" = "Перазапусціць сервер";
@@ -287,6 +299,7 @@
 "Saves waiting" = "Чаканыя захаванні";
 "Saving changes…" = "Захаванне змен…";
 "Saving your progress…" = "Захаванне прагрэсу…";
+"Scroll" = "Пракрутка";
 "Search podcasts" = "Пошук падкастаў";
 "Search this book" = "Пошук у кнізе";
 "Searching your library…" = "Пошук у бібліятэцы…";
@@ -331,6 +344,8 @@
 "Sleep at chapter end" = "Сон у канцы раздзела";
 "Sleep at end of chapter" = "Сон у канцы раздзела";
 "Sleep in {0}" = "Сон праз {0}";
+"Slide" = "Слізганне";
+"Smaller text" = "Меншы тэкст";
 "Some additions include" = "Сярод навінак";
 "Some books finished this year" = "Некаторыя кнігі, завершаныя ў гэтым годзе";
 "Some imported files need repair. Choose the original export again. Your saved data is retained." = "Некаторыя імпартаваныя файлы трэба выправіць. Выберыце зыходны экспарт зноў. Захаваныя даныя не зменены.";
@@ -358,6 +373,7 @@
 "Sync" = "Сінхранізацыя";
 "System" = "Сістэма";
 "System default" = "Як у сістэме";
+"Tap either margin for the next page" = "Дакрананне да любога поля адкрывае наступную старонку";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Пульт Apple TV на iPhone прапануе клавіятуру для зручнага ўводу.";
 "The audio files stay in your library." = "Аўдыяфайлы застануцца ў бібліятэцы.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Не ўдалося праверыць адказ уваходу праз браўзер. Паўтарыце ўваход і праверце перанакіраванні OpenID на серверы.";
@@ -403,6 +419,7 @@
 "The signed-in account changed; the rest waits for its own account." = "Уліковы запіс для ўваходу змяніўся; астатняе чакае свайго ўліковага запісу.";
 "The slug had to be modified. Check it, then open the feed again." = "Ідэнтыфікатар давялося змяніць. Праверце яго, потым зноў адкрыйце стужку.";
 "The username or password was not accepted." = "Імя карыстальніка або пароль не прыняты.";
+"Themes & Settings" = "Тэмы і налады";
 "There is not enough storage on this device for this download. Free up space, then retry." = "На гэтай прыладзе недастаткова месца для гэтай спампоўкі. Вызваліце месца і паўтарыце спробу.";
 "This Apple TV does not trust the server’s HTTPS certificate. Install and trust your certificate authority profile on the TV, or use the server’s local HTTP address." = "Гэта Apple TV не давярае сертыфікату HTTPS сервера. Усталюйце на тэлевізар профіль свайго цэнтра сертыфікацыі і ўключыце давер да яго або выкарыстайце лакальны адрас HTTP сервера.";
 "This PDF could not be opened. It may be damaged or require a password. Check the original file and retry." = "Не ўдалося адкрыць гэты PDF. Магчыма, ён пашкоджаны або абаронены паролем. Праверце зыходны файл і паўтарыце спробу.";
@@ -449,6 +466,7 @@
 "Version" = "Версія";
 "While listening" = "Падчас праслухоўвання";
 "Wi-Fi only" = "Толькі Wi-Fi";
+"Word spacing" = "Інтэрвал паміж словамі";
 "Working on your import…" = "Выконваецца імпарт…";
 "Your account is not allowed to do this on the server." = "Вашаму ўліковаму запісу не дазволена выконваць гэта дзеянне на серверы.";
 "Your books. Your server.\nListen wherever the day takes you." = "Вашы кнігі. Ваш сервер.\nСлухайце, куды б ні завёў вас дзень.";
@@ -476,6 +494,11 @@
 "session" = "сеанс";
 "sessions" = "сеансы";
 "supplementary PDF" = "дадатковы PDF";
+"theme::Bold" = "Тлустая";
+"theme::Calm" = "Спакойная";
+"theme::Focus" = "Засяроджанасць";
+"theme::Paper" = "Папера";
+"theme::Quiet" = "Ціхая";
 "theme::System" = "Сістэмная";
 "this download" = "гэта спампоўка";
 "this listening session" = "гэты сеанс праслухоўвання";
@@ -512,6 +535,7 @@
 "{0} of {1} files saved" = "Захавана файлаў: {0} з {1}";
 "{0} of {1} listened" = "Праслухана {0} з {1}";
 "{0} on {1}" = "{0} на {1}";
+"{0} pages left in chapter" = "Засталося старонак у раздзеле: {0}";
 "{0} podcast minutes" = "Падкасты: {0} хв";
 "{0} podcasts" = "Падкастаў: {0}";
 "{0} seconds" = "{0} с";

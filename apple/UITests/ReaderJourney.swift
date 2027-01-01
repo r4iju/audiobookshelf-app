@@ -13,7 +13,7 @@ import XCTest
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
         app.buttons["Next page"].tap()
         XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 5))
-        app.buttons["Close reader"].tap()
+        readerControls(app).buttons["Close reader"].tap()
         XCTAssertTrue(app.buttons["read-book"].waitForExistence(timeout: 5))
     }
 
@@ -34,7 +34,7 @@ import XCTest
             if try await !fixtureObservations().readingProgress.isEmpty { break }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        app.buttons["Close reader"].tap(); app.buttons["Download for offline"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap(); app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-book-0"].waitForExistence(timeout: 45))
         try await FixtureControl.configure("offline-library")
@@ -69,7 +69,7 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
-        app.buttons["Reading settings"].tap()
+        customizeReader(app)
         let mode = app.buttons["reader-volume-mode"]
         reveal(mode, in: app)
         guard mode.exists else { return XCTFail("Reading settings must offer volume buttons") }
@@ -79,9 +79,9 @@ import XCTest
         app.terminate(); app.launchArguments = []; app.launch()
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
-        app.buttons["Reading settings"].tap()
+        customizeReader(app)
         XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Mirrored"))
-        XCTAssertEqual(app.switches["Use volume buttons to navigate during playback"].value as? String, "1")
+        XCTAssertEqual(reveal(app.switches["Use volume buttons to navigate during playback"], in: app).value as? String, "1")
     }
     func testRestoredEPUBPassagePublishesCorrectedPercentage() async throws {
         try await FixtureControl.configure("epub-reader")
@@ -89,7 +89,7 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
-        app.buttons["Contents"].tap(); app.buttons["Second chapter"].tap()
+        openReaderTool("Contents", in: app); app.buttons["Second chapter"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
         for _ in 0..<30 {
             if (try await fixtureObservations().readingProgress.first?.ebookProgress ?? 0) > 0 { break }
@@ -114,7 +114,7 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 15))
-        app.sliders["reader-scrubber"].adjust(toNormalizedSliderPosition: 0.8)
+        readerControls(app).sliders["reader-scrubber"].adjust(toNormalizedSliderPosition: 0.8)
         var jumped = 0.0
         for _ in 0..<50 {
             jumped = try await fixtureObservations().readingProgress.first?.ebookProgress ?? 0
@@ -165,17 +165,17 @@ import XCTest
         }, object: app.staticTexts["reader-audio-elapsed"])
         await fulfillment(of: [advanced], timeout: 10)
         app.buttons["reader-pause-playback"].tap()
-        app.buttons["Reading settings"].tap()
+        customizeReader(app)
         let awake = app.switches["Keep screen awake"]
         reveal(awake, in: app)
         guard awake.exists else { return XCTFail("Reading settings must offer to keep the screen awake") }
         awake.switches.firstMatch.tap(); XCTAssertEqual(awake.value as? String, "1")
         closeSheet(app)
-        app.buttons["Contents"].tap(); app.buttons["Second chapter"].tap()
+        openReaderTool("Contents", in: app); app.buttons["Second chapter"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
-        app.buttons["Close reader"].tap(); app.buttons["Read EPUB"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
-        app.buttons["Reading settings"].tap()
+        customizeReader(app)
         XCTAssertEqual(reveal(app.switches["Keep screen awake"], in: app).value as? String, "1")
     }
     func testInvalidEPUBRecoveryOpensLongDocument() async throws {
@@ -188,7 +188,7 @@ import XCTest
         try await FixtureControl.configure("epub-long")
         app.buttons["Try again"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 15))
-        app.buttons["Contents"].tap(); app.buttons["Second chapter"].tap()
+        openReaderTool("Contents", in: app); app.buttons["Second chapter"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 15))
         try await Task.sleep(nanoseconds: 500_000_000)
         let prior = try await fixtureObservations().readingProgress.first?.ebookLocation
@@ -214,7 +214,7 @@ import XCTest
         let first = app.staticTexts["First passage by the window."].waitForExistence(timeout: 10)
         XCTAssertTrue(first)
         guard first else { print(app.debugDescription); return }
-        app.buttons["Contents"].tap(); app.buttons["Second chapter"].tap()
+        openReaderTool("Contents", in: app); app.buttons["Second chapter"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
         var location: String?
         for _ in 0..<30 {
@@ -223,7 +223,7 @@ import XCTest
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         XCTAssertTrue(location?.hasPrefix("epubcfi(") == true, "EPUB progress must identify the actual passage")
-        app.buttons["Close reader"].tap(); app.buttons["Download for offline"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap(); app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-book-0"].waitForExistence(timeout: 45))
         try await FixtureControl.configure("offline-library")
@@ -241,10 +241,10 @@ import XCTest
         XCTAssertTrue(app.buttons["Read PDF"].waitForExistence(timeout: 3))
         reveal(read, in: app).tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 2"].waitForExistence(timeout: 10))
-        app.buttons["Next page"].tap(); app.buttons["Close reader"].tap()
+        app.buttons["Next page"].tap(); readerControls(app).buttons["Close reader"].tap()
         app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 4 of 4"].waitForExistence(timeout: 10), "Supplementary pages must not replace primary reading progress")
-        app.buttons["Close reader"].tap(); app.buttons["Download Listening notes.pdf"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Download Listening notes.pdf"].tap()
         app.navigationBars.buttons["BackButton"].tap(); app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-book-0-notes"].waitForExistence(timeout: 45))
         try await FixtureControl.configure("offline-library")
@@ -279,7 +279,7 @@ import XCTest
         XCTAssertTrue(issued, "The older page must be in flight before advancing")
         guard issued else { return }
         app.buttons["Next page"].tap()
-        XCTAssertTrue(app.staticTexts["Page 3 of 4"].exists)
+        XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 5))
         if mode != "pdf-delayed" {
             // The older page reached the server with its answer lost and may still be applied, so the newer page
             // stays on this device until a restart asked for after it is confirmed.
@@ -288,7 +288,7 @@ import XCTest
             XCTAssertFalse(sent.contains { $0.ebookLocation == "3" }, "The newer page was sent while the older one could still be applied")
             let applied = try await fixtureObservations().readingProgress.first?.ebookLocation
             XCTAssertEqual(applied, "2", "Precondition: the server applied the older page")
-            app.buttons["Close reader"].tap()
+            readerControls(app).buttons["Close reader"].tap()
             let restart = app.buttons["restart-server"]
             for _ in 0..<6 where !restart.waitForExistence(timeout: 2) || !restart.isHittable { app.swipeUp() }
             XCTAssertTrue(restart.waitForExistence(timeout: 10), "Open details should offer a server restart once a save got no answer")
@@ -309,7 +309,7 @@ import XCTest
             }
             XCTAssertTrue(rejected, "The newer page retry must be rejected before it reaches server progress")
             try await Task.sleep(nanoseconds: 500_000_000)
-            app.buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
+            readerControls(app).buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
             XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 10))
         }
         var latest: String?
@@ -319,7 +319,7 @@ import XCTest
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         XCTAssertEqual(latest, "3", "An older publication's echo must not replace the newer local page")
-        app.buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 10))
     }
     func testPDFReadingKeepsAudioPlayingAndRetainsDisplayPreference() async throws {
@@ -337,20 +337,20 @@ import XCTest
             return seconds >= 10
         }, object: app.staticTexts["reader-audio-elapsed"])
         await fulfillment(of: [advanced], timeout: 10)
-        app.buttons["Next page"].tap(); app.buttons["reader-pause-playback"].tap()
-        app.buttons["Page actions"].tap()
+        app.buttons["Next page"].tap(); readerControls(app).buttons["reader-pause-playback"].tap()
+        openReaderTool("Page actions", in: app)
         XCTAssertEqual(app.switches["Continuous"].value as? String, "0")
         app.switches["Continuous"].switches.firstMatch.tap()
         XCTAssertEqual(app.switches["Continuous"].value as? String, "1")
         capture("Native PDF continuous reading")
         app.buttons["Done"].tap()
-        app.buttons["Next page"].tap()
-        XCTAssertTrue(app.staticTexts["Page 3 of 4"].exists)
-        app.buttons["Stop listening"].tap()
+        app.otherElements["pdf-document"].swipeUp(velocity: .slow)
+        XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 5))
+        readerControls(app).buttons["Stop listening"].tap()
         XCTAssertTrue(app.buttons["Close reader"].exists)
-        app.buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 10))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         XCTAssertEqual(app.switches["Continuous"].value as? String, "1")
         app.buttons["Done"].tap()
         XCTAssertTrue((app.otherElements["pdf-document"].value as? String)?.contains("Passage 3") == true)
@@ -388,11 +388,11 @@ import XCTest
         app.buttons["Open downloads"].firstMatch.tap(); app.buttons["offline-book-0"].tap(); app.buttons["read-downloaded-ebook"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
         app.buttons["Next page"].tap()
-        XCTAssertTrue(app.staticTexts["Page 2 of 4"].exists)
+        XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 5))
         let unpublished = try await fixtureObservations().readingProgress
         XCTAssertTrue(unpublished.isEmpty, "Page publication must wait for unsent audio, rather than advancing its shared timestamp")
         try await FixtureControl.configure("pdf-reader")
-        app.buttons["Close reader"].tap(); app.navigationBars.buttons["BackButton"].tap(); app.buttons["Done"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.navigationBars.buttons["BackButton"].tap(); app.buttons["Done"].tap()
         app.buttons["mini-player"].tap(); app.buttons["Close playback"].tap()
         for _ in 0..<30 {
             if !(try await fixtureObservations().readingProgress).isEmpty { break }
@@ -415,7 +415,7 @@ import XCTest
         try await FixtureControl.configure("pdf-long")
         app.buttons["Try again"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 120"].waitForExistence(timeout: 10))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         let page = app.textFields["reader-page"]
         XCTAssertTrue(page.waitForExistence(timeout: 3), "Long documents need direct page navigation")
         guard page.exists else { return }
@@ -423,9 +423,9 @@ import XCTest
         app.buttons["Go to page"].tap()
         XCTAssertTrue(app.staticTexts["Page 119 of 120"].waitForExistence(timeout: 3))
         app.buttons["Next page"].tap()
-        XCTAssertTrue(app.staticTexts["Page 120 of 120"].exists)
+        XCTAssertTrue(app.staticTexts["Page 120 of 120"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Next page"].isEnabled)
-        app.buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 120 of 120"].waitForExistence(timeout: 10))
     }
     func testPDFPageRotationAndPositionSurviveDownloadedOfflineRelaunch() async throws {
@@ -441,11 +441,11 @@ import XCTest
         XCTAssertTrue(app.otherElements["pdf-document"].exists)
         app.buttons["Next page"].tap()
         XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 3))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         app.buttons["Rotate page"].tap()
         XCTAssertTrue(app.staticTexts["Rotation 90°"].exists)
         app.buttons["Done"].tap()
-        app.buttons["Close reader"].tap()
+        readerControls(app).buttons["Close reader"].tap()
         app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Downloads"].tap()
@@ -454,7 +454,7 @@ import XCTest
         app.terminate(); app.launchArguments = []; app.launch()
         app.buttons["Open downloads"].firstMatch.tap(); app.buttons["offline-book-0"].tap(); app.buttons["read-downloaded-ebook"].tap()
         XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 10))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         XCTAssertTrue(app.staticTexts["Rotation 90°"].exists)
         app.buttons["Done"].tap()
         app.terminate(); app.launch()
@@ -473,8 +473,8 @@ import XCTest
         app.buttons["Open downloads"].firstMatch.tap(); app.buttons["offline-book-0"].tap(); app.buttons["read-downloaded-ebook"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
         app.buttons["Next page"].tap(); app.buttons["Next page"].tap()
-        XCTAssertTrue(app.staticTexts["Page 3 of 4"].exists)
-        app.buttons["Close reader"].tap(); app.terminate()
+        XCTAssertTrue(app.staticTexts["Page 3 of 4"].waitForExistence(timeout: 5))
+        readerControls(app).buttons["Close reader"].tap(); app.terminate()
         try await FixtureControl.configure("pdf-remote")
         app.launch()
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
@@ -498,12 +498,12 @@ import XCTest
         XCTAssertTrue(app.buttons["Read PDF"].waitForExistence(timeout: 3))
         app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         XCTAssertTrue(app.staticTexts["Rotation 90°"].exists, "Document-authored page rotation must be preserved")
         app.buttons["Rotate page"].tap()
         XCTAssertTrue(app.staticTexts["Rotation 180°"].exists)
         app.buttons["Done"].tap()
-        app.buttons["Close reader"].tap(); app.buttons["Download PDF"].tap()
+        readerControls(app).buttons["Close reader"].tap(); app.buttons["Download PDF"].tap()
         app.navigationBars.buttons["BackButton"].tap(); app.buttons["Downloads"].tap()
         XCTAssertTrue(app.buttons["offline-book-0"].waitForExistence(timeout: 45))
         app.buttons["offline-book-0"].tap()
@@ -511,7 +511,7 @@ import XCTest
         guard app.buttons["read-downloaded-ebook"].exists else { return }
         app.buttons["read-downloaded-ebook"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
-        app.buttons["Page actions"].tap()
+        openReaderTool("Page actions", in: app)
         XCTAssertTrue(app.staticTexts["Rotation 180°"].exists)
         let files = try await fixtureRequests().filter { $0.path.hasSuffix("/download") }
         XCTAssertEqual(files.count, originals + 1, "Only the new ebook should download")
