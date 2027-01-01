@@ -16,10 +16,10 @@ function savedNumbers(paths) {
 }
 /** A page only this app can show is saved as the page before it, a place the other readers also have. */
 function placeNumbers(pages, paths) {
-  const shared = savedNumbers(paths);
-  if (!shared.size) return pages.map((_, index) => index + 1);
-  let latest = shared.get(pages.find(path => shared.has(path))) ?? 1;
-  return pages.map(path => latest = shared.get(path) ?? latest);
+  const counted = savedNumbers(paths), shared = pages.map(path => counted.has(path));
+  if (!shared.includes(true)) return {shared, numbers: pages.map((_, index) => index + 1)};
+  let latest = counted.get(pages[shared.indexOf(true)]);
+  return {shared, numbers: pages.map(path => latest = counted.get(path) ?? latest)};
 }
 
 export async function openComic(file, format) {
@@ -28,7 +28,7 @@ export async function openComic(file, format) {
   const images = archive.paths.filter(path => /\.(png|jpe?g|webp|gif|avif|heic|bmp)$/i.test(path) && !/(^|\/)(__MACOSX\/|\.)/.test(path));
   if (!images.length || images.length > 10000) throw Error('No supported comic pages');
   pages = [...images].sort(new Intl.Collator('en', {numeric: true, sensitivity: 'base'}).compare);
-  return {pages, numbers: placeNumbers(pages, archive.paths), ...await information()};
+  return {pages, ...placeNumbers(pages, archive.paths), ...await information()};
 }
 
 async function information() {

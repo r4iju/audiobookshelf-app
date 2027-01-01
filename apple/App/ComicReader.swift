@@ -54,7 +54,11 @@ import ImageIO
                 let order = book?["numbers"] as? [Int] ?? []
                 numbers = order.count == pages.count ? order : Array(1...pages.count)
                 let location = saved?.location ?? ""
-                let known = Int(location).flatMap(numbers.firstIndex(of:))
+                let shared = book?["shared"] as? [Bool] ?? []
+                // A page that borrows its number must not stand in for the page the number belongs to.
+                let known = Int(location).flatMap { number in
+                    zip(numbers, shared).enumerated().first { $0.element == (number, true) }?.offset ?? numbers.firstIndex(of: number)
+                }
                 locationWarning = location.isEmpty || known != nil ? nil : NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.")
                 page = known ?? 0
                 try await confirmReadable(pages.count)
@@ -162,16 +166,17 @@ import ImageIO
         settling?.cancel()
         // Only pages that could be shown count as read.
         settling = Task {
+            guard !Task.isCancelled, page == index else { return }
             for shown in lead..<min(next, names.count) where (try? await image(shown)) != nil {
                 guard !Task.isCancelled, page == index else { return }
                 locationWarning = nil
-                save()
+                save(shown)
                 return
             }
         }
     }
-    private func save() {
-        do { try source.save(String(numbers[page]), fraction: atEnd ? 1 : Double(page) / Double(names.count), api: api, store: store); savingError = nil }
+    private func save(_ shown: Int) {
+        do { try source.save(String(numbers[shown]), fraction: atEnd ? 1 : Double(shown) / Double(names.count), api: api, store: store); savingError = nil }
         catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
     }
 

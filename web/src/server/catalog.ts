@@ -765,7 +765,7 @@ export async function mediaFolders(
  */
 function bookSources(library: Library, groups: Map<string, string[]>) {
   const known = database().prepare(
-    "SELECT 1 FROM catalog_items AS single WHERE library_id=? AND source_path=? AND NOT (COALESCE(json_extract(content,'$.isMissing'),0)=1 AND EXISTS (SELECT 1 FROM catalog_items AS whole JOIN media_files ON media_files.item_id=whole.id WHERE whole.library_id=single.library_id AND whole.source_path=? AND media_files.source_path=single.source_path))",
+    "SELECT 1 FROM catalog_items AS single WHERE library_id=? AND source_path=? AND NOT (COALESCE(json_extract(content,'$.isMissing'),0)=1 AND EXISTS (SELECT 1 FROM catalog_items AS whole JOIN media_files ON media_files.item_id=whole.id WHERE whole.library_id=single.library_id AND whole.source_path=? AND media_files.source_path=single.source_path AND media_files.id IN (SELECT json_extract(value,'$.ino') FROM json_each(whole.content,'$.libraryFiles'))))",
   );
   const sources: [string, string[]][] = [];
   for (const [directory, paths] of groups) {
@@ -781,9 +781,10 @@ async function* scanFolder(
   folder: string,
   errors: ScanError[],
   pool: IdentityPool,
-  budget = { entries: 0 },
+  budget = { entries: 0, books: 0 },
 ): AsyncGenerator<ScanRecord> {
   const groups = await mediaFolders(folder, budget, errors);
+  budget.books += groups.size;
   for (const [directory, paths] of bookSources(library, groups)) {
     try {
       const name = paths[0] === directory ? basename(directory, extname(directory)) : basename(directory);
@@ -1179,13 +1180,12 @@ export async function scanLibrary(actor: Account, id: string, { keepEmpty = fals
   };
   try {
     const pool = identityPool(),
-      budget = { entries: 0 };
+      budget = { entries: 0, books: 0 };
     let coverBytes = 0;
     for (const folder of library.folders) {
       const root = await mountedPath(folder.fullPath);
-      let empty = true;
+      const before = budget.books;
       for await (const record of scanFolder(library, root, errors, pool, budget)) {
-        empty = false;
         // Folders of one library can overlap.
         if (visited.has(record.path)) continue;
         visited.add(record.path);
@@ -1196,7 +1196,7 @@ export async function scanLibrary(actor: Account, id: string, { keepEmpty = fals
         commit();
         coverBytes = 0;
       }
-      if (keepEmpty && empty) kept.push(root);
+      if (keepEmpty && budget.books === before) kept.push(root);
     }
     commit();
     for (const row of database()
