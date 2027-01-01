@@ -9,6 +9,8 @@ import Combine
         case shelf(Library)
     }
     @Published private(set) var screen: Screen = .connection(nil)
+    /// The libraries of the opened account, for switching between them.
+    @Published private(set) var libraries: [Library] = []
     @Published var server: String
     @Published var username: String
     @Published var savedConnectionsPresented = false
@@ -105,6 +107,7 @@ import Combine
             signInRevision = api.authorizationRevision
             let libraries = try await api.libraries()
             guard request == generation else { return }
+            self.libraries = libraries
             if let id = try vault.activeConnection()?.libraryID, let library = libraries.first(where: { $0.id == id }) {
                 screen = .shelf(library)
             } else { screen = .libraries(libraries) }
@@ -112,6 +115,13 @@ import Combine
             guard request == generation else { return }
             screen = .connection(Self.recovery(for: error))
         }
+    }
+
+    /// Picks up libraries added or renamed on the server. A failure keeps the known ones.
+    func refreshLibraries() async {
+        let request = generation
+        guard let latest = try? await api.libraries(), request == generation else { return }
+        libraries = latest
     }
 
     func select(_ library: Library) {

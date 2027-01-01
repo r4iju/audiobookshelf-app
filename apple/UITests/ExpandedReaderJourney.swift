@@ -47,7 +47,7 @@ import XCTest
         app.buttons["Contents"].tap(); app.buttons["Field chapter 3"].tap()
         XCTAssertTrue(app.staticTexts["Field chapter 3"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["Reading settings"].tap()
-        app.buttons["reader-theme"].tap(); app.buttons["Light"].tap(); app.buttons["Done"].tap()
+        reveal(app.buttons["reader-theme-light"], in: app).tap(); closeSheet(app)
         capture(format + "-third-chapter")
         app.buttons["Close reader"].tap(); app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap(); app.buttons["Downloads"].tap()
@@ -57,7 +57,7 @@ import XCTest
         app.buttons["Open downloads"].firstMatch.tap(); app.buttons["offline-book-0"].tap(); app.buttons["read-downloaded-ebook"].tap()
         XCTAssertTrue(app.staticTexts["Field chapter 3"].firstMatch.waitForExistence(timeout: 15), "The authored passage must return offline after relaunch")
         app.buttons["Reading settings"].tap()
-        XCTAssertTrue(app.buttons["reader-theme"].label.contains("Light"))
+        XCTAssertTrue(reveal(app.buttons["reader-theme-light"], in: app).isSelected)
     }
     private func comic(_ format: String) async throws {
         try await FixtureControl.configure(format + "-reader")

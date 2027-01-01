@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "无法播放音频。请检查服务器连接，然后重新打开此项目以重试。";
 "Audio could not be prepared at this position. Check the server connection and try again." = "无法在此位置准备音频。请检查服务器连接后重试。";
 "Audio volume: {0}%" = "音量：{0}%";
+"Audiobooks" = "有声书";
 "Audiobooks & reading" = "有声书与阅读";
 "Audiobookshelf server {0} in review" = "Audiobookshelf 服务器 {0} 年度回顾";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "可用的文件和未解决的记录会继续保存，包括此 App 暂时无法打开的格式。";
 "Available offline" = "可离线使用";
+"Back to {0}" = "返回 {0}";
 "Back {0} seconds" = "后退 {0} 秒";
 "Banner" = "横幅";
 "Book progress" = "图书进度";
@@ -67,6 +69,7 @@
 "Connect to your library" = "连接到你的媒体库";
 "Connection" = "连接";
 "Contacting your server…" = "正在联系你的服务器…";
+"Continue reading" = "继续阅读";
 "Continuous" = "连续";
 "Copied" = "已拷贝";
 "Copy feed URL" = "拷贝源 URL";
@@ -96,6 +99,7 @@
 "Downloads could not be restored: {0}" = "无法恢复下载：{0}";
 "Downloads could not restore network permissions: {0}" = "下载无法恢复网络许可：{0}";
 "Ebook sent to {0}" = "电子书已发送到 {0}";
+"Ebooks" = "电子书";
 "Edit" = "编辑";
 "Edit bookmark" = "编辑书签";
 "Edit collection" = "编辑收藏";
@@ -118,9 +122,9 @@
 "Filter: {0}" = "筛选：{0}";
 "Filters" = "筛选条件";
 "Find your next listen." = "寻找你下一部想听的作品。";
+"Find your next read." = "寻找下一本好书。";
 "Fit page" = "适合整页";
 "Fit width" = "适合宽度";
-"Font size {0}%" = "字体比例 {0}%";
 "For example, {0}" = "例如：{0}";
 "Format" = "格式";
 "Forward {0} seconds" = "快进 {0} 秒";
@@ -135,9 +139,9 @@
 "Import your data" = "导入你的数据";
 "In your library" = "媒体库中";
 "Items with issues" = "有问题的项目";
+"Just started" = "刚开始";
 "Keep your listening" = "保留你的收听记录";
 "Languages" = "语言";
-"Line spacing {0}%" = "行间距 {0}%";
 "Listen on the big screen" = "在大屏幕上收听";
 "Listening" = "收听";
 "Listening could not be saved on this device: {0}" = "无法在此设备上保存收听记录：{0}";
@@ -150,6 +154,7 @@
 "Longest audiobook finished" = "听完的最长有声书";
 "Longest book finished" = "听完的最长图书";
 "Make room for\na good story." = "为好故事\n留一点空间。";
+"Margins" = "页边距";
 "Mark as not finished" = "标记为未听完";
 "Mark unfinished" = "标记为未听完";
 "Media" = "媒体";
@@ -202,9 +207,8 @@
 "Opens the share sheet with this image and a text summary." = "打开共享表单，附带此图像和文字摘要。";
 "Page" = "页面";
 "Page fit" = "页面适配";
-"Page saved on this device. Sync follows when listening closes." = "页面已保存在此设备上。收听结束后会进行同步。";
 "Page {0} of {1}" = "第 {0} 页，共 {1} 页";
-"Passage saved on this device. Sync follows when listening closes." = "阅读位置已保存在此设备上。收听结束后会进行同步。";
+"Pages" = "页面";
 "Pause collection" = "暂停收藏";
 "Pause playlist" = "暂停播放列表";
 "Paused" = "已暂停";
@@ -233,14 +237,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "进度已保留。此项目之前的一次进度保存未得到响应，服务器仍可能应用它，从而恢复进度。请重试，以按引导完成服务器重启。";
 "Queued" = "已排队";
 "Queueing on your server…" = "正在服务器上排队…";
+"Read" = "阅读";
+"Read Now" = "立即阅读";
 "Read {0}" = "阅读 {0}";
 "Reading" = "阅读";
 "Reading could not be saved on this device: {0}" = "无法在此设备上保存阅读进度：{0}";
 "Reading could not be saved: {0}" = "无法保存阅读进度：{0}";
 "Reading is saved on this device and waiting to sync: {0}" = "阅读进度已保存在此设备上，正在等待同步：{0}";
+"Reading progress" = "阅读进度";
 "Ready" = "就绪";
 "Ready to import" = "可以导入";
 "Recent events" = "最近日志";
+"Recently added" = "最近添加";
 "Refresh" = "刷新";
 "Refresh downloads" = "刷新下载";
 "Remove {0}" = "移除“{0}”";
@@ -267,7 +275,6 @@
 "Rotate page" = "旋转页面";
 "Rotation {0}°" = "旋转 {0}°";
 "Save bookmark" = "存储书签";
-"Save books or episodes from your library to listen offline." = "从媒体库存储图书或剧集，即可离线收听。";
 "Save group" = "存储分组";
 "Save progress again" = "再次存储进度";
 "Saved account" = "已存储的帐户";
@@ -281,6 +288,7 @@
 "Saving changes…" = "正在存储更改…";
 "Saving your progress…" = "正在存储你的进度…";
 "Search podcasts" = "搜索播客";
+"Search this book" = "在本书中搜索";
 "Searching your library…" = "正在搜索你的媒体库…";
 "Searching…" = "正在搜索…";
 "Secure sign-in could not be prepared. Try again." = "无法准备安全登录。请重试。";
@@ -333,11 +341,11 @@
 "Sort library" = "媒体库排序";
 "Sort: {0}" = "排序：{0}";
 "Speed {0}" = "速度 {0}";
-"Spread" = "跨页";
 "Square" = "方形";
 "Start again" = "重新开始";
 "Start episode" = "开始收听本集";
 "Start listening" = "开始收听";
+"Start reading" = "开始阅读";
 "Start server restart" = "开始服务器重启";
 "Status" = "状态";
 "Stop" = "停止";
@@ -350,7 +358,6 @@
 "Sync" = "同步";
 "System" = "系统";
 "System default" = "系统默认";
-"Text weight {0}" = "字体粗细 {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "iPhone 上的 Apple TV 遥控器提供键盘，输入更方便。";
 "The audio files stay in your library." = "音频文件会保留在你的媒体库中。";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "无法验证浏览器登录的响应。请重试登录，并检查服务器的 OpenID 重定向设置。";
@@ -359,9 +366,7 @@
 "The image is created on this device from this server's {0} statistics." = "此图像根据此服务器 {0} 年的统计数据在此设备上生成。";
 "The image is created on this device from your {0} statistics." = "此图像根据你 {0} 年的统计数据在此设备上生成。";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "导入未能完成。你的原始导出文件和已存储的数据会保留。请再次选择导出文件以重试。";
-"The local reader resources are missing." = "本地阅读器资源缺失。";
 "The position has no usable time and is kept on this device." = "此位置没有可用的时间，已保留在此设备上。";
-"The reader could not continue: {0}" = "阅读器无法继续：{0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "阅读器已停止。请关闭并重新打开此书以恢复你的阅读位置。";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "无法读取之前的保存记录，因此服务器仍可能应用其中任何一次。在确认服务器重启之前，较新的收听记录会保留在这台电视上。";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "无法读取或更新已发送到服务器的进度记录，因此不再发送任何内容。请保留 App 的数据，然后重试。";
@@ -519,6 +524,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · 第 {1} 章，共 {2} 章";
 "{0} · {1} finished" = "{0} · 已听完 {1} 个";
 "{0}% listened" = "已收听 {0}%";
+"{0}% read" = "已读 {0}%";
 "{0}% translated" = "已翻译 {0}%";
 "{0}, book {1}" = "{0}，第 {1} 本";
 "{0}, {1} image" = "{0}，{1}图像";

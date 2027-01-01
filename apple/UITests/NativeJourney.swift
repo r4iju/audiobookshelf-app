@@ -17,6 +17,19 @@ import XCTest
         return field.exists ? field : app.searchFields.firstMatch
     }
 
+    /// Scrolls a form or a half-height sheet until the control can be tapped.
+    @discardableResult func reveal(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+        return element
+    }
+
+    /// A scrolled sheet folds its bar away together with Done.
+    func closeSheet(_ app: XCUIApplication) {
+        let done = app.buttons["Done"].firstMatch
+        for _ in 0..<6 where !(done.exists && done.isHittable) { app.swipeDown() }
+        done.tap()
+    }
+
     func capture(_ name: String) {
         guard ProcessInfo.processInfo.environment["ABS_QA_CAPTURE_SCREENSHOTS"] == "1" else { return }
         let evidence = XCTAttachment(screenshot: XCUIApplication().screenshot())

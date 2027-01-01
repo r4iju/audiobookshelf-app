@@ -6,15 +6,15 @@ import XCTest
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap()
-        XCTAssertTrue(app.buttons["Read PDF"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["read-book"].waitForExistence(timeout: 5))
         let absent = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["play-book"])
         XCTAssertEqual(XCTWaiter().wait(for: [absent], timeout: 5), .completed, "Authoritative ebook-only details must not offer unavailable listening")
-        app.buttons["Read PDF"].tap()
+        app.buttons["read-book"].tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 4"].waitForExistence(timeout: 10))
         app.buttons["Next page"].tap()
         XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 5))
         app.buttons["Close reader"].tap()
-        XCTAssertTrue(app.buttons["Read PDF"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["read-book"].waitForExistence(timeout: 5))
     }
 
     func testDownloadedEPUBRemainsReadableWithUnreadableProgressStorage() async throws {
@@ -71,17 +71,16 @@ import XCTest
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
         app.buttons["Reading settings"].tap()
         let mode = app.buttons["reader-volume-mode"]
-        XCTAssertTrue(mode.waitForExistence(timeout: 3))
-        guard mode.exists else { return }
+        reveal(mode, in: app)
+        guard mode.exists else { return XCTFail("Reading settings must offer volume buttons") }
         mode.tap(); app.buttons["Mirrored"].tap()
         let listening = app.switches["Use volume buttons to navigate during playback"]
-        listening.switches.firstMatch.tap(); XCTAssertEqual(listening.value as? String, "1")
+        reveal(listening, in: app).switches.firstMatch.tap(); XCTAssertEqual(listening.value as? String, "1")
         app.terminate(); app.launchArguments = []; app.launch()
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
         app.buttons["Reading settings"].tap()
-        XCTAssertTrue(app.buttons["reader-volume-mode"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["reader-volume-mode"].label.contains("Mirrored"))
+        XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Mirrored"))
         XCTAssertEqual(app.switches["Use volume buttons to navigate during playback"].value as? String, "1")
     }
     func testRestoredEPUBPassagePublishesCorrectedPercentage() async throws {
@@ -109,6 +108,28 @@ import XCTest
         }
         XCTAssertGreaterThan(fraction, 0, "Restoring the same CFI must correct its actual calculated reading percentage")
     }
+    func testPlaceInALongChapterKeepsItsPercentageWhenReopened() async throws {
+        try await FixtureControl.configure("epub-long")
+        connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
+        let app = XCUIApplication()
+        app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
+        XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 15))
+        app.sliders["reader-scrubber"].adjust(toNormalizedSliderPosition: 0.8)
+        var jumped = 0.0
+        for _ in 0..<50 {
+            jumped = try await fixtureObservations().readingProgress.first?.ebookProgress ?? 0
+            if jumped > 0.5 { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertGreaterThan(jumped, 0.6); XCTAssertLessThan(jumped, 0.95)
+        app.terminate()
+        connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
+        app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
+        XCTAssertTrue(app.sliders["reader-scrubber"].waitForExistence(timeout: 15))
+        try await Task.sleep(nanoseconds: 3_000_000_000)
+        let reopened = try await fixtureObservations().readingProgress.first?.ebookProgress ?? 0
+        XCTAssertEqual(reopened, jumped, accuracy: 0.01)
+    }
     func testEPUBPublisherStylesImagesAndSwipeNavigation() async throws {
         try await FixtureControl.configure("epub-styled")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
@@ -121,10 +142,10 @@ import XCTest
         var location = ""
         for _ in 0..<50 {
             location = try await fixtureObservations().readingProgress.first?.ebookLocation ?? ""
-            if location.contains("[second]") { break }
+            if location.hasPrefix("epubcfi(/6/4") { break }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        XCTAssertTrue(location.contains("[second]"), "Swiping must advance the actual rendered and published passage")
+        XCTAssertTrue(location.hasPrefix("epubcfi(/6/4"), "Swiping must advance the actual rendered and published passage")
     }
     func testEPUBReadingWhileListeningRetainsAwakePreference() async throws {
         try await FixtureControl.configure("epub-reader")
@@ -142,16 +163,16 @@ import XCTest
         app.buttons["reader-pause-playback"].tap()
         app.buttons["Reading settings"].tap()
         let awake = app.switches["Keep screen awake"]
-        XCTAssertTrue(awake.waitForExistence(timeout: 3))
-        guard awake.exists else { return }
+        reveal(awake, in: app)
+        guard awake.exists else { return XCTFail("Reading settings must offer to keep the screen awake") }
         awake.switches.firstMatch.tap(); XCTAssertEqual(awake.value as? String, "1")
-        app.navigationBars.buttons["Done"].tap()
+        closeSheet(app)
         app.buttons["Contents"].tap(); app.buttons["Second chapter"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
         app.buttons["Close reader"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
         app.buttons["Reading settings"].tap()
-        XCTAssertEqual(app.switches["Keep screen awake"].value as? String, "1")
+        XCTAssertEqual(reveal(app.switches["Keep screen awake"], in: app).value as? String, "1")
     }
     func testInvalidEPUBRecoveryOpensLongDocument() async throws {
         try await FixtureControl.configure("epub-invalid")
@@ -213,9 +234,8 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-0"].tap()
         let read = app.buttons["Read Listening notes.pdf"]
-        XCTAssertTrue(read.waitForExistence(timeout: 3))
-        guard read.exists else { return }
-        read.tap()
+        XCTAssertTrue(app.buttons["Read PDF"].waitForExistence(timeout: 3))
+        reveal(read, in: app).tap()
         XCTAssertTrue(app.staticTexts["Page 1 of 2"].waitForExistence(timeout: 10))
         app.buttons["Next page"].tap(); app.buttons["Close reader"].tap()
         app.buttons["Read PDF"].tap()

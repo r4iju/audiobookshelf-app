@@ -1,0 +1,362 @@
+import SwiftUI
+import WebKit
+import UIKit
+import ImageIO
+
+@MainActor private final class ComicReading: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
+    @Published private(set) var names: [String] = []
+    @Published private(set) var page = 0
+    @Published private(set) var error: String?
+    @Published private(set) var savingError: String?
+    @Published private(set) var locationWarning: String?
+    @Published private(set) var details: [ReaderDetail] = []
+    @Published private(set) var rightToLeft = false
+    @Published private(set) var back: Int?
+    @Published var controls = true
+    let source: ReadingSource
+    let hardware = ReaderHardware()
+    private let api: APIClient
+    private let store: ReadingStore
+    private let files = ReaderFiles()
+    /// Unpacks the archive; the pages themselves are drawn natively.
+    private(set) lazy var web: WKWebView = { let web = files.makeWebView(self); web.navigationDelegate = self; return web }()
+    private var shell: CheckedContinuation<Void, Never>?
+    private var shellReady = false
+    private var task: Task<Void, Never>?
+    private var generation = UUID()
+    private let images = NSCache<NSNumber, UIImage>()
+    private var loading: [Int: Task<UIImage, Error>] = [:]
+    /// Set by the pager while it is on screen.
+    var show: ((Int, Bool) -> Void)?
+    /// How many pages are side by side.
+    var span = 1
+    init(source: ReadingSource, api: APIClient, store: ReadingStore) { self.source = source; self.api = api; self.store = store; images.countLimit = 8 }
+
+    var ready: Bool { !names.isEmpty && error == nil }
+    func open() {
+        guard task == nil, names.isEmpty else { return }
+        let id = UUID(); generation = id
+        error = nil
+        if !shellReady { web.load(URLRequest(url: ReaderFiles.page)) }
+        task = Task {
+            defer { if generation == id { task = nil } }
+            do {
+                let (data, saved) = try await source.load(api: api, store: store)
+                files.book = data
+                if !shellReady { await withCheckedContinuation { shell = $0 } }
+                let book = try await call("return await reader.openComic(format)", ["format": source.ebook.format]) as? [String: Any]
+                guard generation == id, let pages = book?["pages"] as? [String], !pages.isEmpty else { throw CancellationError() }
+                details = (book?["details"] as? [[String: String]] ?? []).enumerated().map { .init(id: $0.offset, title: $0.element["title"] ?? "", value: $0.element["value"] ?? "") }
+                rightToLeft = book?["rightToLeft"] as? Bool ?? false
+                let location = saved?.location ?? ""
+                let known = Int(location).flatMap { (1...pages.count).contains($0) ? $0 - 1 : nil }
+                locationWarning = location.isEmpty || known != nil ? nil : NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.")
+                page = known ?? 0
+                _ = try await image(page)
+                names = pages
+                if locationWarning == nil { save() }
+            } catch { if !(error is CancellationError), generation == id { self.error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), Self.describe(error)) } }
+        }
+    }
+    func close() {
+        hardware.detach(); show = nil
+        generation = UUID(); task?.cancel(); loading.values.forEach { $0.cancel() }; loading = [:]
+        shell?.resume(); shell = nil
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
+        web.stopLoading(); files.book = nil
+    }
+    func image(_ index: Int) async throws -> UIImage {
+        if let image = images.object(forKey: NSNumber(value: index)) { return image }
+        if let task = loading[index] { return try await task.value }
+        let task = Task { () -> UIImage in
+            guard let text = try await call("return await reader.comicPage(index)", ["index": index]) as? String else { throw CancellationError() }
+            return try await Task.detached(priority: .userInitiated) { try Self.decode(text) }.value
+        }
+        loading[index] = task
+        defer { loading[index] = nil }
+        let image = try await task.value
+        images.setObject(image, forKey: NSNumber(value: index))
+        return image
+    }
+    private let thumbnails = NSCache<NSNumber, UIImage>()
+    private var lastThumbnail: Task<UIImage?, Never>?
+    /// Pages are unpacked one after another, so a long comic's thumbnails never pile up full-size scans in memory.
+    func thumbnail(_ index: Int) async -> UIImage? {
+        let key = NSNumber(value: index)
+        if let image = thumbnails.object(forKey: key) { return image }
+        let previous = lastThumbnail
+        let task = Task { () -> UIImage? in
+            _ = await previous?.value
+            guard !Task.isCancelled, let text = try? await call("return await reader.comicPage(index)", ["index": index]) as? String else { return nil }
+            return try? await Task.detached(priority: .utility) { try Self.decode(text, limit: 360) }.value
+        }
+        lastThumbnail = task
+        let image = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        if let image { thumbnails.setObject(image, forKey: key) }
+        return image
+    }
+    /// Scans can be far larger than any screen; the limit keeps detail for zooming without exhausting memory.
+    private nonisolated static func decode(_ text: String, limit: Int = 4096) throws -> UIImage {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: limit] as CFDictionary
+        guard let data = Data(base64Encoded: text), let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { throw Failure.undecodable }
+        return UIImage(cgImage: image)
+    }
+    private enum Failure: LocalizedError {
+        case undecodable
+        var errorDescription: String? { NativeStrings.current("The comic page could not be decoded") }
+    }
+    private static func describe(_ error: Error) -> String {
+        ((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String)?.replacingOccurrences(of: "Error: ", with: "") ?? error.localizedDescription
+    }
+    private func call(_ script: String, _ arguments: [String: Any]) async throws -> Any? {
+        try await withCheckedThrowingContinuation { continuation in
+            web.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { continuation.resume(with: $0.map { $0 as Any? }) }
+        }
+    }
+
+    var atEnd: Bool { page + (page == 0 ? 1 : span) >= names.count }
+    func turn(_ forward: Bool) {
+        let target = forward ? page + (page == 0 && span == 2 ? 1 : span) : page - (span == 2 && page <= 2 ? page : span)
+        if names.indices.contains(target) { show?(target, true); arrived(target) }
+    }
+    func jump(to index: Int) {
+        guard names.indices.contains(index), index != page else { return }
+        let origin = page
+        show?(index, false); arrived(index); back = origin
+    }
+    func goBack() { if let back { jump(to: back); self.back = nil } }
+    func arrived(_ index: Int) {
+        guard index != page else { return }
+        page = index; locationWarning = nil
+        if let origin = back, abs(origin - index) < 2 { back = nil }
+        save()
+    }
+    private func save() {
+        do { try source.save(String(page + 1), fraction: atEnd ? 1 : Double(page) / Double(names.count), api: api, store: store); savingError = nil }
+        catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, (message.body as? [String: Any])?["shell"] != nil else { return }
+        shellReady = true; shell?.resume(); shell = nil
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler([ReaderFiles.scheme, "blob", "about"].contains(action.request.url?.scheme ?? "") ? .allow : .cancel)
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        shellReady = false; names = []; task?.cancel(); task = nil
+        error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.")
+    }
+}
+
+/// One page, or two side by side, that pinches, double-taps and pans.
+private final class ComicSheetController: UIViewController, UIScrollViewDelegate {
+    let indices: [Int]
+    private let reading: ComicReading
+    private let fitsWidth: Bool
+    private let scroll = UIScrollView()
+    private let content = UIView()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private var pictures: [UIImageView] = []
+    private var laidOut = CGSize.zero
+    private var loading: Task<Void, Never>?
+    init(indices: [Int], reading: ComicReading, fitsWidth: Bool) { self.indices = indices; self.reading = reading; self.fitsWidth = fitsWidth; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { nil }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        scroll.delegate = self; scroll.frame = view.bounds; scroll.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        scroll.contentInsetAdjustmentBehavior = .never; scroll.showsHorizontalScrollIndicator = false; scroll.maximumZoomScale = 5
+        view.addSubview(scroll); scroll.addSubview(content)
+        spinner.center = view.center; spinner.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
+        view.addSubview(spinner); spinner.startAnimating()
+        loading = Task { [weak self, indices, reading] in
+            do {
+                var images: [UIImage] = []
+                for index in indices { images.append(try await reading.image(index)) }
+                self?.present(images)
+            } catch { self?.fail() }
+        }
+    }
+    deinit { loading?.cancel() }
+    private func present(_ images: [UIImage]) {
+        spinner.stopAnimating()
+        pictures = zip(indices, images).map { index, image in
+            let picture = UIImageView(image: image)
+            picture.contentMode = .scaleAspectFit; picture.isAccessibilityElement = true
+            picture.accessibilityTraits = .image; picture.accessibilityLabel = reading.names.indices.contains(index) ? (reading.names[index] as NSString).lastPathComponent : nil
+            content.addSubview(picture)
+            return picture
+        }
+        laidOut = .zero; view.setNeedsLayout()
+    }
+    private func fail() {
+        spinner.stopAnimating()
+        let label = UILabel(); label.text = NativeStrings.current("The comic page could not be decoded"); label.numberOfLines = 0; label.textAlignment = .center
+        label.font = .preferredFont(forTextStyle: .callout); label.textColor = .secondaryLabel
+        label.frame = view.bounds.insetBy(dx: 32, dy: 32); label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(label)
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard laidOut != view.bounds.size, !pictures.isEmpty, view.bounds.width > 0 else { return }
+        laidOut = view.bounds.size
+        scroll.zoomScale = 1
+        let height = pictures.compactMap { $0.image?.size.height }.max() ?? 1
+        let widths = pictures.map { ($0.image?.size.width ?? 1) * height / max($0.image?.size.height ?? 1, 1) }
+        let whole = CGSize(width: widths.reduce(0, +), height: height)
+        let fit = fitsWidth ? laidOut.width / whole.width : min(laidOut.width / whole.width, laidOut.height / whole.height)
+        var x: CGFloat = 0
+        for (picture, width) in reading.rightToLeft ? Array(zip(pictures, widths).reversed()) : Array(zip(pictures, widths)) {
+            picture.frame = CGRect(x: x, y: 0, width: width * fit, height: height * fit); x += width * fit
+        }
+        content.frame = CGRect(origin: .zero, size: CGSize(width: x, height: height * fit))
+        scroll.contentSize = content.frame.size
+        centre()
+        if fitsWidth { scroll.contentOffset = CGPoint(x: -scroll.contentInset.left, y: -scroll.contentInset.top) }
+    }
+    private func centre() {
+        let x = max(0, (scroll.bounds.width - content.frame.width) / 2), y = max(0, (scroll.bounds.height - content.frame.height) / 2)
+        scroll.contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
+    }
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { content }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { centre() }
+    var zoomed: Bool { scroll.zoomScale > 1.01 }
+    func zoom(at point: CGPoint) {
+        if zoomed { scroll.setZoomScale(1, animated: true); return }
+        let spot = view.convert(point, to: content), size = CGSize(width: scroll.bounds.width / 2.5, height: scroll.bounds.height / 2.5)
+        scroll.zoom(to: CGRect(x: spot.x - size.width / 2, y: spot.y - size.height / 2, width: size.width, height: size.height), animated: true)
+    }
+}
+
+private final class ComicPager: UIPageViewController, UIPageViewControllerDataSource, UIPageViewControllerDelegate, UIGestureRecognizerDelegate {
+    private let reading: ComicReading
+    private var preferences: ReaderPreferences
+    private var spreads: [[Int]] = []
+    private var laidOut = CGSize.zero
+    init(reading: ComicReading, preferences: ReaderPreferences) {
+        self.reading = reading; self.preferences = preferences
+        super.init(transitionStyle: .scroll, navigationOrientation: .horizontal, options: [.interPageSpacing: 16])
+        dataSource = self; delegate = self
+    }
+    required init?(coder: NSCoder) { nil }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = reading.source.ebook.format + "-document"
+        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:))); double.numberOfTapsRequired = 2
+        let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.require(toFail: double)
+        view.addGestureRecognizer(double); view.addGestureRecognizer(single)
+        reading.show = { [weak self] in self?.show($0, animated: $1) }
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if laidOut != view.bounds.size, view.bounds.width > 0 { laidOut = view.bounds.size; arrange() }
+    }
+    func update(_ next: ReaderPreferences) {
+        guard next.fit != preferences.fit || next.spread != preferences.spread else { return }
+        preferences = next
+        if laidOut != .zero { arrange() }
+    }
+    private func arrange() {
+        let wide = laidOut.width > laidOut.height && (preferences.spread == "always" || preferences.spread == "auto" && laidOut.width >= 680)
+        let count = reading.names.count
+        // A cover stands alone, as it does in print, so the pages after it face each other correctly.
+        spreads = wide ? [[0]] + stride(from: 1, to: count, by: 2).map { Array($0..<min($0 + 2, count)) } : (0..<count).map { [$0] }
+        reading.span = wide ? 2 : 1
+        show(reading.page, animated: false)
+    }
+    private func controller(_ spread: Int) -> UIViewController? {
+        guard spreads.indices.contains(spread) else { return nil }
+        return ComicSheetController(indices: spreads[spread], reading: reading, fitsWidth: preferences.fit == "width")
+    }
+    private func position(_ controller: UIViewController?) -> Int? { (controller as? ComicSheetController).flatMap { sheet in spreads.firstIndex(of: sheet.indices) } }
+    private func show(_ page: Int, animated: Bool) {
+        guard let target = spreads.firstIndex(where: { $0.contains(page) }), let controller = controller(target) else { return }
+        let forward = target >= (position(viewControllers?.first) ?? 0)
+        setViewControllers([controller], direction: forward == !reading.rightToLeft ? .forward : .reverse, animated: animated && !UIAccessibility.isReduceMotionEnabled)
+        prepare(around: target)
+    }
+    private func prepare(around spread: Int) {
+        for index in [spread + 1, spread - 1] where spreads.indices.contains(index) { for page in spreads[index] { Task { _ = try? await reading.image(page) } } }
+    }
+    private func neighbour(_ controller: UIViewController, _ step: Int) -> UIViewController? { position(controller).flatMap { self.controller($0 + (reading.rightToLeft ? -step : step)) } }
+    func pageViewController(_ pager: UIPageViewController, viewControllerBefore controller: UIViewController) -> UIViewController? { neighbour(controller, -1) }
+    func pageViewController(_ pager: UIPageViewController, viewControllerAfter controller: UIViewController) -> UIViewController? { neighbour(controller, 1) }
+    func pageViewController(_ pager: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
+        guard completed, let spread = position(viewControllers?.first), let page = spreads[spread].first else { return }
+        reading.controls = false; reading.arrived(page); prepare(around: spread)
+    }
+    private var sheet: ComicSheetController? { viewControllers?.first as? ComicSheetController }
+    @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) { if let sheet { sheet.zoom(at: gesture.location(in: sheet.view)) } }
+    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+        let across = gesture.location(in: view).x / max(view.bounds.width, 1)
+        guard sheet?.zoomed != true, across < 0.25 || across > 0.75 else { reading.controls.toggle(); return }
+        reading.controls = false
+        reading.turn((across > 0.75) != reading.rightToLeft)
+    }
+}
+
+private struct ComicCanvas: UIViewControllerRepresentable {
+    let reading: ComicReading
+    let preferences: ReaderPreferences
+    func makeUIViewController(context: Context) -> ComicPager { ComicPager(reading: reading, preferences: preferences) }
+    func updateUIViewController(_ pager: ComicPager, context: Context) { pager.update(preferences) }
+}
+private struct ComicArchiveCanvas: UIViewRepresentable {
+    let reading: ComicReading
+    func makeUIView(context: Context) -> WKWebView { reading.web }
+    func updateUIView(_ web: WKWebView, context: Context) {}
+}
+
+struct ComicReader: View {
+    private enum Panel: String, Identifiable { case contents, settings; var id: String { rawValue } }
+    @Environment(\.nativeStrings) private var l10n
+    @Environment(\.shelfAppearance) private var appearance
+    @StateObject private var reading: ComicReading
+    @ObservedObject private var preferences = ReaderPreferenceStore.shared
+    @State private var panel: Panel?
+    private let store: ReadingStore
+    init(source: ReadingSource, api: APIClient, store: ReadingStore) {
+        self.store = store
+        _reading = StateObject(wrappedValue: ComicReading(source: source, api: api, store: store))
+    }
+    private var count: Int { reading.names.count }
+    private var place: ReaderPlace {
+        let text = count == 0 ? "" : l10n("Page {0} of {1}", reading.page + 1, count)
+        return ReaderPlace(fraction: count > 1 ? Double(reading.page) / Double(count - 1) : 0, chapter: "", position: text, footnote: text,
+                           atStart: reading.page == 0, atEnd: reading.atEnd, rightToLeft: reading.rightToLeft, back: reading.back.map { l10n("Page {0} of {1}", $0 + 1, count) })
+    }
+    private func page(at fraction: Double) -> Int { Int((fraction * Double(max(count - 1, 0))).rounded()) }
+    var body: some View {
+        ReaderStage(
+            store: store, title: reading.source.title, palette: preferences.value.readerTheme.palette(appearance), controls: $reading.controls, ready: reading.ready,
+            opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: reading.open,
+            place: place, warning: reading.locationWarning, savingError: reading.savingError,
+            turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { l10n("Page {0} of {1}", page(at: $0) + 1, count) }, goBack: reading.goBack
+        ) {
+            HStack(spacing: 0) {
+                Button { panel = .contents } label: { ReaderSymbol("list.bullet") }.accessibilityLabel(l10n("Contents"))
+                Button { panel = .settings } label: { ReaderSymbol("slider.horizontal.3") }.accessibilityLabel(l10n("Reading settings"))
+            }
+        } canvas: {
+            ZStack {
+                ComicArchiveCanvas(reading: reading).frame(width: 1, height: 1).opacity(0.01).accessibilityHidden(true).allowsHitTesting(false)
+                if count > 0 { ComicCanvas(reading: reading, preferences: preferences.value) }
+            }
+        }
+            .sheet(item: $panel) { panel in
+                switch panel {
+                case .contents:
+                    ReaderContentsSheet(chapters: [], current: nil, details: reading.details,
+                                        pages: PageThumbnails(count: count, page: reading.page, name: { (reading.names[$0] as NSString).lastPathComponent }, picture: reading.thumbnail) { reading.jump(to: $0) }) { _ in }
+                case .settings: ReaderSettingsSheet(title: l10n("Reading settings"), content: .comic) { EmptyView() }
+                }
+            }
+            .readerHardware(reading.hardware, covered: panel != nil)
+            .onAppear {
+                reading.hardware.attach(to: reading.web) { [weak reading] forward in if reading?.ready == true { reading?.turn(forward) } }
+                reading.open()
+            }
+            .onDisappear { reading.close() }
+    }
+}

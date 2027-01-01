@@ -57,7 +57,8 @@
     "Date finished",
     "Random",
     "Author",
-    "Number of episodes"
+    "Number of episodes",
+    "Reading progress"
   ],
   "LibrarySort.title (tvOS)": [
     "Title A–Z",
@@ -77,10 +78,30 @@
     "Filename"
   ],
   "ShellDestination.title": [
+    "Read Now",
     "Listen Now",
     "Library",
     "Downloads",
     "Search",
     "Settings"
+  ],
+  "CatalogShelf shelves": [
+    "Continue listening",
+    "Continue reading",
+    "Recently added",
+    "Finished"
+  ],
+  "LibraryKinds.summary": [
+    "Podcasts",
+    "Ebooks",
+    "Audiobooks",
+    "Audiobooks & reading"
+  ],
+  "BookDetails.publication": [
+    "Format",
+    "File size",
+    "Published",
+    "Publisher",
+    "Language"
   ]
 }

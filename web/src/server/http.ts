@@ -76,7 +76,7 @@ import {
   findLibrary,
   itemFor,
   itemsFor,
-  librariesFor,
+  librariesWithKinds,
   pagedItems,
   scanHistory,
   scanLibrary,
@@ -623,7 +623,7 @@ export async function api(request: Request) {
       }
     }
     if (path === "/api/libraries") {
-      if (request.method === "GET") return json({ libraries: librariesFor(user) });
+      if (request.method === "GET") return json({ libraries: librariesWithKinds(user) });
       if (request.method === "POST")
         return json(await createLibrary(user, createLibrarySchema.parse(await body(request))));
     }

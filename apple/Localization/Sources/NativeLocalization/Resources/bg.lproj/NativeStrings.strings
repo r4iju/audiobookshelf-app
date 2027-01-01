@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Аудиото не може да бъде възпроизведено. Провери връзката със сървъра и отвори елемента отново, за да опиташ пак.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Аудиото не може да бъде подготвено от тази позиция. Провери връзката със сървъра и опитай отново.";
 "Audio volume: {0}%" = "Сила на звука: {0}%";
+"Audiobooks" = "Аудиокниги";
 "Audiobooks & reading" = "Аудиокниги и четене";
 "Audiobookshelf server {0} in review" = "Сървър Audiobookshelf: равносметка за {0}";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Наличните файлове и неизяснените записи остават запазени, включително формати, които това приложение все още не може да отваря.";
 "Available offline" = "Достъпно офлайн";
+"Back to {0}" = "Назад към {0}";
 "Back {0} seconds" = "Назад с {0} сек";
 "Banner" = "Банер";
 "Book progress" = "Напредък в книгата";
@@ -67,6 +69,7 @@
 "Connect to your library" = "Свържи се с библиотеката си";
 "Connection" = "Връзка";
 "Contacting your server…" = "Свързване със сървъра…";
+"Continue reading" = "Продължи четенето";
 "Continuous" = "Непрекъснато";
 "Copied" = "Копирано";
 "Copy feed URL" = "Копирай URL адреса на емисията";
@@ -96,6 +99,7 @@
 "Downloads could not be restored: {0}" = "Свалянията не могат да бъдат възстановени: {0}";
 "Downloads could not restore network permissions: {0}" = "Мрежовите разрешения за сваляне не могат да бъдат възстановени: {0}";
 "Ebook sent to {0}" = "Е-книгата е изпратена до „{0}“";
+"Ebooks" = "Електронни книги";
 "Edit" = "Редактирай";
 "Edit bookmark" = "Редактирай отметката";
 "Edit collection" = "Редактирай колекцията";
@@ -118,9 +122,9 @@
 "Filter: {0}" = "Филтър: {0}";
 "Filters" = "Филтри";
 "Find your next listen." = "Открий какво да слушаш след това.";
+"Find your next read." = "Намерете следващото си четиво.";
 "Fit page" = "Цяла страница";
 "Fit width" = "По ширина";
-"Font size {0}%" = "Размер на шрифта {0}%";
 "For example, {0}" = "Например {0}";
 "Format" = "Формат";
 "Forward {0} seconds" = "Напред с {0} сек";
@@ -135,9 +139,9 @@
 "Import your data" = "Импортирай данните си";
 "In your library" = "В библиотеката ти";
 "Items with issues" = "Елементи с проблеми";
+"Just started" = "Току-що започната";
 "Keep your listening" = "Запази слушането си";
 "Languages" = "Езици";
-"Line spacing {0}%" = "Междуредие {0}%";
 "Listen on the big screen" = "Слушай на големия екран";
 "Listening" = "Слушане";
 "Listening could not be saved on this device: {0}" = "Слушането не може да бъде запазено на това устройство: {0}";
@@ -150,6 +154,7 @@
 "Longest audiobook finished" = "Най-дългата завършена аудиокнига";
 "Longest book finished" = "Най-дългата завършена книга";
 "Make room for\na good story." = "Направи място\nза хубава история.";
+"Margins" = "Полета";
 "Mark as not finished" = "Маркирай като незавършено";
 "Mark unfinished" = "Маркирай като незавършена";
 "Media" = "Медия";
@@ -202,9 +207,8 @@
 "Opens the share sheet with this image and a text summary." = "Отваря менюто за споделяне с това изображение и текстово обобщение.";
 "Page" = "Страница";
 "Page fit" = "Мащаб на страницата";
-"Page saved on this device. Sync follows when listening closes." = "Страницата е запазена на това устройство. Синхронизирането ще последва, когато слушането приключи.";
 "Page {0} of {1}" = "Страница {0} от {1}";
-"Passage saved on this device. Sync follows when listening closes." = "Мястото в текста е запазено на това устройство. Синхронизирането ще последва, когато слушането приключи.";
+"Pages" = "Страници";
 "Pause collection" = "Пауза на колекцията";
 "Pause playlist" = "Пауза на плейлиста";
 "Paused" = "На пауза";
@@ -233,14 +237,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Напредъкът е запазен. Сървърът не отговори на предишно запазване на напредъка в това заглавие и все още може да го приложи, което би върнало напредъка. Опитай отново, за да бъдеш преведен през рестартиране на сървъра.";
 "Queued" = "В опашката";
 "Queueing on your server…" = "Добавяне в опашката на сървъра…";
+"Read" = "Четене";
+"Read Now" = "Чети сега";
 "Read {0}" = "Чети {0}";
 "Reading" = "Четене";
 "Reading could not be saved on this device: {0}" = "Четенето не може да бъде запазено на това устройство: {0}";
 "Reading could not be saved: {0}" = "Четенето не може да бъде запазено: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Четенето е запазено на това устройство и чака синхронизиране: {0}";
+"Reading progress" = "Напредък в четенето";
 "Ready" = "Готово";
 "Ready to import" = "Готово за импорт";
 "Recent events" = "Скорошни събития";
+"Recently added" = "Наскоро добавени";
 "Refresh" = "Обнови";
 "Refresh downloads" = "Обнови свалените";
 "Remove {0}" = "Премахни „{0}“";
@@ -267,7 +275,6 @@
 "Rotate page" = "Завърти страницата";
 "Rotation {0}°" = "Завъртане {0}°";
 "Save bookmark" = "Запази отметката";
-"Save books or episodes from your library to listen offline." = "Запазвай книги или епизоди от библиотеката, за да ги слушаш офлайн.";
 "Save group" = "Запази групата";
 "Save progress again" = "Запази напредъка отново";
 "Saved account" = "Запазен профил";
@@ -281,6 +288,7 @@
 "Saving changes…" = "Запазване на промените…";
 "Saving your progress…" = "Запазване на напредъка…";
 "Search podcasts" = "Търси подкасти";
+"Search this book" = "Търсене в тази книга";
 "Searching your library…" = "Търсене в библиотеката…";
 "Searching…" = "Търсене…";
 "Secure sign-in could not be prepared. Try again." = "Защитеното влизане не може да бъде подготвено. Опитай отново.";
@@ -333,11 +341,11 @@
 "Sort library" = "Сортирай библиотеката";
 "Sort: {0}" = "Сортиране: {0}";
 "Speed {0}" = "Скорост {0}";
-"Spread" = "Разтвор";
 "Square" = "Квадрат";
 "Start again" = "Започни отначало";
 "Start episode" = "Започни епизода";
 "Start listening" = "Започни слушане";
+"Start reading" = "Започни четене";
 "Start server restart" = "Започни рестартиране на сървъра";
 "Status" = "Състояние";
 "Stop" = "Спри";
@@ -350,7 +358,6 @@
 "Sync" = "Синхронизиране";
 "System" = "Система";
 "System default" = "По подразбиране от системата";
-"Text weight {0}" = "Плътност на шрифта {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Дистанционното Apple TV Remote на iPhone предлага клавиатура за по-лесно въвеждане.";
 "The audio files stay in your library." = "Аудиофайловете остават в библиотеката.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Отговорът от влизането през браузъра не може да бъде проверен. Опитай да влезеш отново и провери пренасочванията на OpenID на сървъра.";
@@ -359,9 +366,7 @@
 "The image is created on this device from this server's {0} statistics." = "Изображението се създава на това устройство от статистиката на сървъра за {0}.";
 "The image is created on this device from your {0} statistics." = "Изображението се създава на това устройство от статистиката ти за {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "Импортът не може да завърши. Оригиналният експорт и запазените данни не са променени. Избери експорта отново, за да опиташ пак.";
-"The local reader resources are missing." = "Локалните ресурси на четеца липсват.";
 "The position has no usable time and is kept on this device." = "Позицията няма използваемо време и се пази на това устройство.";
-"The reader could not continue: {0}" = "Четецът не може да продължи: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "Четецът спря. Затвори и отвори отново книгата, за да се върнеш на мястото си.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "Записът на предишните запазвания не може да бъде прочетен, затова сървърът все още може да приложи всяко от тях. По-новото слушане остава на този телевизор, докато не бъде потвърдено рестартиране на сървъра.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "Записът на изпратения към сървъра напредък не може да бъде прочетен или обновен, затова нищо повече не се изпраща. Запази данните на приложението и опитай отново.";
@@ -519,6 +524,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · Глава {1} от {2}";
 "{0} · {1} finished" = "{0} · завършени: {1}";
 "{0}% listened" = "{0}% изслушано";
+"{0}% read" = "Прочетени {0}%";
 "{0}% translated" = "{0}% преведено";
 "{0}, book {1}" = "{0}, книга {1}";
 "{0}, {1} image" = "Изображение: {0}, {1}";

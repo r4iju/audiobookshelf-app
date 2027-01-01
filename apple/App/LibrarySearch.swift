@@ -140,7 +140,7 @@ struct LibrarySearch: View {
                 switch search.state {
                 case .idle:
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(l10n("Find your next listen.")).font(.headline)
+                        Text(l10n(search.catalog.reads ? "Find your next read." : "Find your next listen.")).font(.headline)
                         Text(l10n("Books, podcasts, authors, series…")).foregroundColor(ShelfStyle.secondaryText)
                     }.padding(.vertical, 6)
                 case .loading:

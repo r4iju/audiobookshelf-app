@@ -16,7 +16,7 @@ struct CatalogFilterOptions: View {
                     group(l10n("Tags"), key: "tags", values: data.tags ?? [])
                     namedGroup(l10n("Authors"), key: "authors", values: data.authors ?? [])
                     namedGroup(l10n("Series"), key: "series", values: data.series ?? [])
-                    group(l10n("Narrators"), key: "narrators", values: data.narrators ?? [])
+                    if !catalog.reads { group(l10n("Narrators"), key: "narrators", values: data.narrators ?? []) }
                     group(l10n("Languages"), key: "languages", values: data.languages ?? [])
                     if catalog.library.mediaType == "book" {
                         NavigationLink(l10n("Progress"), destination: ShelfList {
@@ -25,10 +25,10 @@ struct CatalogFilterOptions: View {
                             option(l10n("Not started"), group: "progress", value: "not-started")
                             option(l10n("Not finished"), group: "progress", value: "not-finished")
                         }.navigationTitle(l10n("Progress")))
-                        NavigationLink(l10n("Ebooks"), destination: ShelfList {
+                        if !catalog.reads { NavigationLink(l10n("Ebooks"), destination: ShelfList {
                             option(l10n("Has ebook"), group: "ebooks", value: "ebook")
                             option(l10n("Has supplementary ebook"), group: "ebooks", value: "supplementary")
-                        }.navigationTitle(l10n("Ebooks")))
+                        }.navigationTitle(l10n("Ebooks"))) }
                         Button(l10n("No series")) { select("series." + Data("no-series".utf8).base64EncodedString()) }
                         Button(l10n("Items with issues")) { select("issues") }
                     }

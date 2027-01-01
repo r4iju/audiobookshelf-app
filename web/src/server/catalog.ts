@@ -34,6 +34,7 @@ import {
 } from "./data";
 import { readEpub } from "./epub";
 import { type BookDetails, parseOpf } from "./opf";
+import { releaseDetails } from "./release-name";
 export const createLibrarySchema = z.object({
   name: z.string().trim().min(1).max(256),
   mediaType: z.enum(["book", "podcast"]).default("book"),
@@ -206,6 +207,26 @@ export function librariesFor(actor: Account) {
     .all()
     .map((row) => librarySchema.parse(JSON.parse(z.string().parse(row.content))))
     .filter((library) => canReadLibrary(actor, library.id));
+}
+/** Libraries with the kinds of media their books hold, so a client can speak of reading or listening. */
+export function librariesWithKinds(actor: Account) {
+  const holds = (test: string) =>
+    database().prepare(
+      `SELECT 1 FROM catalog_items WHERE library_id=? AND COALESCE(json_extract(content,'$.historyOnly'),0)=0 AND ${test} LIMIT 1`,
+    );
+  const audio = holds("json_extract(content,'$.media.numTracks')>0");
+  const ebook = holds("json_extract(content,'$.media.ebookFormat') IS NOT NULL");
+  return librariesFor(actor).map((library) =>
+    library.mediaType === "book"
+      ? {
+          ...library,
+          mediaKinds: [
+            ...(audio.get(library.id) ? ["audio"] : []),
+            ...(ebook.get(library.id) ? ["ebook"] : []),
+          ],
+        }
+      : library,
+  );
 }
 function itemRow(row: unknown) {
   return libraryItemSchema.parse(JSON.parse(z.object({ content: z.string() }).parse(row).content));
@@ -852,7 +873,7 @@ async function* scanFolder(
             // A cover in an unsupported format leaves the book without one.
           }
       }
-      const authors =
+      let authors =
         metadata.authors ??
         (embedded.artist
           ? [embedded.artist]
@@ -861,6 +882,24 @@ async function* scanFolder(
             : directories.length >= 2
               ? [directories[0] ?? ""]
               : []);
+      const readable = Boolean(ebook) && !tracks.length;
+      // Calibre ends its book folders with an identifier.
+      const folderTitle = readable ? basename(directory).replace(/ \(\d+\)$/, "") : basename(directory);
+      let title = metadata.title ?? embedded.album ?? embedded.title ?? namedBook?.[2] ?? folderTitle;
+      // Judged by what the folder says, so a rescan decides the same as the first scan.
+      const release = readable
+        ? releaseDetails(title, metadata.authors ?? (directories.length >= 2 ? [directories[0] ?? ""] : []))
+        : null;
+      if (release) {
+        title = release.title;
+        authors = release.authors;
+        metadata = {
+          ...metadata,
+          series: metadata.series?.length || !release.series ? metadata.series : [release.series],
+          publishedYear: metadata.publishedYear ?? release.publishedYear,
+          publisher: metadata.publisher ?? release.publisher,
+        };
+      }
       const managedRow = database().prepare("SELECT content FROM metadata_overrides WHERE item_id=?").get(id);
       const managed = managedRow
         ? z
@@ -890,8 +929,7 @@ async function* scanFolder(
           metadata: {
             ...prior?.media.metadata,
             ...metadata,
-            title:
-              metadata.title ?? embedded.album ?? embedded.title ?? namedBook?.[2] ?? basename(directory),
+            title,
             description:
               metadata.description ?? prior?.media.metadata.description ?? description?.toString("utf8"),
             authors: authors.map((name) =>

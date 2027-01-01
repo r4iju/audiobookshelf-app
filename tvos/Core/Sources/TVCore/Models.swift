@@ -92,6 +92,8 @@ public struct Library: Decodable, Identifiable, Hashable {
     public let name: String
     public let mediaType: String
     public let folders: [LibraryFolder]?
+    /// "audio" and "ebook" as the server finds them in the library's books; nil from a server that does not say.
+    public var mediaKinds: [String]? = nil
 }
 public struct LibraryFolder: Decodable, Identifiable, Hashable {
     public let id: String
@@ -126,6 +128,17 @@ public struct Media: Decodable {
     public let chapters: [Chapter]?
     public let tracks: [AudioTrack]?
     public let ebookFile: EbookFile?
+    public let ebookFormat: String?
+    public let numTracks: Int?
+    public let size: Double?
+    /// The format to read, from a detailed or a minified item.
+    public var readingFormat: String? { ebookFile?.format ?? ebookFormat?.lowercased() }
+    /// Whether the item is known to hold no audio. A summary that leaves it open counts as playable.
+    public var readsOnly: Bool {
+        guard readingFormat != nil else { return false }
+        if let tracks { return tracks.isEmpty }
+        return numTracks == 0
+    }
 }
 public struct EbookFile: Codable {
     public let ino: String
@@ -155,6 +168,20 @@ public struct Metadata: Decodable {
     public let feedUrl: String?
     public let seriesName: String?
     let series: SeriesReferences?
+    public let subtitle: String?
+    public let publisher: String?
+    public let language: String?
+    let publishedYear: LooseText?
+    public var year: String? { publishedYear?.value }
+}
+/// Text that some servers send as a number.
+struct LooseText: Decodable {
+    let value: String
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let text = try? container.decode(String.self) { value = text }
+        else { value = String(try container.decode(Int.self)) }
+    }
 }
 public struct Author: Decodable { public let id: String?; public let name: String }
 public struct Episode: Decodable, Identifiable {
@@ -337,6 +364,9 @@ public struct MediaProgress: Codable, Identifiable {
     public let progressGeneration: Int?
     public var id: String { libraryItemId + ":" + (episodeId ?? "book") }
     public var fraction: Double { min(max(progress ?? 0, 0), 1) }
+    public var readingFraction: Double { min(max(ebookProgress ?? 0, 0), 1) }
+    /// Whole percent read; a book that was started never says 0.
+    public static func readPercent(_ fraction: Double) -> Int { fraction > 0 ? max(1, Int(fraction * 100)) : 0 }
 }
 
 public struct PersonalizedShelf: Decodable {

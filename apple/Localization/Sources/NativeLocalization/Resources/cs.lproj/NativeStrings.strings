@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Zvuk nelze přehrát. Zkontrolujte připojení k serveru a pak tuto položku znovu otevřete.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Zvuk nelze na této pozici připravit. Zkontrolujte připojení k serveru a zkuste to znovu.";
 "Audio volume: {0}%" = "Hlasitost: {0} %";
+"Audiobooks" = "Audioknihy";
 "Audiobooks & reading" = "Audioknihy a čtení";
 "Audiobookshelf server {0} in review" = "Rok {0} na serveru Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Dostupné soubory a nevyřešené záznamy zůstanou uloženy, včetně formátů, které tato aplikace zatím neumí otevřít.";
 "Available offline" = "Dostupné offline";
+"Back to {0}" = "Zpět na {0}";
 "Back {0} seconds" = "Zpět o {0} s";
 "Banner" = "Banner";
 "Book progress" = "Průběh knihy";
@@ -67,6 +69,7 @@
 "Connect to your library" = "Připojte se ke své knihovně";
 "Connection" = "Připojení";
 "Contacting your server…" = "Kontaktování serveru…";
+"Continue reading" = "Pokračovat ve čtení";
 "Continuous" = "Souvisle";
 "Copied" = "Zkopírováno";
 "Copy feed URL" = "Kopírovat URL kanálu";
@@ -96,6 +99,7 @@
 "Downloads could not be restored: {0}" = "Stahování nelze obnovit: {0}";
 "Downloads could not restore network permissions: {0}" = "Stahování nemohlo obnovit síťová oprávnění: {0}";
 "Ebook sent to {0}" = "E-kniha odeslána na: {0}";
+"Ebooks" = "E-knihy";
 "Edit" = "Upravit";
 "Edit bookmark" = "Upravit záložku";
 "Edit collection" = "Upravit kolekci";
@@ -118,9 +122,9 @@
 "Filter: {0}" = "Filtr: {0}";
 "Filters" = "Filtry";
 "Find your next listen." = "Najděte si další poslech.";
+"Find your next read." = "Najděte si další čtení.";
 "Fit page" = "Celá stránka";
 "Fit width" = "Na šířku";
-"Font size {0}%" = "Velikost písma {0} %";
 "For example, {0}" = "Například {0}";
 "Format" = "Formát";
 "Forward {0} seconds" = "Vpřed o {0} s";
@@ -135,9 +139,9 @@
 "Import your data" = "Importujte svá data";
 "In your library" = "Ve vaší knihovně";
 "Items with issues" = "Položky s problémy";
+"Just started" = "Právě začato";
 "Keep your listening" = "Zachovejte svůj poslech";
 "Languages" = "Jazyky";
-"Line spacing {0}%" = "Řádkování {0} %";
 "Listen on the big screen" = "Poslouchejte na velké obrazovce";
 "Listening" = "Poslech";
 "Listening could not be saved on this device: {0}" = "Poslech nelze uložit v tomto zařízení: {0}";
@@ -150,6 +154,7 @@
 "Longest audiobook finished" = "Nejdelší dokončená audiokniha";
 "Longest book finished" = "Nejdelší dokončená kniha";
 "Make room for\na good story." = "Udělejte místo\npro dobrý příběh.";
+"Margins" = "Okraje";
 "Mark as not finished" = "Označit jako nedokončené";
 "Mark unfinished" = "Označit jako nedokončené";
 "Media" = "Média";
@@ -202,9 +207,8 @@
 "Opens the share sheet with this image and a text summary." = "Otevře nabídku sdílení s tímto obrázkem a textovým shrnutím.";
 "Page" = "Stránka";
 "Page fit" = "Přizpůsobení stránky";
-"Page saved on this device. Sync follows when listening closes." = "Stránka uložena v tomto zařízení. Synchronizace proběhne po ukončení poslechu.";
 "Page {0} of {1}" = "Stránka {0} z {1}";
-"Passage saved on this device. Sync follows when listening closes." = "Pasáž uložena v tomto zařízení. Synchronizace proběhne po ukončení poslechu.";
+"Pages" = "Stránky";
 "Pause collection" = "Pozastavit kolekci";
 "Pause playlist" = "Pozastavit seznam skladeb";
 "Paused" = "Pozastaveno";
@@ -233,14 +237,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Pokrok byl zachován. Na dřívější uložení pokroku tohoto titulu nepřišla odpověď a server ho může stále použít, čímž by se pokrok vrátil. Zkuste to znovu a projděte restartem serveru krok za krokem.";
 "Queued" = "Ve frontě";
 "Queueing on your server…" = "Zařazování do fronty na serveru…";
+"Read" = "Číst";
+"Read Now" = "Číst nyní";
 "Read {0}" = "Číst: {0}";
 "Reading" = "Čtení";
 "Reading could not be saved on this device: {0}" = "Čtení nelze uložit v tomto zařízení: {0}";
 "Reading could not be saved: {0}" = "Čtení nelze uložit: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Čtení je uloženo v tomto zařízení a čeká na synchronizaci: {0}";
+"Reading progress" = "Průběh čtení";
 "Ready" = "Připraveno";
 "Ready to import" = "Připraveno k importu";
 "Recent events" = "Nedávné události";
+"Recently added" = "Nedávno přidané";
 "Refresh" = "Obnovit";
 "Refresh downloads" = "Obnovit stažené";
 "Remove {0}" = "Odstranit: {0}";
@@ -267,7 +275,6 @@
 "Rotate page" = "Otočit stránku";
 "Rotation {0}°" = "Otočení {0}°";
 "Save bookmark" = "Uložit záložku";
-"Save books or episodes from your library to listen offline." = "Uložte si knihy nebo epizody z knihovny a poslouchejte je offline.";
 "Save group" = "Uložit skupinu";
 "Save progress again" = "Znovu uložit pokrok";
 "Saved account" = "Uložený účet";
@@ -281,6 +288,7 @@
 "Saving changes…" = "Ukládání změn…";
 "Saving your progress…" = "Ukládání pokroku…";
 "Search podcasts" = "Hledat podcasty";
+"Search this book" = "Hledat v této knize";
 "Searching your library…" = "Prohledávání knihovny…";
 "Searching…" = "Hledání…";
 "Secure sign-in could not be prepared. Try again." = "Zabezpečené přihlášení nelze připravit. Zkuste to znovu.";
@@ -333,11 +341,11 @@
 "Sort library" = "Seřadit knihovnu";
 "Sort: {0}" = "Řazení: {0}";
 "Speed {0}" = "Rychlost {0}";
-"Spread" = "Rozvržení stránek";
 "Square" = "Čtverec";
 "Start again" = "Začít znovu";
 "Start episode" = "Spustit epizodu";
 "Start listening" = "Začít poslouchat";
+"Start reading" = "Začít číst";
 "Start server restart" = "Zahájit restart serveru";
 "Status" = "Stav";
 "Stop" = "Zastavit";
@@ -350,7 +358,6 @@
 "Sync" = "Synchronizace";
 "System" = "Systém";
 "System default" = "Výchozí systému";
-"Text weight {0}" = "Výraznost písma {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Ovladač Apple TV v iPhonu nabízí klávesnici pro snadnější psaní.";
 "The audio files stay in your library." = "Zvukové soubory zůstanou ve vaší knihovně.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Odpověď přihlášení z prohlížeče nelze ověřit. Zkuste se přihlásit znovu a zkontrolujte přesměrování OpenID na serveru.";
@@ -359,9 +366,7 @@
 "The image is created on this device from this server's {0} statistics." = "Obrázek se vytváří v tomto zařízení ze statistik tohoto serveru za rok {0}.";
 "The image is created on this device from your {0} statistics." = "Obrázek se vytváří v tomto zařízení z vašich statistik za rok {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "Import nelze dokončit. Původní export a uložená data zůstávají zachována. Pro nový pokus znovu vyberte export.";
-"The local reader resources are missing." = "Chybí místní prostředky čtečky.";
 "The position has no usable time and is kept on this device." = "Pozice nemá použitelný čas a zůstává v tomto zařízení.";
-"The reader could not continue: {0}" = "Čtečka nemůže pokračovat: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "Čtečka se zastavila. Zavřete a znovu otevřete knihu, abyste obnovili svou pasáž.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "Záznam dřívějších uložení nelze přečíst, proto server může kterékoli z nich stále použít. Novější poslech zůstává na této televizi, dokud nebude potvrzen restart serveru.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "Záznam pokroku odeslaného na server nelze přečíst ani aktualizovat, proto se nic dalšího neodesílá. Ponechte data aplikace a zkuste to znovu.";
@@ -519,6 +524,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · kapitola {1} z {2}";
 "{0} · {1} finished" = "{0} · dokončeno: {1}";
 "{0}% listened" = "Posloucháno {0} %";
+"{0}% read" = "Přečteno {0} %";
 "{0}% translated" = "Přeloženo {0} %";
 "{0}, book {1}" = "{0}, díl {1}";
 "{0}, {1} image" = "Obrázek: {0}, {1}";

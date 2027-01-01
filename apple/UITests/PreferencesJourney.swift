@@ -17,24 +17,26 @@ import XCTest
         XCTAssertTrue(preferences.waitForExistence(timeout: 5), "Reading preferences must be available before opening a book")
         guard preferences.exists else { return }
         preferences.tap()
-        app.buttons["reader-volume-mode"].tap(); app.buttons["Mirrored"].tap()
+        reveal(app.buttons["reader-volume-mode"], in: app).tap(); app.buttons["Mirrored"].tap()
         let awake = app.switches["Keep screen awake"]
-        awake.switches.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        reveal(awake, in: app).switches.firstMatch.tap()
+        let back = app.navigationBars.buttons.firstMatch
+        for _ in 0..<3 where !(back.exists && back.isHittable) { app.swipeDown() }
+        back.tap()
         app.buttons["Library"].tap(); app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
         app.buttons["Reading settings"].tap()
-        XCTAssertTrue(app.buttons["reader-volume-mode"].label.contains("Mirrored"))
-        XCTAssertEqual(app.switches["Keep screen awake"].value as? String, "1")
-        app.buttons["reader-volume-mode"].tap(); app.buttons["Off"].tap()
-        app.buttons["Done"].tap(); app.buttons["Close reader"].tap()
+        XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Mirrored"))
+        XCTAssertEqual(reveal(app.switches["Keep screen awake"], in: app).value as? String, "1")
+        reveal(app.buttons["reader-volume-mode"], in: app).tap(); app.buttons["Off"].tap()
+        closeSheet(app); app.buttons["Close reader"].tap()
         app.buttons["Settings"].tap(); app.buttons["reading-settings"].tap()
-        XCTAssertTrue(app.buttons["reader-volume-mode"].label.contains("Off"), "Settings must not overwrite the reader's latest preference")
-        XCTAssertEqual(app.switches["Keep screen awake"].value as? String, "1")
+        XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Off"), "Settings must not overwrite the reader's latest preference")
+        XCTAssertEqual(reveal(app.switches["Keep screen awake"], in: app).value as? String, "1")
         app.terminate(); app.launchArguments = []; app.launch()
         app.buttons["Settings"].tap(); app.buttons["reading-settings"].tap()
-        XCTAssertTrue(app.buttons["reader-volume-mode"].label.contains("Off"))
-        XCTAssertEqual(app.switches["Keep screen awake"].value as? String, "1")
+        XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Off"))
+        XCTAssertEqual(reveal(app.switches["Keep screen awake"], in: app).value as? String, "1")
         capture("Reading preferences shared with reader")
     }
     func testPlaybackPreferencesCanBeChangedBeforeListeningAndSurviveRelaunch() async throws {

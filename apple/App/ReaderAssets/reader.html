@@ -1,1 +1,11 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' blob: 'unsafe-inline'; img-src blob: data:; font-src blob: data:; frame-src blob:; connect-src blob:"><style>html,body,#viewer{width:100%;height:100%;margin:0;overflow:hidden}</style><script src="jszip.min.js"></script><script src="epub.min.js"></script><script src="engine.min.js"></script><script src="expanded.js"></script><script src="reader.js"></script></head><body><div id="viewer"></div></body></html>
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no, viewport-fit=cover">
+<!-- Books never run scripts, submit forms or reach the network: only this app's own script and the book's own files load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' bookshelf-reader: 'wasm-unsafe-eval'; style-src 'self' blob: 'unsafe-inline'; img-src blob: data:; media-src blob:; font-src blob: data:; frame-src blob:; connect-src 'self' bookshelf-reader: blob:; form-action 'none'; base-uri 'none'">
+<style>html,body,#viewer,foliate-view{display:block;width:100%;height:100%;margin:0;overflow:hidden;background:transparent;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}</style>
+</head>
+<body><div id="viewer"></div><script src="engine.min.js"></script></body>
+</html>
