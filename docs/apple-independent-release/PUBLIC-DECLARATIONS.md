@@ -6,7 +6,7 @@ The independent Apple licensing criterion in issue #177 is resolved through actu
 
 The native clients and permissive bundled reader code have no advertising, tracking, analytics or automatic crash-report upload SDK. No developer-operated server receives library credentials or listening history. Connections go to the server/authentication provider the user chooses. The developer and integrated SDK vendors collect no automatic app data. The proposed privacy-label answer is Data Not Collected under Apple's developer/third-party-partner definition, with user-directed server traffic, optional diagnostic sharing and RSS publication disclosed in the separate policy. This is a prepared assessment, not a questionnaire saved by the API.
 
-Policy: https://r4iju.github.io/audiobookshelf-app/apple-privacy.html . Exact published bytes were verified. The URL and TV policy text are saved in App Store Connect. The documented official API has no privacy-questionnaire endpoint; the shared browser redirects to login with authResult=FAILED. Account sign-in is needed to save the declaration. No credentials are requested in chat.
+Policy: https://r4iju.github.io/bookshelf/apple-privacy.html . Exact published bytes were verified. The URL and TV policy text are saved in App Store Connect. The documented official API has no privacy-questionnaire endpoint; the shared browser redirects to login with authResult=FAILED. Account sign-in is needed to save the declaration. No credentials are requested in chat.
 
 ## Age rating and review access
 

@@ -16,7 +16,7 @@ struct NoticesView: View {
                 Text(l10n("License")).font(.headline).accessibilityAddTraits(.isHeader)
                     .listRowBackground(Color.clear)
                 TVReadableText(
-                    text: l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/audiobookshelf-app/releases"),
+                    text: l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/bookshelf/releases"),
                     identifier: "notices-license")
             }
         }

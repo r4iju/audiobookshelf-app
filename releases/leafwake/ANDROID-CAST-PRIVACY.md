@@ -34,4 +34,4 @@ Local data remains until you delete downloads, clear diagnostics, clear the app'
 
 ## Support
 
-For privacy questions contact the developer through https://github.com/r4iju/audiobookshelf-app/issues. Do not include passwords, authentication tokens, private server addresses or personal libraries in public issues. If you post an issue, GitHub processes that information under its privacy policy. This policy will be updated when the public app's data practices change.
+For privacy questions contact the developer through https://github.com/r4iju/bookshelf/issues. Do not include passwords, authentication tokens, private server addresses or personal libraries in public issues. If you post an issue, GitHub processes that information under its privacy policy. This policy will be updated when the public app's data practices change.

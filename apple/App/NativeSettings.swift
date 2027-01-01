@@ -174,7 +174,7 @@ struct NativeAboutSettings: View {
             }
             Section(header: Text(l10n("License"))) {
                 Text(l10n("This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses."))
-                Link(l10n("Source and license notices"), destination: URL(string: "https://github.com/r4iju/audiobookshelf-app/releases")!)
+                Link(l10n("Source and license notices"), destination: URL(string: "https://github.com/r4iju/bookshelf/releases")!)
             }
         }.navigationTitle(l10n("About")).navigationBarTitleDisplayMode(.inline)
     }

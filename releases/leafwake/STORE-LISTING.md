@@ -17,10 +17,10 @@ Bookshelf began as an independently maintained fork of the Audiobookshelf app. I
 Bookshelf is open source under GPLv3, with applicable third-party licenses retained.
 
 Source code, license notices, corresponding build materials and compatibility information:
-https://github.com/r4iju/audiobookshelf-app/releases
+https://github.com/r4iju/bookshelf/releases
 
 Privacy and support:
-https://r4iju.github.io/audiobookshelf-app/
+https://r4iju.github.io/bookshelf/
 
 Support: leakwake@mozdom.mozmail.com
 

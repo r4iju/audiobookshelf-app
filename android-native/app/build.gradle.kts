@@ -10,13 +10,13 @@ plugins {
 val leafwake = providers.gradleProperty("leafwake").map { it.toBooleanStrict() }.getOrElse(false)
 val castEnabled = providers.gradleProperty("leafwakeCast").map { it.toBooleanStrict() }.getOrElse(!leafwake)
 val ownerKeystore = System.getenv("ABS_ANDROID_KEYSTORE")
-val leafwakeSourceUrl = providers.gradleProperty("leafwakeSourceUrl").getOrElse("https://github.com/r4iju/audiobookshelf-app/tree/fork/native-tv")
+val leafwakeSourceUrl = providers.gradleProperty("leafwakeSourceUrl").getOrElse("https://github.com/r4iju/bookshelf/tree/fork/native-tv")
 gradle.taskGraph.whenReady {
     if (leafwake && allTasks.any { it.name in setOf("packageRelease", "signReleaseBundle", "bundleRelease", "assembleRelease") }) {
         require(!ownerKeystore.isNullOrBlank() && listOf("ABS_ANDROID_KEYSTORE_PASSWORD", "ABS_ANDROID_KEY_ALIAS", "ABS_ANDROID_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
             "Leafwake release tasks require an owner signing key; debug-key fallback is forbidden."
         }
-        require(Regex("https://github\\.com/r4iju/audiobookshelf-app/tree/[0-9a-f]{40}").matches(leafwakeSourceUrl)) {
+        require(Regex("https://github\\.com/r4iju/bookshelf/tree/[0-9a-f]{40}").matches(leafwakeSourceUrl)) {
             "Leafwake releases require leafwakeSourceUrl pointing to the exact 40-character source commit."
         }
     }

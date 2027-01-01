@@ -2,7 +2,7 @@
 
 Bookshelf was called Audiobook Loft until January 1, 2027. Releases from before then keep that name.
 
-[RELEASE-STATUS.md](RELEASE-STATUS.md) is the authoritative release and verification record. The current live browser/backend is Audiobook Loft rc.6, served by one Next.js/TypeScript image. [Its release](https://github.com/r4iju/audiobookshelf-app/releases/tag/audiobook-loft-v1.0.0-rc.6) contains the exact image, corresponding source, dependency materials and checksums. Earlier source-matched releases remain immutable historical artifacts.
+[RELEASE-STATUS.md](RELEASE-STATUS.md) is the authoritative release and verification record. The current live browser/backend is Audiobook Loft rc.6, served by one Next.js/TypeScript image. [Its release](https://github.com/r4iju/bookshelf/releases/tag/audiobook-loft-v1.0.0-rc.6) contains the exact image, corresponding source, dependency materials and checksums. Earlier source-matched releases remain immutable historical artifacts.
 
 | Channel | Current state |
 | --- | --- |
@@ -56,7 +56,7 @@ python3 releases/leafwake/generate-notices.py
 
 The generator rejects unknown license name/URL metadata and all GMS or media3-cast artifacts. It preserves embedded notices (including OkHttp's MPL public suffix notice and checker-qual's MIT grant) and includes full GPL, Apache, MIT and MPL license texts. This is a metadata check plus notice collection, not a complete legal opinion. Verify the packaged artifact, not just the source inventory.
 
-Public release packaging requires the owner signing environment variables documented in `android-native/app/build.gradle.kts`, plus `-PleafwakeSourceUrl=https://github.com/r4iju/audiobookshelf-app/tree/<exact-40-character-commit>`. This guard applies when release packaging is reached through aggregate Gradle tasks too. The public build never falls back to the debug signer. Supply passwords through environment variables from the private signing configuration, without printing them or adding them to command arguments.
+Public release packaging requires the owner signing environment variables documented in `android-native/app/build.gradle.kts`, plus `-PleafwakeSourceUrl=https://github.com/r4iju/bookshelf/tree/<exact-40-character-commit>`. This guard applies when release packaging is reached through aggregate Gradle tasks too. The public build never falls back to the debug signer. Supply passwords through environment variables from the private signing configuration, without printing them or adding them to command arguments.
 
 Before distributing, archive the exact committed source and build materials with `git archive`, retain the dependency inventory and source access for included dependencies, check the signer and application ID, and complete the current replacement-image and device gates in [RELEASE-STATUS.md](RELEASE-STATUS.md). An owner-signed build is still a candidate, not acceptance or publication clearance.
 

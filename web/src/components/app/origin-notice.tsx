@@ -8,7 +8,7 @@ export function OriginNotice() {
       </p>
       <p>
         Open source under GPLv3, with applicable third-party licenses retained.{" "}
-        <a className="underline" href="https://github.com/r4iju/audiobookshelf-app/releases">
+        <a className="underline" href="https://github.com/r4iju/bookshelf/releases">
           Source and license notices
         </a>
       </p>

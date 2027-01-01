@@ -603,7 +603,7 @@
 "This library is empty." = "This library is empty.";
 "This library is empty. Add titles on your server, then refresh." = "This library is empty. Add titles on your server, then refresh.";
 "This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses." = "This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses.";
-"This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/audiobookshelf-app/releases" = "This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/audiobookshelf-app/releases";
+"This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/bookshelf/releases" = "This native Apple client is available under the MIT license. Bundled reader libraries retain their own licenses. Source and notices: https://github.com/r4iju/bookshelf/releases";
 "This server's certificate is not trusted. Check its date and hostname. For your homelab CA, install its profile and enable full trust in Settings → General → About → Certificate Trust Settings, then retry." = "This server's certificate is not trusted. Check its date and hostname. For your homelab CA, install its profile and enable full trust in Settings → General → About → Certificate Trust Settings, then retry.";
 "This {0} could not be opened: {1}" = "This {0} could not be opened: {1}";
 "Time listening" = "Time listening";

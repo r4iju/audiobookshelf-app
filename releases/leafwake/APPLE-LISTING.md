@@ -9,8 +9,8 @@ Subtitle: Your books. Your server.
 Keywords: audiobook,podcast,offline,player,listen,book,stream,download,progress,PDF
 Support: leakwake@mozdom.mozmail.com
 Independent bundle identifier: com.forkzed.leafwake
-Apple privacy policy (publication pending): https://r4iju.github.io/audiobookshelf-app/apple-privacy.html
-Support and source: https://r4iju.github.io/audiobookshelf-app/
+Apple privacy policy (publication pending): https://r4iju.github.io/bookshelf/apple-privacy.html
+Support and source: https://r4iju.github.io/bookshelf/
 
 Bookshelf connects to your Bookshelf or compatible Audiobookshelf server so you can listen to your own audiobooks and podcasts.
 
@@ -23,13 +23,13 @@ Bookshelf began as an independently maintained fork of the Audiobookshelf app. I
 The independently implemented Apple clients are open source under a scoped MIT license. Bundled reader libraries retain their own licenses; inherited repository history and Android code retain their existing licenses.
 
 Source code, license notices, corresponding build materials and compatibility information:
-https://github.com/r4iju/audiobookshelf-app/releases
+https://github.com/r4iju/bookshelf/releases
 
 Apple privacy:
-https://r4iju.github.io/audiobookshelf-app/apple-privacy.html
+https://r4iju.github.io/bookshelf/apple-privacy.html
 
 Support:
-https://r4iju.github.io/audiobookshelf-app/
+https://r4iju.github.io/bookshelf/
 
 Support: leakwake@mozdom.mozmail.com
 
@@ -54,13 +54,13 @@ Bookshelf began as an independently maintained fork of the Audiobookshelf app. I
 The independently implemented Apple clients are open source under a scoped MIT license. Bundled reader libraries retain their own licenses; inherited repository history and Android code retain their existing licenses.
 
 Source code, license notices, corresponding build materials and compatibility information:
-https://github.com/r4iju/audiobookshelf-app/releases
+https://github.com/r4iju/bookshelf/releases
 
 Apple privacy:
-https://r4iju.github.io/audiobookshelf-app/apple-privacy.html
+https://r4iju.github.io/bookshelf/apple-privacy.html
 
 Support:
-https://r4iju.github.io/audiobookshelf-app/
+https://r4iju.github.io/bookshelf/
 
 Support: leakwake@mozdom.mozmail.com
 
