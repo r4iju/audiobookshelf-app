@@ -11,11 +11,13 @@ struct CatalogShelf: View {
     @AppStorage("previewListLayout") private var listLayout = false
     @State private var filterOptions = false
     @State private var addingPodcast = false
-    @State private var libraryChooser = false
+    @ObservedObject private var kinds = LibraryKinds.shared
     @Environment(\.nativeStrings) private var l10n
     let listenNow: Bool
+    /// The catalog keeps the library it was opened with; this one follows a rename.
+    private let library: Library
     init(api: APIClient, library: Library, filter: String? = nil, listenNow: Bool = false) {
-        self.listenNow = listenNow
+        self.listenNow = listenNow; self.library = library
         _catalog = StateObject(wrappedValue: CatalogStore(api: api, library: library, filter: filter))
     }
     var body: some View {
@@ -27,13 +29,11 @@ struct CatalogShelf: View {
             } else { grid }
         }.accessibilityIdentifier("catalog").background(appearance.background)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(listenNow ? l10n("Listen Now") : catalog.library.name)
+            .navigationTitle(listenNow ? l10n(catalog.reads ? "Read Now" : "Listen Now") : library.name)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     if !listenNow && heightClass != .compact {
-                        Button { libraryChooser = true } label: {
-                            Label(l10n("Change library"), systemImage: changeLibrarySymbol)
-                        }.accessibilityLabel(l10n("Change library"))
+                        LibrarySwitcher(current: catalog.library) { Image(systemName: changeLibrarySymbol).frame(minWidth: 44, minHeight: 44) }
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -43,7 +43,7 @@ struct CatalogShelf: View {
                             Button(l10n("Title Z–A")) { sort(.title, descending: true) }
                             Button(l10n("Newest first")) { sort(.added, descending: true) }
                             Divider()
-                            ForEach(CatalogSort.available(for: catalog.library.mediaType), id: \.self) { choice in Button(l10n(choice.name)) { sort(choice, descending: catalog.descending) } }
+                            ForEach(CatalogSort.available(for: catalog.library.mediaType, reads: catalog.reads), id: \.self) { choice in Button(l10n(choice.name(reads: catalog.reads))) { sort(choice, descending: catalog.descending) } }
                             Button(l10n(catalog.descending ? "Ascending order" : "Descending order")) { sort(catalog.sort, descending: !catalog.descending) }
                         } label: { Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44) }.accessibilityLabel(l10n("Sort library"))
                         Button { filterOptions = true } label: { Image(systemName: catalog.filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill").frame(width: 44, height: 44) }.accessibilityLabel(l10n("Filter library"))
@@ -52,20 +52,18 @@ struct CatalogShelf: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
                         if !listenNow && heightClass == .compact {
-                            Button(l10n("Change library")) { libraryChooser = true }
+                            LibrarySwitcher(current: catalog.library) { Label(l10n("Change library"), systemImage: changeLibrarySymbol) }
                         }
                         if catalog.library.mediaType == "podcast", case .content(let content) = catalog.state, content.user.canManagePodcasts {
                             Button(l10n("Add podcast")) { addingPodcast = true }
                         }
-                        Button(l10n("Refresh")) { Task { await catalog.reload() } }
+                        Button(l10n("Refresh")) { Task { await connection.refreshLibraries(); await catalog.reload() } }
                     } label: { Image(systemName: "ellipsis") }.accessibilityLabel(l10n("Library actions"))
                 }
             }.onAppear { Task { if case .loading = catalog.state { await catalog.reload() } else { await catalog.refreshProgressIfNeeded() } } }
             .onReceive(realtime.events) { event in catalog.receive(event) }
             .sheet(isPresented: $filterOptions) { CatalogFilterOptions(catalog: catalog, presented: $filterOptions) }
             .sheet(isPresented: $addingPodcast) { AddPodcast(catalog: catalog, presented: $addingPodcast) }
-            .sheet(isPresented: $libraryChooser) { ShellLibraryChooser(presented: $libraryChooser) }
-
     }
 
     private var changeLibrarySymbol: String {
@@ -81,7 +79,7 @@ struct CatalogShelf: View {
                 Text(l10n(catalog.filter == nil ? "This library is empty. Add titles on your server, then refresh." : "No titles match this filter. Choose another filter to continue."))
                     .font(.headline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Button {
-                    Task { await catalog.changeFilter(nil) }
+                    Task { await connection.refreshLibraries(); await catalog.changeFilter(nil) }
                 } label: {
                     Text(l10n(catalog.filter == nil ? "Refresh" : "All titles")).frame(minHeight: 44)
                 }.nativeGlassButton()
@@ -112,31 +110,7 @@ struct CatalogShelf: View {
             case .content(let content):
                 VStack(alignment: .leading, spacing: 18) {
                     if fold == nil { highlights(content) }
-                    HStack {
-                        Text(l10n(listenNow ? "From your library" : catalog.library.mediaType == "podcast" ? "All podcasts" : "All books")).font(.title3.weight(.semibold))
-                        if !listenNow { Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText) }
-                        Spacer()
-                        if !listenNow { Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityLabel(l10n(listLayout ? "Show covers" : "Show list")) }
-                    }
-                    LazyVGrid(columns: columns, spacing: 22) {
-                        ForEach(listenNow ? Array(content.items.prefix(6)) : content.items) { item in
-                            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                                BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory)
-                            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
-                                .background(CatalogMarker(bookID: item.id))
-                                .onAppear {
-                                    if !listenNow && item.id == content.items.last?.id { Task { await catalog.loadMore() } }
-                                }
-                        }
-                    }.catalogTargets()
-                    if !listenNow, let error = content.pageError {
-                        RecoveryCard(message: error) { Task { await catalog.loadMore() } }
-                    } else if !listenNow && content.hasMore {
-                        ProgressView().frame(maxWidth: .infinity).padding(20)
-
-                    }
+                    if listenNow { home(content) } else { library(content) }
                 }.padding(20).frame(maxWidth: 1400).frame(maxWidth: .infinity)
                     .background(CatalogContentMarker())
                     .id(CatalogBoundary.content)
@@ -149,31 +123,80 @@ struct CatalogShelf: View {
             }, alignment: .trailing)
     }
 
-    @ViewBuilder private func highlights(_ content: CatalogStore.Catalog) -> some View {
-        if !content.continuing.isEmpty {
-            Text(l10n("Continue listening")).font(.headline)
-            if fold != nil || content.continuing.count == 1 {
-                VStack(alignment: .leading, spacing: 16) { continuing(content) }
-            } else if sizeCategory.isAccessibilityCategory {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) { continuing(content) }
-            } else if content.continuing.count == 2 {
-                let pair = GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)
-                LazyVGrid(columns: [pair], spacing: 16) { continuing(content) }
-                    .frame(maxWidth: 832)
+    @ViewBuilder private func library(_ content: CatalogStore.Catalog) -> some View {
+        HStack {
+            Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books")).font(.title3.weight(.semibold))
+            Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
+            Spacer()
+            Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
+                .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel(l10n(listLayout ? "Show covers" : "Show list"))
+        }
+        cards(content.items, content)
+        if let error = content.pageError {
+            RecoveryCard(message: error) { Task { await catalog.loadMore() } }
+        } else if content.hasMore {
+            ProgressView().frame(maxWidth: .infinity).padding(20)
+        }
+    }
+
+    /// What is new and what was finished. A server that has neither shelf shows the first books of the library.
+    @ViewBuilder private func home(_ content: CatalogStore.Catalog) -> some View {
+        let fresh = content.recent.filter { $0 != opener(content) }
+        shelf("Recently added", fresh, content)
+        shelf("Finished", content.finished, content)
+        if content.recent.isEmpty && content.finished.isEmpty {
+            Text(l10n("From your library")).font(.title3.weight(.semibold))
+            cards(Array(content.items.prefix(6)), content)
+        }
+    }
+
+    private func cards(_ items: [LibraryItem], _ content: CatalogStore.Catalog) -> some View {
+        LazyVGrid(columns: columns, spacing: 22) {
+            ForEach(items, id: \.shelfID) { item in
+                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
+                    BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory, progress: progress(item, content))
+                }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
+                    .background(CatalogMarker(bookID: item.id))
+                    .onAppear {
+                        if !listenNow && item.id == content.items.last?.id { Task { await catalog.loadMore() } }
+                    }
+            }
+        }.catalogTargets()
+    }
+
+    @ViewBuilder private func shelf(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog) -> some View {
+        if !items.isEmpty {
+            Text(l10n(title)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            if sizeCategory.isAccessibilityCategory {
+                cards(Array(items.prefix(6)), content)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        continuing(content, carousel: true)
-                    }.fixedSize(horizontal: false, vertical: true).catalogTargets()
-                }
-                .alignContinueCards().clipped()
+                    LazyHStack(alignment: .top, spacing: 16) {
+                        ForEach(items.prefix(20), id: \.shelfID) { item in
+                            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
+                                BookCard(item: item, catalog: catalog, listLayout: false, progress: progress(item, content)).frame(width: 132)
+                            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
+                        }
+                    }.padding(.horizontal, 20).padding(.bottom, 6).catalogTargets()
+                }.padding(.horizontal, -20).clipped()
             }
         }
-        if listenNow && content.continuing.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Label(l10n("Your next listen"), systemImage: "headphones").font(.title2.bold())
-                Text(l10n("Choose a title from your library to start listening.")).foregroundColor(ShelfStyle.secondaryText)
-            }
+    }
+
+    /// The newest book, offered when nothing has been started.
+    private func opener(_ content: CatalogStore.Catalog) -> LibraryItem? {
+        listenNow && content.continuing.isEmpty && content.reading.isEmpty ? content.recent.first : nil
+    }
+
+    @ViewBuilder private func highlights(_ content: CatalogStore.Catalog) -> some View {
+        continueShelf("Continue listening", content.continuing, content, reading: false)
+        continueShelf("Continue reading", content.reading, content, reading: true)
+        if let item = opener(content) {
+            Text(l10n(item.media.readsOnly ? "Start reading" : "Start listening")).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
+                OpenerCard(item: item, catalog: catalog, large: fold != nil)
+            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("opener-\(item.id)")
         }
         if !listenNow {
             if #available(iOS 16, *) {
@@ -187,11 +210,33 @@ struct CatalogShelf: View {
         }
     }
 
-    private func continuing(_ content: CatalogStore.Catalog, carousel: Bool = false) -> some View {
-        ForEach(content.continuing) { item in
-            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                ContinueCard(item: item, catalog: catalog, progress: progress(item, content))
-            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("continue-\(item.id)")
+    @ViewBuilder private func continueShelf(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool) -> some View {
+        if !items.isEmpty {
+            Text(l10n(title)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            if fold != nil || items.count == 1 {
+                VStack(alignment: .leading, spacing: 16) { continuing(items, content, reading: reading) }
+            } else if sizeCategory.isAccessibilityCategory {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) { continuing(items, content, reading: reading) }
+            } else if items.count == 2 {
+                let pair = GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)
+                LazyVGrid(columns: [pair], spacing: 16) { continuing(items, content, reading: reading) }
+                    .frame(maxWidth: 832)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 16) {
+                        continuing(items, content, reading: reading, carousel: true)
+                    }.fixedSize(horizontal: false, vertical: true).catalogTargets()
+                }
+                .alignContinueCards()
+            }
+        }
+    }
+
+    private func continuing(_ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool, carousel: Bool = false) -> some View {
+        ForEach(items, id: \.shelfID) { item in
+            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
+                ContinueCard(item: item, catalog: catalog, progress: progress(item, content), reading: reading)
+            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier((reading ? "reading-" : "continue-") + item.id)
                 .modifier(ContinueCardWidth(carousel: carousel))
         }
     }
@@ -202,29 +247,18 @@ struct CatalogShelf: View {
                 Label(l10n("Collections"), systemImage: "square.stack").frame(minHeight: 44)
             }
         }
-        NavigationLink(destination: AudioGroupList(catalog: catalog, kind: .playlist)) {
-            Label(l10n("Playlists"), systemImage: "music.note.list").frame(minHeight: 44)
+        if !catalog.reads {
+            NavigationLink(destination: AudioGroupList(catalog: catalog, kind: .playlist)) {
+                Label(l10n("Playlists"), systemImage: "music.note.list").frame(minHeight: 44)
+            }
         }
     }
 
     private func list(_ content: CatalogStore.Catalog) -> some View {
         ShelfList {
-            if fold == nil && !content.continuing.isEmpty {
-                Section(header: Text(l10n("Continue listening")).foregroundColor(ShelfStyle.secondaryText)) {
-                    ForEach(content.continuing) { item in
-                        NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                            HStack(spacing: 14) {
-                                BookArtwork(item: item, catalog: catalog).frame(width: 62)
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(item.title).font(.body.weight(.semibold)).foregroundColor(.primary)
-                                    Text(item.author.isEmpty ? l10n("Unknown author") : item.author).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
-                                    ProgressView(value: progress(item, content)?.fraction ?? 0)
-                                    Text(l10n("{0}% listened", Int((progress(item, content)?.fraction ?? 0) * 100))).font(.caption).foregroundColor(ShelfStyle.secondaryText)
-                                }
-                            }.padding(.vertical, 6)
-                        }.accessibilityIdentifier("continue-\(item.id)")
-                    }
-                }
+            if fold == nil {
+                continueRows("Continue listening", content.continuing, content, reading: false)
+                continueRows("Continue reading", content.reading, content, reading: true)
             }
             if fold == nil { Section { groups } }
             Section(header: HStack {
@@ -236,7 +270,7 @@ struct CatalogShelf: View {
             }.foregroundColor(ShelfStyle.secondaryText)) {
                 ForEach(content.items) { item in
                     NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                        BookCard(item: item, catalog: catalog, listLayout: true)
+                        BookCard(item: item, catalog: catalog, listLayout: true, progress: progress(item, content))
                     }.accessibilityIdentifier("book-\(item.id)")
                         .onAppear { if item.id == content.items.last?.id { Task { await catalog.loadMore() } } }
                 }
@@ -246,14 +280,40 @@ struct CatalogShelf: View {
         }.overlay(FacingPage { highlights(content) }, alignment: .trailing)
     }
 
+    @ViewBuilder private func continueRows(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool) -> some View {
+        if !items.isEmpty {
+            Section(header: Text(l10n(title)).foregroundColor(ShelfStyle.secondaryText)) {
+                ForEach(items, id: \.shelfID) { item in
+                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
+                        HStack(spacing: 14) {
+                            BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 46 : 62)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(item.shelfTitle).font(.body.weight(.semibold)).foregroundColor(.primary)
+                                Text(item.shelfSubtitle.isEmpty ? l10n("Unknown author") : item.shelfSubtitle).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
+                                ContinueProgress(progress: progress(item, content), reading: reading)
+                            }
+                        }.padding(.vertical, 6)
+                    }.accessibilityIdentifier((reading ? "reading-" : "continue-") + item.id)
+                }
+            }
+        }
+    }
+
     private func sort(_ choice: CatalogSort, descending: Bool) {
         NativeHaptic.impact("sort")
         Task { await catalog.changeSort(choice, descending: descending) }
     }
 
     private func progress(_ item: LibraryItem, _ content: CatalogStore.Catalog) -> MediaProgress? {
-        content.user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == nil }
+        content.user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == item.recentEpisode?.id }
     }
+}
+
+private extension LibraryItem {
+    /// A shelf can hold several episodes of one podcast, each of them an entry of its own.
+    var shelfID: String { recentEpisode.map { id + ":" + $0.id } ?? id }
+    var shelfTitle: String { recentEpisode?.title ?? title }
+    var shelfSubtitle: String { recentEpisode == nil ? author : title }
 }
 
 private extension View {
@@ -262,7 +322,9 @@ private extension View {
     }
 
     @ViewBuilder func alignContinueCards() -> some View {
-        if #available(iOS 17, *) { scrollTargetBehavior(.viewAligned) } else { self }
+        if #available(iOS 17, *) {
+            scrollTargetBehavior(.viewAligned).contentMargins(.horizontal, 20, for: .scrollContent).padding(.horizontal, -20).clipped()
+        } else { clipped() }
     }
 }
 
@@ -422,27 +484,49 @@ struct BookArtwork: View {
     @Environment(\.shelfAppearance) private var appearance
     let item: LibraryItem
     let catalog: CatalogStore
+    /// Takes the cover's own shape instead of the box covers share in a grid.
+    var natural = false
     @State private var image: UIImage?
+    @State private var missing = false
     @State private var request: Task<Void, Never>?
     private var pixelDimension: Int { sizeCategory.isAccessibilityCategory ? 1280 : 640 }
+    /// Ebook covers are upright, so they stand on a shared baseline rather than float in squares.
+    private var upright: Bool { catalog.reads || (natural && item.media.readsOnly) }
     var body: some View {
         // A cover that is already loaded shows at once, so a row scrolled back into view does not flash its placeholder.
         let image = image ?? catalog.loadedArtwork(for: item, maximumPixelDimension: pixelDimension)
+        Group {
+            if upright { uprightCover(image) } else { squareCover(image) }
+        }.accessibilityHidden(true)
+            .onAppear { if self.image == nil { loadArtwork() } }
+            .onChange(of: pixelDimension) { _ in loadArtwork() }
+            .onDisappear { request?.cancel(); request = nil }
+    }
+    private func squareCover(_ image: UIImage?) -> some View {
         RoundedRectangle(cornerRadius: 12).fill(image == nil ? appearance.card : .clear)
             .aspectRatio(1, contentMode: .fit)
             .overlay(Group {
                 if let image { Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12)) }
                 else {
-                    VStack(spacing: 8) {
-                        Image(systemName: item.mediaType == "podcast" ? "mic.fill" : "book.closed.fill").font(.title2)
-                    }.foregroundColor(ShelfStyle.accent).padding(12)
+                    Image(systemName: item.mediaType == "podcast" ? "mic.fill" : "book.closed.fill").font(.title2)
+                        .foregroundColor(ShelfStyle.accent).padding(12)
                 }
             })
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .accessibilityHidden(true)
-            .onAppear { if self.image == nil { loadArtwork() } }
-            .onChange(of: pixelDimension) { _ in loadArtwork() }
-            .onDisappear { request?.cancel(); request = nil }
+    }
+    private func uprightCover(_ image: UIImage?) -> some View {
+        let aspect = natural ? image.map { min(max($0.size.width / max($0.size.height, 1), 0.55), 1) } : nil
+        return Color.clear.aspectRatio(aspect ?? 2 / 3, contentMode: .fit)
+            .overlay(Group {
+                if let image { edged(Image(uiImage: image).resizable().scaledToFit()) }
+                else if missing { edged(PlainCover(title: item.title, author: item.author)) }
+                else { edged(appearance.card) }
+            }, alignment: .bottom)
+    }
+    private func edged<Cover: View>(_ cover: Cover) -> some View {
+        cover.clipShape(RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
     }
     private func loadArtwork() {
         request?.cancel(); image = nil
@@ -450,7 +534,34 @@ struct BookArtwork: View {
         request = Task {
             let loaded = await catalog.artwork(for: item, maximumPixelDimension: pixels)
             guard !Task.isCancelled else { return }
-            image = loaded
+            image = loaded; missing = loaded == nil
+        }
+    }
+}
+
+/// Stands in for a book without a cover, in a cloth color that stays the same for the title.
+private struct PlainCover: View {
+    let title: String
+    let author: String
+    private static let cloths = [(0.25, 0.33, 0.42), (0.42, 0.24, 0.22), (0.24, 0.37, 0.31), (0.38, 0.31, 0.45), (0.44, 0.34, 0.20), (0.20, 0.36, 0.42)]
+    var body: some View {
+        let cloth = Self.cloths[title.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % Self.cloths.count }]
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                Color(red: cloth.0, green: cloth.1, blue: cloth.2)
+                Color.black.opacity(0.18).frame(width: width * 0.05)
+                if width > 80 {
+                    VStack(spacing: width * 0.06) {
+                        Text(title).font(.system(size: width * 0.115, weight: .semibold, design: .serif)).lineLimit(6).minimumScaleFactor(0.6)
+                        Text(author).font(.system(size: width * 0.075, design: .serif)).lineLimit(2).opacity(0.8)
+                    }.multilineTextAlignment(.center).foregroundColor(.white)
+                        .padding(.leading, width * 0.13).padding(.trailing, width * 0.08)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Image(systemName: "book.closed.fill").foregroundColor(.white.opacity(0.85)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
     }
 }
@@ -461,12 +572,13 @@ struct BookCard: View {
     let item: LibraryItem
     let catalog: CatalogStore
     let listLayout: Bool
+    let progress: MediaProgress?
     /// `LibraryItem` equality compares ids only, so metadata edited elsewhere is held separately for SwiftUI to redraw it.
     private let title: String
     private let author: String
-    init(item: LibraryItem, catalog: CatalogStore, listLayout: Bool) {
-        self.item = item; self.catalog = catalog; self.listLayout = listLayout
-        title = item.title; author = item.author
+    init(item: LibraryItem, catalog: CatalogStore, listLayout: Bool, progress: MediaProgress? = nil) {
+        self.item = item; self.catalog = catalog; self.listLayout = listLayout; self.progress = progress
+        title = item.shelfTitle; author = item.shelfSubtitle
     }
     var body: some View {
         Group {
@@ -479,7 +591,7 @@ struct BookCard: View {
                     }
                 }.padding(.vertical, 6)
             } else if listLayout {
-                HStack(spacing: 18) { BookArtwork(item: item, catalog: catalog).frame(width: 62); labels; Spacer() }
+                HStack(spacing: 16) { BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 46 : 62); labels; Spacer(minLength: 0) }
                     .padding(.vertical, 6)
             } else { VStack(alignment: .leading, spacing: 12) { BookArtwork(item: item, catalog: catalog); labels } }
         }
@@ -487,21 +599,74 @@ struct BookCard: View {
     private var labels: some View {
         VStack(alignment: .leading, spacing: 5) {
             metadata(title, font: listLayout ? .body.weight(.semibold) : .subheadline.weight(.semibold), color: .primary)
+                .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2)
             facts
         }
     }
 
     @ViewBuilder private var facts: some View {
-        metadata(author.isEmpty ? l10n("Unknown author") : author, font: listLayout ? .subheadline : .caption, color: ShelfStyle.secondaryText)
-        if let duration = item.media.duration { Text(ShelfTime.describe(duration).replacingOccurrences(of: " ", with: "\u{00A0}")).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
+        Text(author.isEmpty ? l10n("Unknown author") : author).font(listLayout ? .subheadline : .caption).foregroundColor(ShelfStyle.secondaryText)
+            .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 1).frame(maxWidth: .infinity, alignment: .leading)
+        status.font(.caption).foregroundColor(ShelfStyle.secondaryText)
+    }
+    @ViewBuilder private var status: some View {
+        if item.media.readsOnly {
+            if progress?.isFinished == true {
+                Label(l10n("Finished"), systemImage: "checkmark.circle.fill")
+            } else if let progress, progress.readingFraction > 0 {
+                Text(l10n("{0}% read", MediaProgress.readPercent(progress.readingFraction)))
+            } else {
+                Text((item.media.readingFormat ?? "").uppercased())
+            }
+        } else if let duration = item.media.duration, duration > 0 {
+            Text(ShelfTime.describe(duration).replacingOccurrences(of: " ", with: "\u{00A0}"))
+        }
     }
     private func metadata(_ value: String, font: Font, color: Color) -> some View {
-        ZStack(alignment: .topLeading) {
-            if !listLayout {
-                Text("Ag\nAg").hidden().accessibilityHidden(true)
+        Text(value).foregroundColor(color).fixedSize(horizontal: false, vertical: true).font(font).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The book the home screen opens with when nothing has been started.
+private struct OpenerCard: View {
+    @Environment(\.shelfAppearance) private var appearance
+    @Environment(\.nativeStrings) private var l10n
+    @Environment(\.sizeCategory) private var sizeCategory
+    let item: LibraryItem
+    let catalog: CatalogStore
+    let large: Bool
+    var body: some View {
+        Group {
+            if large {
+                VStack(alignment: .leading, spacing: 16) {
+                    BookArtwork(item: item, catalog: catalog, natural: true).frame(maxWidth: 220, maxHeight: 300, alignment: .leading)
+                    labels
+                }
+            } else {
+                HStack(spacing: 18) {
+                    if !sizeCategory.isAccessibilityCategory { BookArtwork(item: item, catalog: catalog, natural: true).frame(width: 92) }
+                    labels
+                }.padding(16).background(appearance.card).cornerRadius(18)
             }
-            Text(value).foregroundColor(color).fixedSize(horizontal: false, vertical: true)
-        }.font(font).frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxWidth: 560, alignment: .leading)
+    }
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(item.title).font(.headline).foregroundColor(.primary).lineLimit(sizeCategory.isAccessibilityCategory ? nil : 3)
+            Text(item.author.isEmpty ? l10n("Unknown author") : item.author).font(.subheadline).foregroundColor(ShelfStyle.secondaryText).lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2)
+        }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct ContinueProgress: View {
+    @Environment(\.nativeStrings) private var l10n
+    let progress: MediaProgress?
+    let reading: Bool
+    var body: some View {
+        let fraction = (reading ? progress?.readingFraction : progress?.fraction) ?? 0
+        ProgressView(value: fraction).accentColor(ShelfStyle.accent).accessibilityHidden(true)
+        Text(reading && fraction <= 0 ? l10n("Just started") : l10n(reading ? "{0}% read" : "{0}% listened", reading ? MediaProgress.readPercent(fraction) : Int(fraction * 100)))
+            .font(.caption).foregroundColor(ShelfStyle.secondaryText)
     }
 }
 
@@ -529,41 +694,45 @@ struct ContinueCard: View {
     let item: LibraryItem
     let catalog: CatalogStore
     let progress: MediaProgress?
+    let reading: Bool
     /// Held separately for the same reason as in `BookCard`.
     private let title: String
     private let author: String
-    init(item: LibraryItem, catalog: CatalogStore, progress: MediaProgress?) {
-        self.item = item; self.catalog = catalog; self.progress = progress
-        title = item.title; author = item.author
+    init(item: LibraryItem, catalog: CatalogStore, progress: MediaProgress?, reading: Bool = false) {
+        self.item = item; self.catalog = catalog; self.progress = progress; self.reading = reading
+        title = item.shelfTitle; author = item.shelfSubtitle
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if sizeCategory.isAccessibilityCategory { heading }
             HStack(spacing: 14) {
-                BookArtwork(item: item, catalog: catalog).frame(width: 64)
+                BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 56 : 64)
                 VStack(alignment: .leading, spacing: 6) {
                     if !sizeCategory.isAccessibilityCategory { heading }
-                    Text(author.isEmpty ? l10n("Unknown author") : author).font(.caption).foregroundColor(ShelfStyle.secondaryText).fixedSize(horizontal: false, vertical: true)
-                    ProgressView(value: progress?.fraction ?? 0).accentColor(ShelfStyle.accent)
-                    Text(l10n("{0}% listened", Int((progress?.fraction ?? 0) * 100))).font(.caption).foregroundColor(ShelfStyle.secondaryText)
+                    Text(author.isEmpty ? l10n("Unknown author") : author).font(.caption).foregroundColor(ShelfStyle.secondaryText)
+                        .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 1).fixedSize(horizontal: false, vertical: true)
+                    ContinueProgress(progress: progress, reading: reading)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.padding(16).frame(maxHeight: .infinity).background(appearance.card).cornerRadius(18)
     }
 
     private var heading: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundColor(.primary).fixedSize(horizontal: false, vertical: true)
+        Text(title).font(.subheadline.weight(.semibold)).foregroundColor(.primary)
+            .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2).fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct RecoveryCard: View {
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.nativeStrings) private var l10n
+    var title: String? = nil
+    var symbol = "wifi.exclamationmark"
     let message: String
     let retry: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(l10n("Couldn't open this part of your library"), systemImage: "wifi.exclamationmark").font(.headline)
+            Label(title ?? l10n("Couldn't open this part of your library"), systemImage: symbol).font(.headline)
             Text(message).font(.callout).foregroundColor(ShelfStyle.secondaryText)
             Button(l10n("Try again"), action: retry)
         }.padding(22).frame(maxWidth: .infinity, alignment: .leading).background(appearance.card).cornerRadius(20)
@@ -647,5 +816,33 @@ struct CatalogBottomFade: View {
             .offset(y: insets.bottom)
             .allowsHitTesting(false)
         }
+    }
+}
+
+/// The libraries of the account, with the open one checked. One library needs no switcher.
+struct LibrarySwitcher<Icon: View>: View {
+    @EnvironmentObject private var connection: ConnectionStore
+    @ObservedObject private var kinds = LibraryKinds.shared
+    @Environment(\.nativeStrings) private var l10n
+    let current: Library
+    @ViewBuilder let label: () -> Icon
+
+    var body: some View {
+        if connection.libraries.count > 1 {
+            Menu {
+                ForEach(connection.libraries) { library in
+                    Toggle(isOn: Binding(get: { library.id == current.id }, set: { _ in choose(library) })) {
+                        Label(library.name, systemImage: kinds.symbol(library))
+                    }.accessibilityIdentifier("library-" + library.id)
+                }
+            } label: { label() }
+                .accessibilityLabel(l10n("Change library"))
+        }
+    }
+
+    private func choose(_ library: Library) {
+        guard library.id != current.id else { return }
+        NativeHaptic.impact("library")
+        connection.select(library)
     }
 }

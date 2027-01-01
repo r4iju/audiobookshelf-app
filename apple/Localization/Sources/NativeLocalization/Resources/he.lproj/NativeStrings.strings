@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "לא ניתן היה לנגן את השמע. יש לבדוק את החיבור לשרת ואז לפתוח מחדש את הפריט כדי לנסות שוב.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "לא ניתן היה להכין את השמע במיקום זה. יש לבדוק את החיבור לשרת ולנסות שוב.";
 "Audio volume: {0}%" = "עוצמת שמע: {0}%";
+"Audiobooks" = "ספרי שמע";
 "Audiobooks & reading" = "ספרי שמע וקריאה";
 "Audiobookshelf server {0} in review" = "סיכום שנת {0} של שרת Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "הקבצים הזמינים והרשומות שלא טופלו נשארים שמורים, כולל פורמטים שהיישום עדיין לא יכול לפתוח.";
 "Available offline" = "זמין במצב לא מקוון";
+"Back to {0}" = "חזרה אל {0}";
 "Back {0} seconds" = "אחורה {0} שניות";
 "Banner" = "באנר";
 "Book progress" = "התקדמות בספר";
@@ -68,6 +70,7 @@
 "Connect to your library" = "התחברות לספרייה שלך";
 "Connection" = "חיבור";
 "Contacting your server…" = "יוצר קשר עם השרת…";
+"Continue reading" = "להמשיך לקרוא";
 "Continuous" = "רציף";
 "Copied" = "הועתק";
 "Copy feed URL" = "העתקת כתובת הערוץ";
@@ -97,6 +100,7 @@
 "Downloads could not be restored: {0}" = "לא ניתן היה לשחזר את ההורדות: {0}";
 "Downloads could not restore network permissions: {0}" = "לא ניתן היה לשחזר את הרשאות הרשת של ההורדות: {0}";
 "Ebook sent to {0}" = "הספר האלקטרוני נשלח אל {0}";
+"Ebooks" = "ספרים אלקטרוניים";
 "Edit" = "עריכה";
 "Edit bookmark" = "עריכת סימנייה";
 "Edit collection" = "עריכת האוסף";
@@ -119,10 +123,10 @@
 "Filter: {0}" = "סינון: {0}";
 "Filters" = "מסננים";
 "Find your next listen." = "למצוא את ההאזנה הבאה שלך.";
+"Find your next read." = "מצאו את הספר הבא שלכם.";
 "Fit page" = "עמוד שלם";
 "Fit width" = "התאמה לרוחב";
 "Font" = "גופן";
-"Font size {0}%" = "גודל גופן {0}%";
 "For example, {0}" = "לדוגמה, {0}";
 "Format" = "פורמט";
 "Forward {0} seconds" = "קדימה {0} שניות";
@@ -137,9 +141,9 @@
 "Import your data" = "ייבוא הנתונים שלך";
 "In your library" = "בספרייה שלך";
 "Items with issues" = "פריטים עם בעיות";
+"Just started" = "התחלתם עכשיו";
 "Keep your listening" = "שמירת ההאזנה שלך";
 "Languages" = "שפות";
-"Line spacing {0}%" = "מרווח שורות {0}%";
 "Listen on the big screen" = "להאזין על המסך הגדול";
 "Listening" = "האזנה";
 "Listening could not be saved on this device: {0}" = "לא ניתן היה לשמור את ההאזנה במכשיר זה: {0}";
@@ -152,6 +156,7 @@
 "Longest audiobook finished" = "ספר השמע הארוך ביותר שהושלם";
 "Longest book finished" = "הספר הארוך ביותר שהושלם";
 "Make room for\na good story." = "לפנות מקום\nלסיפור טוב.";
+"Margins" = "שוליים";
 "Mark as not finished" = "סימון כלא הושלם";
 "Mark unfinished" = "סימון כלא הושלם";
 "Media" = "מדיה";
@@ -205,9 +210,8 @@
 "Opens the share sheet with this image and a text summary." = "פותח את גיליון השיתוף עם התמונה הזו וסיכום טקסטואלי.";
 "Page" = "עמוד";
 "Page fit" = "התאמת עמוד";
-"Page saved on this device. Sync follows when listening closes." = "העמוד נשמר במכשיר זה. הסנכרון יתבצע כשההאזנה תיסגר.";
 "Page {0} of {1}" = "עמוד {0} מתוך {1}";
-"Passage saved on this device. Sync follows when listening closes." = "הקטע נשמר במכשיר זה. הסנכרון יתבצע כשההאזנה תיסגר.";
+"Pages" = "עמודים";
 "Pause collection" = "השהיית האוסף";
 "Pause playlist" = "השהיית רשימת ההשמעה";
 "Paused" = "מושהה";
@@ -236,14 +240,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "ההתקדמות נשמרה. שמירה קודמת של ההתקדמות בכותר זה לא קיבלה מענה, והשרת עדיין עשוי להחיל אותה, מה שיחזיר את ההתקדמות. יש לנסות שוב כדי לקבל הדרכה בהפעלה מחדש של השרת.";
 "Queued" = "בתור";
 "Queueing on your server…" = "מוסיף לתור בשרת…";
+"Read" = "קריאה";
+"Read Now" = "לקרוא עכשיו";
 "Read {0}" = "קריאת {0}";
 "Reading" = "קריאה";
 "Reading could not be saved on this device: {0}" = "לא ניתן היה לשמור את הקריאה במכשיר זה: {0}";
 "Reading could not be saved: {0}" = "לא ניתן היה לשמור את הקריאה: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "הקריאה נשמרה במכשיר זה וממתינה לסנכרון: {0}";
+"Reading progress" = "התקדמות הקריאה";
 "Ready" = "מוכן";
 "Ready to import" = "מוכן לייבוא";
 "Recent events" = "אירועים אחרונים";
+"Recently added" = "נוספו לאחרונה";
 "Refresh" = "רענון";
 "Refresh downloads" = "רענון ההורדות";
 "Remove {0}" = "הסרת {0}";
@@ -271,7 +279,6 @@
 "Rotation {0}°" = "סיבוב {0}°";
 "Sans serif" = "ללא תגים";
 "Save bookmark" = "שמירת סימנייה";
-"Save books or episodes from your library to listen offline." = "אפשר לשמור ספרים או פרקים מהספרייה כדי להאזין להם במצב לא מקוון.";
 "Save group" = "שמירת הקבוצה";
 "Save progress again" = "שמירת ההתקדמות שוב";
 "Saved account" = "חשבון שמור";
@@ -285,6 +292,7 @@
 "Saving changes…" = "שומר שינויים…";
 "Saving your progress…" = "שומר את ההתקדמות שלך…";
 "Search podcasts" = "חיפוש פודקאסטים";
+"Search this book" = "חיפוש בספר הזה";
 "Searching your library…" = "מחפש בספרייה שלך…";
 "Searching…" = "מחפש…";
 "Secure sign-in could not be prepared. Try again." = "לא ניתן היה להכין התחברות מאובטחת. יש לנסות שוב.";
@@ -338,11 +346,11 @@
 "Sort library" = "מיון הספרייה";
 "Sort: {0}" = "מיון: {0}";
 "Speed {0}" = "מהירות {0}";
-"Spread" = "פריסת עמודים";
 "Square" = "ריבוע";
 "Start again" = "התחלה מחדש";
 "Start episode" = "התחלת הפרק";
 "Start listening" = "התחלת האזנה";
+"Start reading" = "להתחיל לקרוא";
 "Start server restart" = "התחלת הפעלה מחדש של השרת";
 "Status" = "מצב";
 "Stop" = "עצירה";
@@ -355,7 +363,6 @@
 "Sync" = "סנכרון";
 "System" = "מערכת";
 "System default" = "ברירת המחדל של המערכת";
-"Text weight {0}" = "עובי טקסט {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Apple TV Remote ב-iPhone מציע מקלדת להקלדה נוחה יותר.";
 "The audio files stay in your library." = "קובצי השמע נשארים בספרייה.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "לא ניתן היה לאמת את תגובת ההתחברות מהדפדפן. יש לנסות להתחבר שוב ולבדוק את הפניות ה-OpenID של השרת.";
@@ -364,9 +371,7 @@
 "The image is created on this device from this server's {0} statistics." = "התמונה נוצרת במכשיר זה מהנתונים הסטטיסטיים של השרת לשנת {0}.";
 "The image is created on this device from your {0} statistics." = "התמונה נוצרת במכשיר זה מהנתונים הסטטיסטיים שלך לשנת {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "לא ניתן היה להשלים את הייבוא. הייצוא המקורי והנתונים השמורים נשמרים. יש לבחור שוב את הייצוא כדי לנסות שוב.";
-"The local reader resources are missing." = "משאבי הקורא המקומיים חסרים.";
 "The position has no usable time and is kept on this device." = "למיקום אין זמן שמיש, ולכן הוא נשמר במכשיר זה.";
-"The reader could not continue: {0}" = "הקורא לא הצליח להמשיך: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "הקורא נעצר. יש לסגור ולפתוח מחדש את הספר כדי לשחזר את הקטע.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "לא ניתן היה לקרוא את רישום השמירות הקודמות, ולכן השרת עדיין עשוי להחיל כל אחת מהן. ההאזנה החדשה יותר נשארת בטלוויזיה הזו עד לאישור הפעלה מחדש של השרת.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "לא ניתן היה לקרוא או לעדכן את רישום ההתקדמות שנשלחה לשרת, ולכן לא יישלח דבר נוסף. יש לשמור את נתוני היישום ולנסות שוב.";
@@ -524,6 +529,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · פרק {1} מתוך {2}";
 "{0} · {1} finished" = "{0} · הושלמו: {1}";
 "{0}% listened" = "הושמעו {0}%";
+"{0}% read" = "{0}% נקראו";
 "{0}% translated" = "{0}% מתורגם";
 "{0}, book {1}" = "{0}, ספר {1}";
 "{0}, {1} image" = "תמונה: {0}, {1}";

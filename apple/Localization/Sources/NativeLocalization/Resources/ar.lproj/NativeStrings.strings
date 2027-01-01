@@ -37,10 +37,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "تعذّر تشغيل الصوت. تحقق من الاتصال بالخادم، ثم أعد فتح هذا العنصر لإعادة المحاولة.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "تعذّر تجهيز الصوت عند هذا الموضع. تحقق من الاتصال بالخادم وحاول مرة أخرى.";
 "Audio volume: {0}%" = "مستوى الصوت: {0}٪";
+"Audiobooks" = "الكتب الصوتية";
 "Audiobooks & reading" = "الكتب الصوتية والقراءة";
 "Audiobookshelf server {0} in review" = "ملخص عام {0} لخادم Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "تبقى الملفات المتاحة والسجلات غير المحسومة محفوظة، بما في ذلك التنسيقات التي لا يستطيع هذا التطبيق فتحها بعد.";
 "Available offline" = "متاح دون اتصال";
+"Back to {0}" = "العودة إلى {0}";
 "Back {0} seconds" = "الرجوع للخلف بالثواني: {0}";
 "Banner" = "شريط";
 "Book progress" = "تقدّم الكتاب";
@@ -71,6 +73,7 @@
 "Connect to your library" = "الاتصال بمكتبتك";
 "Connection" = "الاتصال";
 "Contacting your server…" = "جارٍ التواصل مع خادمك…";
+"Continue reading" = "متابعة القراءة";
 "Continuous" = "متواصل";
 "Continuous scrolling" = "التمرير المستمر";
 "Copied" = "تم النسخ";
@@ -107,6 +110,7 @@
 "Downloads could not restore network permissions: {0}" = "تعذّرت استعادة أذونات الشبكة للتنزيلات: {0}";
 "Duration unavailable" = "المدة غير متاحة";
 "Ebook sent to {0}" = "تم إرسال الكتاب الإلكتروني إلى {0}";
+"Ebooks" = "الكتب الإلكترونية";
 "Edit" = "تعديل";
 "Edit bookmark" = "تعديل العلامة المرجعية";
 "Edit collection" = "تعديل المجموعة";
@@ -132,9 +136,9 @@
 "Filter: {0}" = "الفلتر: {0}";
 "Filters" = "الفلاتر";
 "Find your next listen." = "اعثر على ما ستستمع إليه تاليًا.";
+"Find your next read." = "اعثر على قراءتك التالية.";
 "Fit page" = "ملاءمة الصفحة كاملة";
 "Fit width" = "ملاءمة العرض";
-"Font size {0}%" = "حجم الخط {0}٪";
 "For example, {0}" = "مثلًا، {0}";
 "Format" = "التنسيق";
 "Forward {0} seconds" = "التقدّم للأمام بالثواني: {0}";
@@ -149,10 +153,10 @@
 "Import your data" = "استورد بياناتك";
 "In your library" = "في مكتبتك";
 "Items with issues" = "عناصر بها مشكلات";
+"Just started" = "بدأت للتو";
 "Keep your listening" = "احتفظ بسجل استماعك";
 "Languages" = "اللغات";
 "License" = "الترخيص";
-"Line spacing {0}%" = "تباعد الأسطر {0}٪";
 "Listen Now" = "استمع الآن";
 "Listen on the big screen" = "استمع على الشاشة الكبيرة";
 "Listening" = "الاستماع";
@@ -166,6 +170,7 @@
 "Longest audiobook finished" = "أطول كتاب صوتي أنهيته";
 "Longest book finished" = "أطول كتاب أنهيته";
 "Make room for\na good story." = "أفسح المجال\nلقصة جميلة.";
+"Margins" = "الهوامش";
 "Mark as not finished" = "وضع علامة «لم يتم الانتهاء»";
 "Mark unfinished" = "وضع علامة «لم يتم الانتهاء»";
 "Media" = "الوسائط";
@@ -204,7 +209,6 @@
 "Now Playing" = "قيد التشغيل";
 "Now listening" = "يتم الاستماع الآن";
 "Now restart your server. Only a restart after you chose Start server restart counts. When the server is running again, confirm it here." = "أعد تشغيل خادمك الآن. لا تُحتسب إلا إعادة التشغيل بعد اختيار بدء إعادة تشغيل الخادم. عندما يعود الخادم للعمل، أكّد ذلك هنا.";
-"Offline listening" = "الاستماع دون اتصال";
 "Oldest first" = "الأقدم أولًا";
 "Open downloads" = "فتح التنزيلات";
 "OpenID sign-in is not enabled on this server. Use your username and password." = "تسجيل الدخول عبر OpenID غير مفعّل على هذا الخادم. استخدم اسم المستخدم وكلمة المرور.";
@@ -224,9 +228,8 @@
 "Page" = "الصفحة";
 "Page actions" = "إجراءات الصفحة";
 "Page fit" = "ملاءمة الصفحة";
-"Page saved on this device. Sync follows when listening closes." = "تم حفظ الصفحة على هذا الجهاز. تتم المزامنة عند إغلاق الاستماع.";
 "Page {0} of {1}" = "الصفحة {0} من {1}";
-"Passage saved on this device. Sync follows when listening closes." = "تم حفظ المقطع على هذا الجهاز. تتم المزامنة عند إغلاق الاستماع.";
+"Pages" = "الصفحات";
 "Pause collection" = "إيقاف المجموعة مؤقتًا";
 "Pause playlist" = "إيقاف قائمة التشغيل مؤقتًا";
 "Paused" = "متوقف مؤقتًا";
@@ -258,15 +261,19 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "تم الاحتفاظ بالتقدّم. لم يصل رد على عملية حفظ سابقة لتقدّم هذا العنوان، وقد يطبّقها الخادم لاحقًا، ما سيعيد التقدّم. حاول مرة أخرى ليتم إرشادك خلال إعادة تشغيل الخادم.";
 "Queued" = "في قائمة الانتظار";
 "Queueing on your server…" = "جارٍ الإضافة إلى قائمة الانتظار على خادمك…";
+"Read" = "قراءة";
+"Read Now" = "اقرأ الآن";
 "Read {0}" = "قراءة {0}";
 "Reading" = "القراءة";
 "Reading could not be saved on this device: {0}" = "تعذّر حفظ القراءة على هذا الجهاز: {0}";
 "Reading could not be saved: {0}" = "تعذّر حفظ القراءة: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "تم حفظ القراءة على هذا الجهاز وهي بانتظار المزامنة: {0}";
 "Reading preferences" = "تفضيلات القراءة";
+"Reading progress" = "تقدم القراءة";
 "Ready" = "جاهز";
 "Ready to import" = "جاهز للاستيراد";
 "Recent events" = "الأحداث الأخيرة";
+"Recently added" = "أضيف حديثًا";
 "Refresh" = "تحديث";
 "Refresh downloads" = "تحديث التنزيلات";
 "Remove {0}" = "إزالة {0}";
@@ -295,7 +302,6 @@
 "Rotate page" = "تدوير الصفحة";
 "Rotation {0}°" = "التدوير {0}°";
 "Save bookmark" = "حفظ العلامة المرجعية";
-"Save books or episodes from your library to listen offline." = "احفظ كتبًا أو حلقات من مكتبتك للاستماع إليها دون اتصال.";
 "Save group" = "حفظ المجموعة";
 "Save progress again" = "حفظ التقدّم مجددًا";
 "Saved account" = "الحساب المحفوظ";
@@ -310,6 +316,7 @@
 "Saving changes…" = "جارٍ حفظ التغييرات…";
 "Saving your progress…" = "جارٍ حفظ تقدّمك…";
 "Search podcasts" = "البحث عن بودكاست";
+"Search this book" = "ابحث في هذا الكتاب";
 "Searching your library…" = "جارٍ البحث في مكتبتك…";
 "Searching…" = "جارٍ البحث…";
 "Secure sign-in could not be prepared. Try again." = "تعذّر تجهيز تسجيل الدخول الآمن. حاول مرة أخرى.";
@@ -365,11 +372,11 @@
 "Sort: {0}" = "الترتيب: {0}";
 "Source and license notices" = "المصدر وإشعارات الترخيص";
 "Speed {0}" = "السرعة {0}";
-"Spread" = "عرض الصفحات";
 "Square" = "مربع";
 "Start again" = "البدء من جديد";
 "Start episode" = "بدء الحلقة";
 "Start listening" = "بدء الاستماع";
+"Start reading" = "ابدأ القراءة";
 "Start server restart" = "بدء إعادة تشغيل الخادم";
 "Status" = "الحالة";
 "Stop" = "إيقاف";
@@ -382,7 +389,6 @@
 "Sync" = "المزامنة";
 "System" = "النظام";
 "System default" = "افتراضي النظام";
-"Text weight {0}" = "سُمك النص {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "يوفر Apple TV Remote على iPhone لوحة مفاتيح لتسهيل الكتابة.";
 "The audio files stay in your library." = "تبقى الملفات الصوتية في مكتبتك.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "تعذّر التحقق من استجابة تسجيل الدخول عبر المتصفح. أعد محاولة تسجيل الدخول وتحقق من عمليات إعادة التوجيه الخاصة بـ OpenID على الخادم.";
@@ -391,9 +397,7 @@
 "The image is created on this device from this server's {0} statistics." = "يتم إنشاء الصورة على هذا الجهاز من إحصائيات هذا الخادم لعام {0}.";
 "The image is created on this device from your {0} statistics." = "يتم إنشاء الصورة على هذا الجهاز من إحصائياتك لعام {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "تعذّر إكمال الاستيراد. تم الاحتفاظ بملف التصدير الأصلي وبياناتك المحفوظة. اختر ملف التصدير مجددًا لإعادة المحاولة.";
-"The local reader resources are missing." = "موارد القارئ المحلية مفقودة.";
 "The position has no usable time and is kept on this device." = "لا يحتوي الموضع على وقت صالح للاستخدام، لذا يُحتفظ به على هذا الجهاز.";
-"The reader could not continue: {0}" = "تعذّر على القارئ المتابعة: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "توقف القارئ. أغلق الكتاب وأعد فتحه لاستعادة المقطع الذي وصلت إليه.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "تعذّرت قراءة سجل عمليات الحفظ السابقة، لذا قد يطبّق الخادم أيًّا منها لاحقًا. يبقى الاستماع الأحدث على هذا التلفزيون إلى أن يتم تأكيد إعادة تشغيل الخادم.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "تعذّرت قراءة سجل التقدّم المُرسل إلى الخادم أو تحديثه، لذا لن يُرسل أي شيء آخر. احتفظ ببيانات التطبيق وحاول مرة أخرى.";
@@ -467,7 +471,6 @@
 "Try again" = "حاول مرة أخرى";
 "Turn off sleep timer" = "إيقاف مؤقت النوم";
 "Two pages" = "صفحتان";
-"Typography" = "تنسيق النص";
 "Unable to save the server login in Keychain ({0})." = "تعذّر حفظ بيانات تسجيل الدخول إلى الخادم في سلسلة المفاتيح ({0}).";
 "Unavailable title" = "عنوان غير متاح";
 "Unknown author" = "مؤلف غير معروف";
@@ -555,6 +558,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · الفصل {1} من {2}";
 "{0} · {1} finished" = "{0} · المنتهية: {1}";
 "{0}% listened" = "تم الاستماع إلى {0}٪";
+"{0}% read" = "تمت قراءة {0}%";
 "{0}% translated" = "نسبة الترجمة {0}٪";
 "{0}, book {1}" = "{0}، الكتاب {1}";
 "{0}, {1} image" = "صورة {0}، {1}";

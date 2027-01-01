@@ -32,7 +32,7 @@ struct ConnectionRoot: View {
                 PlaybackContainer(content: NativeNavigation {
                     ShelfList {
                         Section { ProgressView(l10n("Opening your library…")) }
-                        Section(header: Text(l10n("Offline listening"))) {
+                        Section(header: Text(l10n("Downloads"))) {
                             Button(l10n("Open downloads")) { downloads.presented = true }
                         }
                     }.navigationTitle(l10n("Connect")).navigationBarTitleDisplayMode(.inline)
@@ -299,11 +299,11 @@ struct LibraryChooser: View {
                     ForEach(libraries) { library in
                         Button { NativeHaptic.impact("library"); connection.select(library) } label: {
                             HStack(spacing: 18) {
-                                Image(systemName: library.mediaType == "podcast" ? "mic.fill" : "books.vertical.fill")
+                                Image(systemName: LibraryKinds.shared.symbol(library))
                                     .font(.title2).foregroundColor(ShelfStyle.accent).frame(width: 38)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(library.name).font(.headline).foregroundColor(.primary)
-                                    let kind = l10n(library.mediaType == "podcast" ? "Podcasts" : "Audiobooks & reading")
+                                    let kind = l10n(LibraryKinds.shared.summary(library))
                                     if kind != library.name { Text(kind).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
                                 }
                                 Spacer(); Image(systemName: "chevron.right").foregroundColor(ShelfStyle.secondaryText)
@@ -319,7 +319,7 @@ struct LibraryChooser: View {
     }
 
     @ViewBuilder private var accountOptions: some View {
-        Section(header: Text(l10n("Offline listening")).foregroundColor(ShelfStyle.secondaryText)) {
+        Section(header: Text(l10n("Downloads")).foregroundColor(ShelfStyle.secondaryText)) {
             Button(l10n("Open downloads")) { downloads.presented = true }
         }
         Section(header: Text(l10n("Account")).foregroundColor(ShelfStyle.secondaryText)) {

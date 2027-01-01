@@ -9,11 +9,13 @@ import Combine
         case shelf(Library)
     }
     @Published private(set) var screen: Screen = .connection(nil)
+    /// The libraries of the opened account, for switching between them.
+    @Published private(set) var libraries: [Library] = [] { didSet { LibraryKinds.shared.declare(libraries) } }
     @Published var server: String
     @Published var username: String
     @Published var savedConnectionsPresented = false
     @Published private(set) var savedConnections: [KeychainCredentials.Summary] = []
-    @Published private(set) var activeAccount: AccountIdentity?
+    @Published private(set) var activeAccount: AccountIdentity? { didSet { LibraryKinds.shared.open(activeAccount) } }
     /// `api.authorizationRevision` of the opened account; changes on a new sign-in even when the account is the same.
     @Published private(set) var signInRevision: UUID?
     @Published var managementError: String?
@@ -23,6 +25,7 @@ import Combine
     private let browserSignIn = OpenIDSignIn()
     private let defaults: UserDefaults
     private var generation = UUID()
+    private var libraryRefresh = UUID()
 
     init(api: APIClient, playback: ApplePlayback, vault: KeychainCredentials, defaults: UserDefaults = .standard) {
         self.server = defaults.string(forKey: "previewServer") ?? ""
@@ -105,12 +108,28 @@ import Combine
             signInRevision = api.authorizationRevision
             let libraries = try await api.libraries()
             guard request == generation else { return }
+            self.libraries = libraries
             if let id = try vault.activeConnection()?.libraryID, let library = libraries.first(where: { $0.id == id }) {
                 screen = .shelf(library)
             } else { screen = .libraries(libraries) }
         } catch {
             guard request == generation else { return }
             screen = .connection(Self.recovery(for: error))
+        }
+    }
+
+    /// Picks up libraries added, renamed or removed on the server. A failure keeps the known ones.
+    func refreshLibraries() async {
+        let request = generation, refresh = UUID()
+        libraryRefresh = refresh
+        guard let latest = try? await api.libraries(), request == generation, refresh == libraryRefresh else { return }
+        libraries = latest
+        switch screen {
+        case .shelf(let open):
+            guard let current = latest.first(where: { $0.id == open.id }) else { screen = .libraries(latest); return }
+            if current != open { screen = .shelf(current) }
+        case .libraries: screen = .libraries(latest)
+        default: break
         }
     }
 

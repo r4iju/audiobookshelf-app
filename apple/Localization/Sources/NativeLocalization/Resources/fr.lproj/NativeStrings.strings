@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Impossible de lire l’audio. Vérifiez la connexion au serveur, puis rouvrez cet élément pour réessayer.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Impossible de préparer l’audio à cette position. Vérifiez la connexion au serveur et réessayez.";
 "Audio volume: {0}%" = "Volume audio : {0} %";
+"Audiobooks" = "Livres audio";
 "Audiobooks & reading" = "Livres audio et lecture";
 "Audiobookshelf server {0} in review" = "Serveur Audiobookshelf : bilan {0}";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Les fichiers disponibles et les enregistrements non résolus restent sauvegardés, y compris les formats que cette app ne peut pas encore ouvrir.";
 "Available offline" = "Disponible hors ligne";
+"Back to {0}" = "Retour à {0}";
 "Back {0} seconds" = "Reculer de {0} secondes";
 "Banner" = "Bannière";
 "Book progress" = "Progression du livre";
@@ -67,6 +69,7 @@
 "Connect to your library" = "Connectez-vous à votre bibliothèque";
 "Connection" = "Connexion";
 "Contacting your server…" = "Contact de votre serveur…";
+"Continue reading" = "Reprendre la lecture";
 "Continuous" = "Continu";
 "Copied" = "Copié";
 "Copy feed URL" = "Copier l’URL du flux";
@@ -96,6 +99,7 @@
 "Downloads could not be restored: {0}" = "Impossible de restaurer les téléchargements : {0}";
 "Downloads could not restore network permissions: {0}" = "Impossible de restaurer les autorisations réseau des téléchargements : {0}";
 "Ebook sent to {0}" = "Livre numérique envoyé à {0}";
+"Ebooks" = "Livres numériques";
 "Edit" = "Modifier";
 "Edit bookmark" = "Modifier le marque-page";
 "Edit collection" = "Modifier la collection";
@@ -118,9 +122,9 @@
 "Filter: {0}" = "Filtre : {0}";
 "Filters" = "Filtres";
 "Find your next listen." = "Trouvez votre prochaine écoute.";
+"Find your next read." = "Trouvez votre prochaine lecture.";
 "Fit page" = "Page entière";
 "Fit width" = "Ajuster à la largeur";
-"Font size {0}%" = "Taille de la police {0} %";
 "For example, {0}" = "Par exemple, {0}";
 "Format" = "Format";
 "Forward {0} seconds" = "Avancer de {0} secondes";
@@ -135,9 +139,9 @@
 "Import your data" = "Importer vos données";
 "In your library" = "Dans votre bibliothèque";
 "Items with issues" = "Éléments avec problèmes";
+"Just started" = "Tout juste commencé";
 "Keep your listening" = "Conservez votre écoute";
 "Languages" = "Langues";
-"Line spacing {0}%" = "Interligne {0} %";
 "Listen on the big screen" = "Écoutez sur grand écran";
 "Listening" = "Écoute";
 "Listening could not be saved on this device: {0}" = "Impossible d’enregistrer l’écoute sur cet appareil : {0}";
@@ -150,6 +154,7 @@
 "Longest audiobook finished" = "Plus long livre audio terminé";
 "Longest book finished" = "Plus long livre terminé";
 "Make room for\na good story." = "Faites place à\nune belle histoire.";
+"Margins" = "Marges";
 "Mark as not finished" = "Marquer comme non terminé";
 "Mark unfinished" = "Marquer comme non terminé";
 "Media" = "Médias";
@@ -202,9 +207,8 @@
 "Opens the share sheet with this image and a text summary." = "Ouvre la feuille de partage avec cette image et un résumé textuel.";
 "Page" = "Page";
 "Page fit" = "Ajustement de la page";
-"Page saved on this device. Sync follows when listening closes." = "Page enregistrée sur cet appareil. La synchronisation suivra à la fin de l’écoute.";
 "Page {0} of {1}" = "Page {0} sur {1}";
-"Passage saved on this device. Sync follows when listening closes." = "Passage enregistré sur cet appareil. La synchronisation suivra à la fin de l’écoute.";
+"Pages" = "Pages";
 "Pause collection" = "Mettre la collection en pause";
 "Pause playlist" = "Mettre la liste de lecture en pause";
 "Paused" = "En pause";
@@ -233,14 +237,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "La progression a été conservée. Un enregistrement précédent de la progression de ce titre est resté sans réponse, et le serveur peut encore l’appliquer, ce qui ferait revenir la progression. Réessayez pour être guidé dans le redémarrage du serveur.";
 "Queued" = "En file d’attente";
 "Queueing on your server…" = "Mise en file d’attente sur votre serveur…";
+"Read" = "Lire";
+"Read Now" = "Lire maintenant";
 "Read {0}" = "Lire {0}";
 "Reading" = "Lecture";
 "Reading could not be saved on this device: {0}" = "Impossible d’enregistrer la lecture sur cet appareil : {0}";
 "Reading could not be saved: {0}" = "Impossible d’enregistrer la lecture : {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "La lecture est enregistrée sur cet appareil et attend la synchronisation : {0}";
+"Reading progress" = "Progression de lecture";
 "Ready" = "Prêt";
 "Ready to import" = "Prêt à importer";
 "Recent events" = "Événements récents";
+"Recently added" = "Ajouts récents";
 "Refresh" = "Actualiser";
 "Refresh downloads" = "Actualiser les téléchargements";
 "Remove {0}" = "Retirer {0}";
@@ -267,7 +275,6 @@
 "Rotate page" = "Faire pivoter la page";
 "Rotation {0}°" = "Rotation {0}°";
 "Save bookmark" = "Enregistrer le marque-page";
-"Save books or episodes from your library to listen offline." = "Téléchargez des livres ou des épisodes de votre bibliothèque pour les écouter hors ligne.";
 "Save group" = "Enregistrer le groupe";
 "Save progress again" = "Réenregistrer la progression";
 "Saved account" = "Compte enregistré";
@@ -281,6 +288,7 @@
 "Saving changes…" = "Enregistrement des modifications…";
 "Saving your progress…" = "Enregistrement de votre progression…";
 "Search podcasts" = "Rechercher des podcasts";
+"Search this book" = "Rechercher dans ce livre";
 "Searching your library…" = "Recherche dans votre bibliothèque…";
 "Searching…" = "Recherche…";
 "Secure sign-in could not be prepared. Try again." = "Impossible de préparer la connexion sécurisée. Réessayez.";
@@ -333,11 +341,11 @@
 "Sort library" = "Trier la bibliothèque";
 "Sort: {0}" = "Tri : {0}";
 "Speed {0}" = "Vitesse {0}";
-"Spread" = "Double page";
 "Square" = "Carré";
 "Start again" = "Recommencer";
 "Start episode" = "Commencer l’épisode";
 "Start listening" = "Commencer l’écoute";
+"Start reading" = "Commencer la lecture";
 "Start server restart" = "Lancer le redémarrage du serveur";
 "Status" = "État";
 "Stop" = "Arrêter";
@@ -350,7 +358,6 @@
 "Sync" = "Synchronisation";
 "System" = "Système";
 "System default" = "Langue du système";
-"Text weight {0}" = "Graisse de la police {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "La télécommande Apple TV sur un iPhone propose un clavier pour saisir plus facilement.";
 "The audio files stay in your library." = "Les fichiers audio restent dans votre bibliothèque.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Impossible de vérifier la réponse de connexion du navigateur. Reconnectez-vous et vérifiez les redirections OpenID du serveur.";
@@ -359,9 +366,7 @@
 "The image is created on this device from this server's {0} statistics." = "L’image est créée sur cet appareil à partir des statistiques {0} de ce serveur.";
 "The image is created on this device from your {0} statistics." = "L’image est créée sur cet appareil à partir de vos statistiques {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "L’importation n’a pas pu se terminer. Votre export d’origine et vos données enregistrées sont conservés. Choisissez à nouveau l’export pour réessayer.";
-"The local reader resources are missing." = "Les ressources locales de la liseuse sont manquantes.";
 "The position has no usable time and is kept on this device." = "La position n’a pas de temps utilisable et est conservée sur cet appareil.";
-"The reader could not continue: {0}" = "La liseuse n’a pas pu continuer : {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "La liseuse s’est arrêtée. Fermez et rouvrez le livre pour retrouver votre passage.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "Le registre des enregistrements précédents n’a pas pu être lu, le serveur peut donc encore appliquer n’importe lequel d’entre eux. L’écoute plus récente reste sur cette TV jusqu’à ce qu’un redémarrage du serveur soit confirmé.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "Le registre de la progression envoyée au serveur n’a pas pu être lu ou mis à jour, plus rien n’est donc envoyé. Conservez les données de l’app et réessayez.";
@@ -519,6 +524,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · Chapitre {1} sur {2}";
 "{0} · {1} finished" = "{0} · terminés : {1}";
 "{0}% listened" = "{0} % écouté";
+"{0}% read" = "{0} % lu";
 "{0}% translated" = "{0} % traduit";
 "{0}, book {1}" = "{0}, tome {1}";
 "{0}, {1} image" = "{0}, image au format {1}";

@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Lyden kunne ikke spilles av. Sjekk tilkoblingen til tjeneren, og åpne objektet på nytt for å prøve igjen.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Lyden kunne ikke klargjøres på denne posisjonen. Sjekk tilkoblingen til tjeneren, og prøv på nytt.";
 "Audio volume: {0}%" = "Lydvolum: {0} %";
+"Audiobooks" = "Lydbøker";
 "Audiobooks & reading" = "Lydbøker og lesing";
 "Audiobookshelf server {0} in review" = "Audiobookshelf-tjeneren: året {0} oppsummert";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Tilgjengelige filer og uavklarte oppføringer forblir lagret, også formater denne appen ikke kan åpne ennå.";
 "Available offline" = "Tilgjengelig frakoblet";
+"Back to {0}" = "Tilbake til {0}";
 "Back {0} seconds" = "{0} sekunder tilbake";
 "Banner" = "Banner";
 "Book progress" = "Bokens fremdrift";
@@ -67,6 +69,7 @@
 "Connect to your library" = "Koble til biblioteket ditt";
 "Connection" = "Tilkobling";
 "Contacting your server…" = "Kontakter tjeneren din …";
+"Continue reading" = "Fortsett å lese";
 "Continuous" = "Sammenhengende";
 "Copied" = "Kopiert";
 "Copy feed URL" = "Kopier feed-URL";
@@ -96,6 +99,7 @@
 "Downloads could not be restored: {0}" = "Nedlastinger kunne ikke gjenopprettes: {0}";
 "Downloads could not restore network permissions: {0}" = "Nedlastinger kunne ikke gjenopprette nettverkstillatelser: {0}";
 "Ebook sent to {0}" = "E-bok sendt til {0}";
+"Ebooks" = "E-bøker";
 "Edit" = "Rediger";
 "Edit bookmark" = "Rediger bokmerke";
 "Edit collection" = "Rediger samling";
@@ -118,9 +122,9 @@
 "Filter: {0}" = "Filter: {0}";
 "Filters" = "Filtre";
 "Find your next listen." = "Finn din neste lytteopplevelse.";
+"Find your next read." = "Finn din neste bok.";
 "Fit page" = "Hele siden";
 "Fit width" = "Tilpass bredden";
-"Font size {0}%" = "Skriftstørrelse {0} %";
 "For example, {0}" = "For eksempel {0}";
 "Format" = "Format";
 "Forward {0} seconds" = "{0} sekunder fremover";
@@ -135,9 +139,9 @@
 "Import your data" = "Importer dataene dine";
 "In your library" = "I biblioteket ditt";
 "Items with issues" = "Objekter med problemer";
+"Just started" = "Nettopp begynt";
 "Keep your listening" = "Behold lyttingen din";
 "Languages" = "Språk";
-"Line spacing {0}%" = "Linjeavstand {0} %";
 "Listen on the big screen" = "Lytt på den store skjermen";
 "Listening" = "Lytting";
 "Listening could not be saved on this device: {0}" = "Lyttingen kunne ikke lagres på denne enheten: {0}";
@@ -150,6 +154,7 @@
 "Longest audiobook finished" = "Lengste fullførte lydbok";
 "Longest book finished" = "Lengste fullførte bok";
 "Make room for\na good story." = "Gjør plass til\nen god historie.";
+"Margins" = "Marger";
 "Mark as not finished" = "Marker som ikke fullført";
 "Mark unfinished" = "Marker som ikke fullført";
 "Media" = "Medier";
@@ -202,9 +207,8 @@
 "Opens the share sheet with this image and a text summary." = "Åpner delingsarket med dette bildet og et tekstsammendrag.";
 "Page" = "Side";
 "Page fit" = "Sidetilpasning";
-"Page saved on this device. Sync follows when listening closes." = "Siden er lagret på denne enheten. Synkronisering følger når lyttingen avsluttes.";
 "Page {0} of {1}" = "Side {0} av {1}";
-"Passage saved on this device. Sync follows when listening closes." = "Avsnittet er lagret på denne enheten. Synkronisering følger når lyttingen avsluttes.";
+"Pages" = "Sider";
 "Pause collection" = "Sett samling på pause";
 "Pause playlist" = "Sett spilleliste på pause";
 "Paused" = "På pause";
@@ -233,14 +237,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Fremdriften ble beholdt. En tidligere lagring av fremdriften for denne tittelen fikk ikke svar, og tjeneren kan fortsatt bruke den, noe som ville bringe fremdriften tilbake. Prøv på nytt for å bli veiledet gjennom en omstart av tjeneren.";
 "Queued" = "I kø";
 "Queueing on your server…" = "Legger i kø på tjeneren din …";
+"Read" = "Les";
+"Read Now" = "Les nå";
 "Read {0}" = "Les {0}";
 "Reading" = "Lesing";
 "Reading could not be saved on this device: {0}" = "Lesingen kunne ikke lagres på denne enheten: {0}";
 "Reading could not be saved: {0}" = "Lesingen kunne ikke lagres: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Lesingen er lagret på denne enheten og venter på synkronisering: {0}";
+"Reading progress" = "Lesefremdrift";
 "Ready" = "Klar";
 "Ready to import" = "Klar til import";
 "Recent events" = "Nylige hendelser";
+"Recently added" = "Nylig lagt til";
 "Refresh" = "Oppdater";
 "Refresh downloads" = "Oppdater nedlastinger";
 "Remove {0}" = "Fjern {0}";
@@ -267,7 +275,6 @@
 "Rotate page" = "Roter side";
 "Rotation {0}°" = "Rotering {0}°";
 "Save bookmark" = "Lagre bokmerke";
-"Save books or episodes from your library to listen offline." = "Lagre bøker eller episoder fra biblioteket ditt for å lytte frakoblet.";
 "Save group" = "Lagre gruppe";
 "Save progress again" = "Lagre fremdrift på nytt";
 "Saved account" = "Lagret konto";
@@ -281,6 +288,7 @@
 "Saving changes…" = "Lagrer endringer …";
 "Saving your progress…" = "Lagrer fremdriften din …";
 "Search podcasts" = "Søk etter podcaster";
+"Search this book" = "Søk i denne boken";
 "Searching your library…" = "Søker i biblioteket ditt …";
 "Searching…" = "Søker …";
 "Secure sign-in could not be prepared. Try again." = "Sikker pålogging kunne ikke klargjøres. Prøv på nytt.";
@@ -333,11 +341,11 @@
 "Sort library" = "Sorter bibliotek";
 "Sort: {0}" = "Sortering: {0}";
 "Speed {0}" = "Hastighet {0}";
-"Spread" = "Oppslag";
 "Square" = "Kvadrat";
 "Start again" = "Start på nytt";
 "Start episode" = "Start episoden";
 "Start listening" = "Begynn å lytte";
+"Start reading" = "Begynn å lese";
 "Start server restart" = "Start omstart av tjener";
 "Status" = "Status";
 "Stop" = "Stopp";
@@ -350,7 +358,6 @@
 "Sync" = "Synkronisering";
 "System" = "System";
 "System default" = "Systemstandard";
-"Text weight {0}" = "Skrifttykkelse {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "Apple TV Remote på en iPhone har et tastatur som gjør det enklere å skrive.";
 "The audio files stay in your library." = "Lydfilene blir værende i biblioteket ditt.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Svaret fra påloggingen i nettleseren kunne ikke bekreftes. Prøv å logge på igjen, og sjekk tjenerens OpenID-omdirigeringer.";
@@ -359,9 +366,7 @@
 "The image is created on this device from this server's {0} statistics." = "Bildet lages på denne enheten ut fra tjenerens statistikk for {0}.";
 "The image is created on this device from your {0} statistics." = "Bildet lages på denne enheten ut fra statistikken din for {0}.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "Importen kunne ikke fullføres. Den opprinnelige eksporten og de lagrede dataene dine beholdes. Velg eksporten på nytt for å prøve igjen.";
-"The local reader resources are missing." = "Leserens lokale ressurser mangler.";
 "The position has no usable time and is kept on this device." = "Posisjonen har ingen brukbar tid og beholdes på denne enheten.";
-"The reader could not continue: {0}" = "Leseren kunne ikke fortsette: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "Leseren stoppet. Lukk boken og åpne den på nytt for å gjenopprette avsnittet ditt.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "Registeret over tidligere lagringer kunne ikke leses, så tjeneren kan fortsatt bruke hvilken som helst av dem. Nyere lytting blir værende på denne TV-en til en omstart av tjeneren er bekreftet.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "Registeret over fremdrift sendt til tjeneren kunne ikke leses eller oppdateres, så ingenting mer sendes. Behold appens data, og prøv på nytt.";
@@ -519,6 +524,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · Kapittel {1} av {2}";
 "{0} · {1} finished" = "{0} · {1} fullført";
 "{0}% listened" = "{0} % lyttet";
+"{0}% read" = "{0} % lest";
 "{0}% translated" = "{0} % oversatt";
 "{0}, book {1}" = "{0}, bok {1}";
 "{0}, {1} image" = "Bilde: {0}, {1}";

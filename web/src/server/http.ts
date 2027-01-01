@@ -76,10 +76,9 @@ import {
   findLibrary,
   itemFor,
   itemsFor,
-  librariesFor,
+  librariesWithKinds,
   pagedItems,
   scanHistory,
-  scanLibrary,
 } from "./catalog";
 import { commitComplete, completeImportInput, inspectComplete } from "./complete-migration";
 import { database, dataDirectory, initialized, setupKey } from "./data";
@@ -101,7 +100,7 @@ import {
   saveProvider,
   upload,
 } from "./item-management";
-import { startLibraryWatch } from "./library-watch";
+import { scanNow, startLibraryWatch } from "./library-watch";
 import { importLists, inspectLists, listImportSchema } from "./list-migration";
 import {
   allListsFor,
@@ -623,7 +622,7 @@ export async function api(request: Request) {
       }
     }
     if (path === "/api/libraries") {
-      if (request.method === "GET") return json({ libraries: librariesFor(user) });
+      if (request.method === "GET") return json({ libraries: librariesWithKinds(user) });
       if (request.method === "POST")
         return json(await createLibrary(user, createLibrarySchema.parse(await body(request))));
     }
@@ -662,7 +661,7 @@ export async function api(request: Request) {
       }
       if (action === "scan" && request.method === "POST") {
         sameOrigin(request);
-        return json(await scanLibrary(user, id));
+        return json(await scanNow(user, id));
       }
       if (action === "scans" && request.method === "GET") return json({ scans: scanHistory(user, id) });
       if (request.method === "GET") {

@@ -35,10 +35,12 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Ses oynatılamadı. Sunucu bağlantısını kontrol edin, sonra yeniden denemek için bu öğeyi tekrar açın.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Ses bu konumda hazırlanamadı. Sunucu bağlantısını kontrol edip yeniden deneyin.";
 "Audio volume: {0}%" = "Ses düzeyi: %{0}";
+"Audiobooks" = "Sesli kitaplar";
 "Audiobooks & reading" = "Sesli kitaplar ve okuma";
 "Audiobookshelf server {0} in review" = "Audiobookshelf sunucusu {0} yıl değerlendirmesi";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Bu uygulamanın henüz açamadığı biçimler dahil, mevcut dosyalar ve çözümlenmemiş kayıtlar kayıtlı kalır.";
 "Available offline" = "Çevrimdışı kullanılabilir";
+"Back to {0}" = "Şuraya dön: {0}";
 "Back {0} seconds" = "{0} saniye geri";
 "Banner" = "Afiş";
 "Book progress" = "Kitap ilerlemesi";
@@ -68,6 +70,7 @@
 "Connect to your library" = "Kütüphanenize bağlanın";
 "Connection" = "Bağlantı";
 "Contacting your server…" = "Sunucunuzla iletişim kuruluyor…";
+"Continue reading" = "Okumaya devam et";
 "Continuous" = "Sürekli";
 "Copied" = "Kopyalandı";
 "Copy feed URL" = "Akış URL'sini kopyala";
@@ -99,6 +102,7 @@
 "Downloads could not be restored: {0}" = "İndirmeler geri yüklenemedi: {0}";
 "Downloads could not restore network permissions: {0}" = "İndirmelerin ağ izinleri geri yüklenemedi: {0}";
 "Ebook sent to {0}" = "E-kitap gönderildi: {0}";
+"Ebooks" = "E-kitaplar";
 "Edit" = "Düzenle";
 "Edit bookmark" = "Yer imini düzenle";
 "Edit collection" = "Koleksiyonu düzenle";
@@ -121,9 +125,9 @@
 "Filter: {0}" = "Filtre: {0}";
 "Filters" = "Filtreler";
 "Find your next listen." = "Sıradaki dinleyeceğinizi bulun.";
+"Find your next read." = "Sıradaki kitabını bul.";
 "Fit page" = "Sayfanın tamamı";
 "Fit width" = "Genişliğe sığdır";
-"Font size {0}%" = "Yazı tipi boyutu %{0}";
 "For example, {0}" = "Örneğin, {0}";
 "Format" = "Biçim";
 "Forward {0} seconds" = "{0} saniye ileri";
@@ -138,9 +142,9 @@
 "Import your data" = "Verilerinizi içe aktarın";
 "In your library" = "Kütüphanenizde";
 "Items with issues" = "Sorunlu öğeler";
+"Just started" = "Yeni başlandı";
 "Keep your listening" = "Dinlemelerinizi koruyun";
 "Languages" = "Diller";
-"Line spacing {0}%" = "Satır aralığı %{0}";
 "Listen on the big screen" = "Büyük ekranda dinleyin";
 "Listening" = "Dinleme";
 "Listening could not be saved on this device: {0}" = "Dinleme bu cihaza kaydedilemedi: {0}";
@@ -154,6 +158,7 @@
 "Longest audiobook finished" = "Bitirilen en uzun sesli kitap";
 "Longest book finished" = "Bitirilen en uzun kitap";
 "Make room for\na good story." = "İyi bir hikâyeye\nyer açın.";
+"Margins" = "Kenar boşlukları";
 "Mark as not finished" = "Bitirilmedi olarak işaretle";
 "Mark unfinished" = "Bitirilmedi olarak işaretle";
 "Media" = "Medya";
@@ -206,9 +211,8 @@
 "Opens the share sheet with this image and a text summary." = "Bu görüntü ve bir metin özetiyle paylaşma sayfasını açar.";
 "Page" = "Sayfa";
 "Page fit" = "Sayfa sığdırma";
-"Page saved on this device. Sync follows when listening closes." = "Sayfa bu cihaza kaydedildi. Dinleme kapandığında eşzamanlanır.";
 "Page {0} of {1}" = "Sayfa {0}/{1}";
-"Passage saved on this device. Sync follows when listening closes." = "Pasaj bu cihaza kaydedildi. Dinleme kapandığında eşzamanlanır.";
+"Pages" = "Sayfalar";
 "Pause collection" = "Koleksiyonu duraklat";
 "Pause playlist" = "Oynatma listesini duraklat";
 "Paused" = "Duraklatıldı";
@@ -237,14 +241,18 @@
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "İlerleme korundu. Bu başlığın ilerlemesine ait daha önceki bir kayda yanıt gelmedi ve sunucu bunu hâlâ uygulayabilir; bu da ilerlemeyi geri getirir. Sunucuyu yeniden başlatma adımlarında yönlendirilmek için yeniden deneyin.";
 "Queued" = "Sırada";
 "Queueing on your server…" = "Sunucunuzda sıraya alınıyor…";
+"Read" = "Oku";
+"Read Now" = "Şimdi oku";
 "Read {0}" = "Oku: {0}";
 "Reading" = "Okuma";
 "Reading could not be saved on this device: {0}" = "Okuma bu cihaza kaydedilemedi: {0}";
 "Reading could not be saved: {0}" = "Okuma kaydedilemedi: {0}";
 "Reading is saved on this device and waiting to sync: {0}" = "Okuma bu cihaza kaydedildi ve eşzamanlanmayı bekliyor: {0}";
+"Reading progress" = "Okuma ilerlemesi";
 "Ready" = "Hazır";
 "Ready to import" = "İçe aktarmaya hazır";
 "Recent events" = "Son kayıtlar";
+"Recently added" = "Son eklenenler";
 "Refresh" = "Yenile";
 "Refresh downloads" = "İndirmeleri yenile";
 "Remove {0}" = "{0} öğesini kaldır";
@@ -272,7 +280,6 @@
 "Rotation {0}°" = "Döndürme {0}°";
 "Sans serif" = "Sans serif";
 "Save bookmark" = "Yer imini kaydet";
-"Save books or episodes from your library to listen offline." = "Çevrimdışı dinlemek için kütüphanenizden kitap veya bölüm kaydedin.";
 "Save group" = "Grubu kaydet";
 "Save progress again" = "İlerlemeyi yeniden kaydet";
 "Saved account" = "Kayıtlı hesap";
@@ -286,6 +293,7 @@
 "Saving changes…" = "Değişiklikler kaydediliyor…";
 "Saving your progress…" = "İlerlemeniz kaydediliyor…";
 "Search podcasts" = "Podcast ara";
+"Search this book" = "Bu kitapta ara";
 "Searching your library…" = "Kütüphaneniz aranıyor…";
 "Searching…" = "Aranıyor…";
 "Secure sign-in could not be prepared. Try again." = "Güvenli giriş hazırlanamadı. Yeniden deneyin.";
@@ -339,11 +347,11 @@
 "Sort library" = "Kütüphaneyi sırala";
 "Sort: {0}" = "Sıralama: {0}";
 "Speed {0}" = "Hız {0}";
-"Spread" = "Sayfa düzeni";
 "Square" = "Kare";
 "Start again" = "Baştan başla";
 "Start episode" = "Bölümü başlat";
 "Start listening" = "Dinlemeye başla";
+"Start reading" = "Okumaya başla";
 "Start server restart" = "Sunucuyu yeniden başlatmaya başla";
 "Status" = "Durum";
 "Stop" = "Durdur";
@@ -356,7 +364,6 @@
 "Sync" = "Eşzamanlama";
 "System" = "Sistem";
 "System default" = "Sistem varsayılanı";
-"Text weight {0}" = "Yazı kalınlığı {0}";
 "The Apple TV Remote on an iPhone offers a keyboard for easier typing." = "iPhone'daki Apple TV Remote, daha kolay yazmak için bir klavye sunar.";
 "The audio files stay in your library." = "Ses dosyaları kütüphanenizde kalır.";
 "The browser sign-in response could not be verified. Retry sign-in and check the server's OpenID redirects." = "Tarayıcıyla giriş yanıtı doğrulanamadı. Yeniden giriş yapmayı deneyin ve sunucunun OpenID yönlendirmelerini kontrol edin.";
@@ -365,9 +372,7 @@
 "The image is created on this device from this server's {0} statistics." = "Görüntü, bu sunucunun {0} istatistiklerinden bu cihazda oluşturulur.";
 "The image is created on this device from your {0} statistics." = "Görüntü, {0} istatistiklerinizden bu cihazda oluşturulur.";
 "The import could not finish. Your original export and saved data are retained. Choose the export again to retry." = "İçe aktarma tamamlanamadı. Özgün dışa aktarmanız ve kayıtlı verileriniz korunuyor. Yeniden denemek için dışa aktarmayı tekrar seçin.";
-"The local reader resources are missing." = "Yerel okuyucu kaynakları eksik.";
 "The position has no usable time and is kept on this device." = "Konumun kullanılabilir bir zamanı yok; bu cihazda tutuluyor.";
-"The reader could not continue: {0}" = "Okuyucu devam edemedi: {0}";
 "The reader stopped. Close and reopen the book to restore your passage." = "Okuyucu durdu. Pasajınızı geri yüklemek için kitabı kapatıp yeniden açın.";
 "The record of earlier saves could not be read, so the server may still apply any of them. Newer listening stays on this TV until a server restart is confirmed." = "Önceki kayıtların listesi okunamadı, bu nedenle sunucu bunlardan herhangi birini hâlâ uygulayabilir. Daha yeni dinlemeler, sunucunun yeniden başlatıldığı onaylanana kadar bu TV'de kalır.";
 "The record of progress sent to the server could not be read or updated, so nothing more is sent. Keep the app's data and try again." = "Sunucuya gönderilen ilerlemenin kaydı okunamadı veya güncellenemedi, bu nedenle başka bir şey gönderilmiyor. Uygulamanın verilerini koruyun ve yeniden deneyin.";
@@ -525,6 +530,7 @@
 "{0} · Chapter {1} of {2}" = "{0} · Bölüm {1}/{2}";
 "{0} · {1} finished" = "{0} · {1} bitirildi";
 "{0}% listened" = "%{0} dinlendi";
+"{0}% read" = "%{0} okundu";
 "{0}% translated" = "%{0} çevrildi";
 "{0}, book {1}" = "{0}, kitap {1}";
 "{0}, {1} image" = "{0}, {1} görüntüsü";

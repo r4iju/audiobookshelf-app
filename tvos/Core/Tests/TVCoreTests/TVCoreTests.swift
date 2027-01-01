@@ -62,6 +62,17 @@ final class TVCoreTests: XCTestCase {
         XCTAssertEqual(mini.author, "Writer")
     }
 
+    func testEbooksAreToldFromAudiobooksInDetailedAndMinifiedItems() throws {
+        func readsOnly(_ media: String) throws -> Bool {
+            try JSONDecoder().decode(Media.self, from: Data(#"{"metadata":{"title":"Book","publishedYear":1895},\#(media)}"#.utf8)).readsOnly
+        }
+        XCTAssertTrue(try readsOnly(#""ebookFormat":"epub","numTracks":0"#))
+        XCTAssertFalse(try readsOnly(#""ebookFormat":"epub","numTracks":3"#))
+        XCTAssertFalse(try readsOnly(#""ebookFormat":"epub""#), "A summary that leaves audio open counts as playable")
+        XCTAssertFalse(try readsOnly(#""numTracks":0"#))
+        XCTAssertTrue(try readsOnly(#""tracks":[],"ebookFile":{"ino":"1","ebookFormat":"pdf"}"#))
+    }
+
     @MainActor
     func testExpiredTokenRefreshesAndRetriesWithoutDroppingRefreshToken() async throws {
         let store = MemoryCredentials()

@@ -5,11 +5,12 @@ enum CatalogSort: String, CaseIterable {
     case year = "media.metadata.publishedYear", added = "addedAt", size, duration = "media.duration"
     case fileCreated = "birthtimeMs", fileModified = "mtimeMs", progress, started = "progress.createdAt", finished = "progress.finishedAt", random
     case podcastAuthor = "media.metadata.author", episodes = "media.numTracks"
-    static func available(for mediaType: String) -> [CatalogSort] {
+    static func available(for mediaType: String, reads: Bool = false) -> [CatalogSort] {
         if mediaType == "podcast" { return [.title, .podcastAuthor, .added, .size, .episodes, .fileCreated, .fileModified, .random] }
-        return allCases.filter { $0 != .podcastAuthor && $0 != .episodes }
+        return allCases.filter { $0 != .podcastAuthor && $0 != .episodes && !(reads && $0 == .duration) }
     }
-    var name: String {
+    func name(reads: Bool) -> String { reads && self == .progress ? "Reading progress" : name }
+    private var name: String {
         switch self {
         case .title: return "Title"
         case .author: return "Author, first name"
@@ -36,6 +37,10 @@ enum CatalogSort: String, CaseIterable {
         var total: Int
         var user: CurrentUser
         var continuing: [LibraryItem]
+        /// Books with a saved place to read on from. One that is also being listened to appears in both.
+        var reading: [LibraryItem] = []
+        var recent: [LibraryItem] = []
+        var finished: [LibraryItem] = []
         var loadingMore = false
         var pageError: String?
         var hasMore: Bool { items.count < total }
@@ -48,6 +53,8 @@ enum CatalogSort: String, CaseIterable {
     @Published private(set) var state: State = .loading
     let api: APIClient
     let library: Library
+    /// Whether the library holds only ebooks, so nothing in it is listened to.
+    var reads: Bool { LibraryKinds.shared.reads(library) }
     @Published private(set) var filter: String?
     @Published private(set) var sort: CatalogSort = .title
     @Published private(set) var descending = false
@@ -89,7 +96,10 @@ enum CatalogSort: String, CaseIterable {
             page = 0
             needsProgressRefresh = false
             let first = merged(items.results, since: since)
-            state = .content(Catalog(items: first.items, total: items.total - first.removed, user: account, continuing: continuing(shelves, since: since)))
+            var content = Catalog(items: first.items, total: items.total - first.removed, user: account, continuing: [])
+            LibraryKinds.shared.learn(library, from: content.items, complete: filter == nil && !content.hasMore)
+            fill(&content, from: shelves, since: since)
+            state = .content(content)
         } catch {
             guard generation == request else { return }
             state = .failed(ConnectionStore.recovery(for: error))
@@ -113,6 +123,7 @@ enum CatalogSort: String, CaseIterable {
             let next = merged(fresh, since: since)
             catalog.items += next.items
             catalog.total = response.total - next.removed
+            LibraryKinds.shared.learn(library, from: catalog.items, complete: filter == nil && !catalog.hasMore)
             if !fresh.isEmpty || !catalog.hasMore { page += 1 }
             if fresh.isEmpty && catalog.hasMore {
                 catalog.pageError = NativeStrings.current("The server returned no more books. Refresh the library to try again.")
@@ -136,6 +147,10 @@ enum CatalogSort: String, CaseIterable {
             guard let progress = user.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
             return progress.isFinished == true || (progress.currentTime ?? 0) <= 0
         }
+        content.reading.removeAll { item in
+            guard let progress = user.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
+            return progress.isFinished == true || (progress.ebookLocation ?? "").isEmpty && progress.readingFraction <= 0
+        }
         state = .content(content)
     }
 
@@ -145,6 +160,7 @@ enum CatalogSort: String, CaseIterable {
         applyProgress(user)
         guard case .content(var content) = state, content.user.id == user.id else { return }
         content.continuing.removeAll { $0.id == itemID && $0.recentEpisode?.id == episodeID }
+        if episodeID == nil { content.reading.removeAll { $0.id == itemID } }
         state = .content(content)
     }
 
@@ -194,6 +210,9 @@ enum CatalogSort: String, CaseIterable {
         let listed = merged(content.items, with: changes)
         content.items = listed.items
         content.continuing = merged(content.continuing, with: changes).items
+        content.reading = merged(content.reading, with: changes).items
+        content.recent = merged(content.recent, with: changes).items
+        content.finished = merged(content.finished, with: changes).items
         content.total = max(content.total - listed.removed, 0)
         state = .content(content)
         // Pages are offsets into the server's list, so removing a listed book shifts every page not loaded yet.
@@ -239,11 +258,12 @@ enum CatalogSort: String, CaseIterable {
             if case .content(let current) = state { content = current; content.user = account }
             else if reloadItems { content = Catalog(items: [], total: 0, user: account, continuing: []) }
             else { return }
-            content.continuing = continuing(shelves, since: since)
+            fill(&content, from: shelves, since: since)
             if let firstPage {
                 let first = merged(firstPage.results, since: since)
                 content.items = first.items; content.total = firstPage.total - first.removed; content.pageError = nil; content.loadingMore = false
                 page = 0; needsProgressRefresh = false
+                LibraryKinds.shared.learn(library, from: content.items, complete: filter == nil && !content.hasMore)
             }
             state = .content(content)
         } catch {
@@ -254,8 +274,17 @@ enum CatalogSort: String, CaseIterable {
         }
     }
 
-    private func continuing(_ shelves: [PersonalizedShelf], since sequence: Int) -> [LibraryItem] {
-        filter == nil ? merged(shelves.filter { $0.id == "continue-listening" }.flatMap(\.entities), since: sequence).items : []
+    private func fill(_ content: inout Catalog, from shelves: [PersonalizedShelf], since sequence: Int) {
+        guard filter == nil else { return }
+        func shelf(_ ids: String...) -> [LibraryItem] {
+            var seen = Set<String>()
+            let items = ids.flatMap { id in shelves.filter { $0.id == id }.flatMap(\.entities) }
+            return merged(items, since: sequence).items.filter { seen.insert($0.id + ":" + ($0.recentEpisode?.id ?? "")).inserted }
+        }
+        content.continuing = shelf("continue-listening")
+        content.reading = shelf("continue-reading")
+        content.recent = shelf("recently-added")
+        content.finished = shelf("recently-finished", "read-again", "listen-again")
     }
 
     private func beginRequest() -> Int { requestsInFlight += 1; return changeSequence }
@@ -273,7 +302,12 @@ enum CatalogSort: String, CaseIterable {
         guard !changes.isEmpty else { return (items, 0) }
         var latest: [String: LibraryItem?] = [:]
         for change in changes { latest[change.id] = change.item }
-        let result = items.compactMap { item in latest[item.id] ?? item }
+        let result = items.compactMap { item -> LibraryItem? in
+            guard var next = latest[item.id] ?? item else { return nil }
+            // A shelf lists episodes, and a change to their podcast does not say which one a row stands for.
+            next.recentEpisode = next.recentEpisode ?? item.recentEpisode
+            return next
+        }
         return (result, items.count - result.count)
     }
 

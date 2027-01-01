@@ -15,7 +15,7 @@ struct DownloadsView: View {
                 if !downloads.preparing.isEmpty { PreparingDownload() }
                 else if entries.isEmpty {
                     VStack(spacing: 0) {
-                        CatalogStatus(title: l10n("No downloads yet"), message: l10n("Save books or episodes from your library to listen offline."), symbol: "arrow.down.circle")
+                        CatalogStatus(title: l10n("No downloads yet"), message: l10n("Save books or episodes from your library to use them offline."), symbol: "arrow.down.circle")
                         if let openLibrary {
                             Button(action: openLibrary) {
                                 Label(l10n("Library"), systemImage: "books.vertical").frame(minHeight: 44)
@@ -319,11 +319,16 @@ private struct OfflineDetails: View {
                     }.nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint())
                 }
                 if let ebook = entry.ebook, entry.ebookAvailable, ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains(ebook.format) {
-                    Button {
+                    let button = Button {
+                        NativeHaptic.impact("read")
                         do { reader = ReadingSource(account: entry.account, itemID: entry.media.libraryItemID, title: entry.media.title, ebook: ebook, file: try downloads.ebookURL(entry), progress: entry.readingProgress, fileID: entry.supplementaryID, progressGeneration: entry.media.progressGeneration) }
                         catch { self.error = error.localizedDescription }
-                    } label: { Label(l10n("Read {0}", ebook.format.uppercased()), systemImage: "doc.text").frame(minHeight: 44) }
-                        .accessibilityIdentifier("read-downloaded-ebook").buttonStyle(BorderlessButtonStyle())
+                    } label: {
+                        Label { Text(entry.tracks.isEmpty ? l10n("Read") : l10n("Read {0}", ebook.format.uppercased())).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "book.fill") }
+                            .font(.body.weight(.semibold)).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 44)
+                    }.accessibilityIdentifier("read-downloaded-ebook")
+                    if entry.tracks.isEmpty { button.foregroundColor(.white).nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint()) }
+                    else { button.nativeGlassButton() }
                 }
                 // The largest text sizes would otherwise push the actions below the screen.
                 if sizeCategory.isAccessibilityCategory { savedLabel }

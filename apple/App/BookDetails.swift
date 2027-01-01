@@ -57,7 +57,7 @@ struct BookDetails: View {
     private var canListen: Bool {
         // Only authoritative, explicitly empty audio metadata excludes listening.
         // An unloaded catalog summary must still allow the existing playback request.
-        !(episode == nil && book.media.ebookFile != nil && book.media.tracks?.isEmpty == true)
+        episode != nil || !book.media.readsOnly
     }
 
     init(item: LibraryItem, catalog: CatalogStore, progress: MediaProgress?, episode: Episode? = nil) {
@@ -130,13 +130,14 @@ struct BookDetails: View {
                 if book.mediaType == "podcast", episode == nil {
                     podcastEpisodes
                 }
+                if episode == nil, book.mediaType == "book" { publication }
                 if let chapters = book.media.chapters, !chapters.isEmpty {
                     Section(header: Text(l10n("Chapters")).foregroundColor(ShelfStyle.secondaryText)) {
                         ForEach(chapters) { chapter in ChapterRow(title: chapter.title, duration: chapter.end - chapter.start) }
                     }
                 }
             }.buttonStyle(BorderlessButtonStyle())
-        }.overlay(FacingPage { BookArtwork(item: book, catalog: catalog) }, alignment: .trailing)
+        }.overlay(FacingPage { BookArtwork(item: book, catalog: catalog, natural: true).frame(maxWidth: canListen ? .infinity : 360).frame(maxWidth: .infinity) }, alignment: .trailing)
     }
 
     @ViewBuilder private var detailPages: some View {
@@ -173,7 +174,7 @@ struct BookDetails: View {
                 case .finish:
                     return Alert(title: Text(l10n("Mark book finished?")), message: Text(l10n("Your saved progress will change when this book is marked finished.")), primaryButton: .default(Text(l10n("Mark finished"))) { applyFinished(true) }, secondaryButton: .cancel(Text(l10n("Cancel"))))
                 case .discard:
-                    return Alert(title: Text(l10n("Confirm")), message: Text(l10n("Reset the saved listening position for this book?")), primaryButton: .destructive(Text(l10n("Discard progress")), action: discardProgress), secondaryButton: .cancel(Text(l10n("Cancel"))))
+                    return Alert(title: Text(l10n("Confirm")), message: Text(l10n(canListen ? "Reset the saved listening position for this book?" : "Reset your saved place in this book?")), primaryButton: .destructive(Text(l10n("Discard progress")), action: discardProgress), secondaryButton: .cancel(Text(l10n("Cancel"))))
                 case .serverRestarted:
                     return Alert(title: Text(l10n("Restart the server now")), message: Text(l10n("Restart your server now, and confirm once it is running again. A restart before this message does not count, because the save that got no answer may have reached the server after it.")), primaryButton: .destructive(Text(l10n("Server restarted")), action: confirmRestart), secondaryButton: .cancel(Text(l10n("Cancel"))))
                 }
@@ -193,7 +194,7 @@ struct BookDetails: View {
             metadata(alignment: .leading)
         } else if regularActions {
             HStack(alignment: .top, spacing: 28) {
-                BookArtwork(item: book, catalog: catalog).frame(width: 200)
+                BookArtwork(item: book, catalog: catalog, natural: true).frame(width: 200)
                 VStack(alignment: .leading, spacing: 24) {
                     metadata(alignment: .leading)
                     if embedActions, book.mediaType != "podcast" || episode != nil { detailActions }
@@ -203,18 +204,18 @@ struct BookDetails: View {
             VStack(alignment: .leading, spacing: 12) {
                 title
                 HStack(alignment: .top, spacing: 16) {
-                    BookArtwork(item: book, catalog: catalog).frame(width: 72)
+                    BookArtwork(item: book, catalog: catalog, natural: true).frame(width: 72)
                     VStack(alignment: .leading, spacing: 8) { facts }
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         } else if heightClass == .compact {
             HStack(alignment: .top, spacing: 16) {
-                BookArtwork(item: book, catalog: catalog).frame(width: 76)
+                BookArtwork(item: book, catalog: catalog, natural: true).frame(width: 76)
                 metadata(alignment: .leading)
             }
         } else {
             VStack(spacing: 20) {
-                BookArtwork(item: book, catalog: catalog).frame(width: 184)
+                BookArtwork(item: book, catalog: catalog, natural: true).frame(width: 184)
                 metadata(alignment: .center)
             }.frame(maxWidth: .infinity)
         }
@@ -244,17 +245,68 @@ struct BookDetails: View {
         }.frame(maxWidth: 560, alignment: .leading)
     }
 
+    private var readable: EbookFile? {
+        guard episode == nil, let ebook = book.media.ebookFile, ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains(ebook.format) else { return nil }
+        return ebook
+    }
+
+    /// How far the book has been read: the place kept on this device when it is the newer one.
+    private func readFraction(_ ebook: EbookFile) -> Double {
+        let local = (catalog.owner ?? catalog.api.signIn?.account).flatMap { readingStore.position(account: $0, itemID: book.id, format: ebook.format) }
+        guard let local, local.updatedAt >= selectedProgress?.lastUpdate ?? 0 else { return selectedProgress?.readingFraction ?? 0 }
+        return local.fraction
+    }
+
     @ViewBuilder private var readingAction: some View {
-        if let ebook = book.media.ebookFile, ["pdf", "epub", "mobi", "azw3", "cbz", "cbr"].contains(ebook.format), episode == nil {
-            Button {
+        if let ebook = readable {
+            let fraction = readFraction(ebook)
+            let started = fraction > 0 && selectedProgress?.isFinished != true
+            let button = Button {
+                NativeHaptic.impact("read")
                 Task {
                     do { reader = ReadingSource(account: try await catalog.api.currentAccount(), itemID: book.id, title: book.title, ebook: ebook, file: nil, progressGeneration: book.progressGeneration) }
                     catch { recordLoadFailure(error.localizedDescription) }
                 }
             } label: {
-                Label(l10n("Read {0}", ebook.format.uppercased()), systemImage: "doc.text").frame(minHeight: 44)
-            }.buttonStyle(BorderlessButtonStyle())
+                HStack(spacing: 8) {
+                    Image(systemName: "book.fill").accessibilityHidden(true)
+                    Text(canListen ? l10n("Read {0}", ebook.format.uppercased()) : l10n(started ? "Continue reading" : "Read")).fixedSize(horizontal: false, vertical: true)
+                }
+                    .font(.body.weight(.semibold)).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 44)
+            }.accessibilityIdentifier("read-book")
+            if canListen { button.nativeGlassButton() }
+            else { button.foregroundColor(.white).nativeGlassButton(prominent: true).modifier(ShelfPrimaryTint()) }
+            if fraction > 0 {
+                VStack(alignment: .leading, spacing: 8) {
+                    ProgressView(value: fraction).accentColor(ShelfStyle.accent).accessibilityHidden(true)
+                    Text(l10n("{0}% read", MediaProgress.readPercent(fraction))).font(.caption).foregroundColor(ShelfStyle.secondaryText)
+                }
+            }
         }
+    }
+
+    @ViewBuilder private var publication: some View {
+        let details = book.media.metadata
+        let size = readable?.metadata?.size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }
+        let rows = [("Format", readable?.format.uppercased()), ("File size", size), ("Published", details.year), ("Publisher", details.publisher), ("Language", details.language.map(languageName))]
+            .compactMap { title, value in value.flatMap { $0.isEmpty ? nil : (title: title, value: $0) } }
+        if !rows.isEmpty {
+            Section(header: Text(l10n("Details")).foregroundColor(ShelfStyle.secondaryText)) {
+                ForEach(rows, id: \.title) { row in
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        Text(l10n(row.title)).foregroundColor(ShelfStyle.secondaryText)
+                        Spacer(minLength: 0)
+                        Text(row.value).multilineTextAlignment(.trailing)
+                    }.font(.subheadline).padding(.vertical, 4).accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    /// Books often name their language by code.
+    private func languageName(_ value: String) -> String {
+        guard value.range(of: "^[A-Za-z]{2,3}([-_][A-Za-z0-9]+)*$", options: .regularExpression) != nil else { return value }
+        return l10n.language.locale.localizedString(forIdentifier: value) ?? value
     }
 
     @ViewBuilder private var secondaryDetailActions: some View {
@@ -295,7 +347,11 @@ struct BookDetails: View {
     @ViewBuilder private var facts: some View {
         if episode != nil { Text(book.title).font(.subheadline).foregroundColor(ShelfStyle.secondaryText) }
         Text(book.author.isEmpty ? l10n("Unknown author") : book.author).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
-        if let duration = listeningDuration { Label(ShelfTime.describe(duration), systemImage: "headphones").font(.subheadline) }
+        if canListen, let duration = listeningDuration { Label(ShelfTime.describe(duration), systemImage: "headphones").font(.subheadline) }
+        if !canListen {
+            let summary = [readable?.format.uppercased(), book.media.metadata.year].compactMap { $0 }.joined(separator: " · ")
+            if !summary.isEmpty { Text(summary).font(.footnote).foregroundColor(ShelfStyle.secondaryText) }
+        }
         if showsNarrationInHeader { narration }
     }
 

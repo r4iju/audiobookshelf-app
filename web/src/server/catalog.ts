@@ -34,6 +34,7 @@ import {
 } from "./data";
 import { readEpub } from "./epub";
 import { type BookDetails, parseOpf } from "./opf";
+import { releaseDetails } from "./release-name";
 export const createLibrarySchema = z.object({
   name: z.string().trim().min(1).max(256),
   mediaType: z.enum(["book", "podcast"]).default("book"),
@@ -207,6 +208,26 @@ export function librariesFor(actor: Account) {
     .map((row) => librarySchema.parse(JSON.parse(z.string().parse(row.content))))
     .filter((library) => canReadLibrary(actor, library.id));
 }
+/** Libraries with the kinds of media their books hold, so a client can speak of reading or listening. */
+export function librariesWithKinds(actor: Account) {
+  const holds = (test: string) =>
+    database().prepare(
+      `SELECT 1 FROM catalog_items WHERE library_id=? AND COALESCE(json_extract(content,'$.historyOnly'),0)=0 AND id NOT IN (SELECT item_id FROM retired_items) AND ${test} LIMIT 1`,
+    );
+  const audio = holds("json_extract(content,'$.media.numTracks')>0");
+  const ebook = holds("json_extract(content,'$.media.ebookFormat') IS NOT NULL");
+  return librariesFor(actor).map((library) =>
+    library.mediaType === "book"
+      ? {
+          ...library,
+          mediaKinds: [
+            ...(audio.get(library.id) ? ["audio"] : []),
+            ...(ebook.get(library.id) ? ["ebook"] : []),
+          ],
+        }
+      : library,
+  );
+}
 function itemRow(row: unknown) {
   return libraryItemSchema.parse(JSON.parse(z.object({ content: z.string() }).parse(row).content));
 }
@@ -226,6 +247,9 @@ function allowed(actor: Account, item: LibraryItem, history = false) {
     tags: item.media.tags,
   });
 }
+/** How far a book has been listened to or read, whichever is further. */
+const furthest = (record?: { progress?: number | null; ebookProgress?: number | null }) =>
+  Math.max(record?.progress ?? 0, record?.ebookProgress ?? 0);
 function withDownloads(original: LibraryItem) {
   const item = { ...original, rssFeed: feedForItem(original.id) };
   if (item.mediaType !== "podcast") return item;
@@ -347,9 +371,9 @@ export function pagedItems(actor: Account, id: string, params: URLSearchParams) 
             case "finished":
               return Boolean(record?.isFinished);
             case "in-progress":
-              return !record?.isFinished && (record?.progress ?? 0) > 0;
+              return !record?.isFinished && furthest(record) > 0;
             case "not-started":
-              return !record || (!record.startedAt && record.progress === 0);
+              return !record || (!record.startedAt && furthest(record) === 0);
             case "not-finished":
               return !record?.isFinished;
             default:
@@ -413,7 +437,7 @@ export function pagedItems(actor: Account, id: string, params: URLSearchParams) 
       case "mtimeMs":
         return z.number().parse(item.mtimeMs ?? 0);
       case "progress":
-        return progress.get(item.id)?.progress ?? 0;
+        return furthest(progress.get(item.id));
       case "progress.createdAt":
         return progress.get(item.id)?.startedAt ?? 0;
       case "progress.finishedAt":
@@ -545,6 +569,8 @@ type ScannedFile = {
     duration: number;
     startOffset: number;
     isSupplementary?: boolean;
+    /** Left out of playback by the owner of an imported library. */
+    exclude?: boolean;
   };
 };
 async function openConfined(folder: string, path: string) {
@@ -586,11 +612,14 @@ type IdentityPool = Map<string, { id: string; name: string }>;
 async function readMetadata(folder: string, path: string) {
   return JSON.parse((await readSidecar(folder, path, 262144)).toString("utf8"));
 }
+/** A book that is a single file has no folder of its own to hold anything beside it. */
+const absent = (error: unknown) =>
+  error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR");
 async function optionalSidecar(folder: string, path: string, limit: number) {
   try {
     return await readSidecar(folder, path, limit);
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
+    if (absent(error)) return null;
     throw error;
   }
 }
@@ -623,7 +652,7 @@ async function fileStamp(path: string) {
     return null;
   }
 }
-/** What an ebook folder says about its book: Calibre's metadata.opf first, then the EPUB itself. */
+/** What an ebook folder says about its book: Calibre's metadata.opf, or the EPUB when that does not name the book. */
 async function ebookDetails(folder: string, directory: string, epub: string | undefined, wantCover: boolean) {
   let details: BookDetails | null = null;
   const opf = await optionalSidecar(folder, resolve(directory, "metadata.opf"), 1048576);
@@ -632,13 +661,20 @@ async function ebookDetails(folder: string, directory: string, epub: string | un
   } catch {
     // An unreadable document is treated as absent.
   }
-  if (!epub || (details && !wantCover)) return { details, cover: null };
+  const calibre = Boolean(opf);
+  const complete = Boolean(details?.title && details.authors);
+  if (!epub || (complete && !wantCover)) return { details, cover: null, calibre };
   const { handle } = await openConfined(folder, epub);
   try {
     const own = await readEpub(handle.fd, coverLimit);
-    return { details: details ?? own.details, cover: own.cover };
+    const known = Object.entries(details ?? {}).filter(([, value]) => value !== undefined);
+    return {
+      details: complete ? details : { ...own.details, ...Object.fromEntries(known) },
+      cover: wantCover ? own.cover : null,
+      calibre,
+    };
   } catch {
-    return { details, cover: null };
+    return { details, cover: null, calibre };
   } finally {
     await handle.close();
   }
@@ -680,7 +716,20 @@ type ScanRecord = {
   expectedContent: string | null;
   cover: { mime: string; bytes: Buffer } | null;
 };
-export async function mediaFolders(folder: string, budget: { entries: number }, errors?: ScanError[]) {
+const sidecarNames = new Set([
+  "metadata.json",
+  "metadata.opf",
+  "cover.jpg",
+  "cover.png",
+  "desc.txt",
+  "reader.txt",
+]);
+export async function mediaFolders(
+  folder: string,
+  budget: { entries: number },
+  errors?: ScanError[],
+  sidecars?: string[],
+) {
   const groups = new Map<string, string[]>();
   async function walk(directory: string, depth: number) {
     if (!within(folder, await realpath(directory)) || (await lstat(directory)).isSymbolicLink())
@@ -698,6 +747,7 @@ export async function mediaFolders(folder: string, budget: { entries: number }, 
         await walk(path, depth + 1);
         continue;
       }
+      if (entry.isFile() && sidecarNames.has(entry.name)) sidecars?.push(path);
       const ext = extname(entry.name).toLowerCase();
       if (entry.isFile() && (audio[ext] || documents.has(ext))) {
         const group = groups.get(directory) ?? [];
@@ -709,16 +759,35 @@ export async function mediaFolders(folder: string, budget: { entries: number }, 
   await walk(folder, 0);
   return groups;
 }
+/**
+ * A book imported as a single file stays known by that file instead of joining the others in its folder,
+ * unless an earlier scan already moved it, and the listening since then, to the folder.
+ */
+function bookSources(library: Library, groups: Map<string, string[]>) {
+  const known = database().prepare(
+    "SELECT 1 FROM catalog_items AS single WHERE library_id=? AND source_path=? AND NOT (COALESCE(json_extract(content,'$.isMissing'),0)=1 AND EXISTS (SELECT 1 FROM catalog_items AS whole JOIN media_files ON media_files.item_id=whole.id WHERE whole.library_id=single.library_id AND whole.source_path=? AND media_files.source_path=single.source_path AND media_files.id IN (SELECT json_extract(value,'$.ino') FROM json_each(whole.content,'$.libraryFiles'))))",
+  );
+  const sources: [string, string[]][] = [];
+  for (const [directory, paths] of groups) {
+    const single = paths.filter((path) => known.get(library.id, path, directory));
+    for (const path of single) sources.push([path, [path]]);
+    const rest = paths.filter((path) => !single.includes(path));
+    if (rest.length) sources.push([directory, rest]);
+  }
+  return sources;
+}
 async function* scanFolder(
   library: Library,
   folder: string,
   errors: ScanError[],
   pool: IdentityPool,
-  budget = { entries: 0 },
+  budget = { entries: 0, books: 0 },
 ): AsyncGenerator<ScanRecord> {
   const groups = await mediaFolders(folder, budget, errors);
-  for (const [directory, paths] of groups) {
+  budget.books += groups.size;
+  for (const [directory, paths] of bookSources(library, groups)) {
     try {
+      const name = paths[0] === directory ? basename(directory, extname(directory)) : basename(directory);
       const previous = database()
         .prepare("SELECT id, content FROM catalog_items WHERE library_id = ? AND source_path = ?")
         .get(library.id, directory);
@@ -729,11 +798,11 @@ async function* scanFolder(
         sidecar = await readMetadata(folder, resolve(directory, "metadata.json"));
         metadata = metadataSchema.parse(sidecar);
       } catch (error) {
-        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+        if (!absent(error)) throw error;
       }
       const prior = previous ? itemRow(previous) : null;
       const directories = relative(folder, directory).split(sep).filter(Boolean);
-      const namedBook = /^(?:book|vol(?:ume)?)\s*(\d+(?:\.\d+)?)\s*[-:.]\s*(.+)$/i.exec(basename(directory));
+      const namedBook = /^(?:book|vol(?:ume)?)\s*(\d+(?:\.\d+)?)\s*[-:.]\s*(.+)$/i.exec(name);
       const inferredSeries =
         directories.length >= 3
           ? [{ name: directories[directories.length - 2] ?? "", sequence: namedBook?.[1] ?? null }]
@@ -756,6 +825,11 @@ async function* scanFolder(
       const localEpisodes: NonNullable<LibraryItem["media"]["episodes"]> = [];
       const tracks: NonNullable<LibraryItem["media"]["tracks"]> = [];
       const chapters: NonNullable<LibraryItem["media"]["chapters"]> = [];
+      const played = new Set(prior?.media.tracks?.map((track) => track.contentUrl.split("/").pop()));
+      // An imported book can list a file its owner left out of playback without marking it.
+      const unplayed = new Set(
+        played.size ? prior?.libraryFiles?.map((file) => file.ino).filter((ino) => !played.has(ino)) : [],
+      );
       let duration = 0;
       let embedded: Record<string, string> = {};
       for (const path of paths.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
@@ -764,9 +838,27 @@ async function* scanFolder(
         const stat = await lstat(path);
         const ext = extname(path).toLowerCase();
         const old = database()
-          .prepare("SELECT id FROM media_files WHERE item_id = ? AND source_path = ?")
+          .prepare("SELECT id, content FROM media_files WHERE item_id = ? AND source_path = ?")
           .get(id, path);
         const ino = old ? z.string().parse(old.id) : randomUUID();
+        if (
+          audio[ext] &&
+          old &&
+          (unplayed.has(ino) || JSON.parse(z.string().parse(old.content)).exclude === true)
+        ) {
+          const content = {
+            ino,
+            fileType: "audio",
+            metadata: { filename: basename(path), ext: ext.slice(1), size: stat.size },
+            mimeType: audio[ext],
+            index: 0,
+            duration: 0,
+            startOffset: 0,
+            exclude: true,
+          };
+          files.push({ id: ino, itemId: id, path, content });
+          continue;
+        }
         const measured = audio[ext] ? await probe(path) : null;
         if (measured && !Object.keys(embedded).length) embedded = measured.format.tags ?? {};
         const file: ScannedFile["content"] = {
@@ -833,6 +925,7 @@ async function* scanFolder(
         files.find((file) => file.content.fileType === "ebook");
       for (const file of files)
         file.content.isSupplementary = file.content.fileType === "ebook" && file !== ebook;
+      let calibre = false;
       if (ebook && !tracks.length) {
         const epub = ebook.content.metadata.ext === "epub" ? ebook.path : undefined;
         const epubStamp = epub && scansCover && !coverStamp ? await fileStamp(epub) : null;
@@ -843,6 +936,7 @@ async function* scanFolder(
           epubStamp !== null && epubStamp !== storedStamp,
         );
         metadata = metadataSchema.parse({ ...own.details, ...sidecar });
+        calibre = own.calibre;
         if (epubStamp && epubStamp === storedStamp) coverStamp = epubStamp;
         else if (own.cover)
           try {
@@ -852,7 +946,7 @@ async function* scanFolder(
             // A cover in an unsupported format leaves the book without one.
           }
       }
-      const authors =
+      let authors =
         metadata.authors ??
         (embedded.artist
           ? [embedded.artist]
@@ -861,6 +955,29 @@ async function* scanFolder(
             : directories.length >= 2
               ? [directories[0] ?? ""]
               : []);
+      const readable = Boolean(ebook) && !tracks.length;
+      // Calibre ends its book folders with an identifier and names the file "Title - Author".
+      const unnumbered = name.replace(/ \(\d+\)$/, "");
+      const numbered =
+        calibre ||
+        (!/ \((?:1[5-9]|20)\d{2}\)$/.test(name) &&
+          basename(ebook?.path ?? "").startsWith(`${unnumbered} - `));
+      const folderTitle = readable && numbered ? unnumbered : name;
+      let title = metadata.title ?? embedded.album ?? embedded.title ?? namedBook?.[2] ?? folderTitle;
+      // Judged by what the folder says, so a rescan decides the same as the first scan.
+      const release = readable
+        ? releaseDetails(title, metadata.authors ?? (directories.length >= 2 ? [directories[0] ?? ""] : []))
+        : null;
+      if (release) {
+        title = release.title;
+        authors = release.authors;
+        metadata = {
+          ...metadata,
+          series: metadata.series?.length || !release.series ? metadata.series : [release.series],
+          publishedYear: metadata.publishedYear ?? release.publishedYear,
+          publisher: metadata.publisher ?? release.publisher,
+        };
+      }
       const managedRow = database().prepare("SELECT content FROM metadata_overrides WHERE item_id=?").get(id);
       const managed = managedRow
         ? z
@@ -890,8 +1007,7 @@ async function* scanFolder(
           metadata: {
             ...prior?.media.metadata,
             ...metadata,
-            title:
-              metadata.title ?? embedded.album ?? embedded.title ?? namedBook?.[2] ?? basename(directory),
+            title,
             description:
               metadata.description ?? prior?.media.metadata.description ?? description?.toString("utf8"),
             authors: authors.map((name) =>
@@ -1001,7 +1117,8 @@ export async function catalogUpload(libraryId: string, path: string, authorize: 
   catalogChanged();
   return item;
 }
-export async function scanLibrary(actor: Account, id: string) {
+/** `keepEmpty` leaves the books of an empty folder listed, because an unmounted share looks just like one. */
+export async function scanLibrary(actor: Account, id: string, { keepEmpty = false } = {}) {
   requireAdministrator(actor);
   const library = findLibrary(id);
   if (library.isArchived) throw new DomainError(409, "Unarchive the library before scanning");
@@ -1024,6 +1141,8 @@ export async function scanLibrary(actor: Account, id: string) {
       throw new DomainError(409, "Library changed while scanning; run the scan again");
   };
   const seen = new Set<string>();
+  const visited = new Set<string>();
+  const kept: string[] = [];
   let batch: ScanRecord[] = [];
   const commit = () => {
     if (!batch.length) return;
@@ -1038,8 +1157,13 @@ export async function scanLibrary(actor: Account, id: string) {
     const current = db
       .prepare("SELECT content FROM catalog_items WHERE library_id=? AND source_path=?")
       .get(id, record.path);
-    if ((current?.content ?? null) !== record.expectedContent) return;
-    if (current && snapshots.get(record.item.id) !== current.content) return;
+    if (
+      (current?.content ?? null) !== record.expectedContent ||
+      (current && snapshots.get(record.item.id) !== current.content)
+    ) {
+      errors.push({ path: record.path, message: "Changed while it was scanned; scan again to update it" });
+      return;
+    }
     db.prepare(
       "INSERT INTO catalog_items VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content",
     ).run(record.item.id, id, record.path, JSON.stringify(record.item));
@@ -1056,16 +1180,15 @@ export async function scanLibrary(actor: Account, id: string) {
   };
   try {
     const pool = identityPool(),
-      budget = { entries: 0 };
+      budget = { entries: 0, books: 0 };
     let coverBytes = 0;
-    for (const folder of library.folders)
-      for await (const record of scanFolder(
-        library,
-        await mountedPath(folder.fullPath),
-        errors,
-        pool,
-        budget,
-      )) {
+    for (const folder of library.folders) {
+      const root = await mountedPath(folder.fullPath);
+      const before = budget.books;
+      for await (const record of scanFolder(library, root, errors, pool, budget)) {
+        // Folders of one library can overlap.
+        if (visited.has(record.path)) continue;
+        visited.add(record.path);
         seen.add(record.item.id);
         batch.push(record);
         coverBytes += record.cover?.bytes.length ?? 0;
@@ -1073,7 +1196,18 @@ export async function scanLibrary(actor: Account, id: string) {
         commit();
         coverBytes = 0;
       }
+      if (keepEmpty && budget.books === before) kept.push(root);
+    }
     commit();
+    for (const row of database()
+      .prepare("SELECT id, source_path, content FROM catalog_items WHERE library_id = ?")
+      .all(id)) {
+      const before = snapshots.get(z.string().parse(row.id));
+      const path = z.string().parse(row.source_path);
+      if (library.mediaType !== "book" || !before || before === row.content || visited.has(path)) continue;
+      if (!itemRow(row).isMissing)
+        errors.push({ path, message: "Changed while it was scanned; scan again to update it" });
+    }
     const report = scanReportSchema.parse({
       id: scanId,
       status: "complete",
@@ -1089,7 +1223,9 @@ export async function scanLibrary(actor: Account, id: string) {
         const item = itemRow(row);
         if (snapshots.get(item.id) !== row.content) continue;
         if (!seen.has(item.id) && item.mediaType === "podcast" && !item.media.episodes?.length) continue;
-        if (!seen.has(item.id) && !errors.some((error) => error.path === row.source_path))
+        const path = z.string().parse(row.source_path);
+        if (kept.some((root) => within(root, path))) continue;
+        if (!seen.has(item.id) && !errors.some((error) => error.path === path))
           db.prepare("UPDATE catalog_items SET content = ? WHERE id = ?").run(
             JSON.stringify({ ...item, isMissing: true }),
             item.id,
