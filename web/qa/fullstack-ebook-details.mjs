@@ -73,6 +73,16 @@ test("ebook folders show the details their books carry, in a library with many l
   const spoken = await folder("Folder author", "Spoken");
   execFileSync("ffmpeg", [..."-v error -y -f lavfi -i sine=duration=1".split(" "), join(spoken, "a.mp3")]);
   await writeFile(join(spoken, "metadata.opf"), opf("Not for audiobooks", "Someone"));
+  const partial = await folder("Folder author", "Partial (7)");
+  await epub(join(partial, "book.epub"), "Inner", "Inner author", cover);
+  await writeFile(
+    join(partial, "metadata.opf"),
+    opf("Only a title", "x").replace(/<dc:creator.*<\/dc:creator>/, ""),
+  );
+  const small = join(root, "small.jpg");
+  execFileSync("ffmpeg", [..."-v error -y -f lavfi -i color=red:s=60x90 -frames:v 1".split(" "), small]);
+  await copyFile(small, join(described, "cover.jpg"));
+  await writeFile(join(await folder("Folder author", "Essays (1984)"), "book.pdf"), "synthetic");
   const many = Math.ceil(140_000_000 / size);
   for (let index = 0; index < many; index++) {
     const path = await folder("Many covers", `Book ${index}`);
@@ -99,13 +109,15 @@ test("ebook folders show the details their books carry, in a library with many l
   const report = await scan();
   assert.deepEqual(report.errors, []);
   const { results } = await json(`/api/libraries/${library.id}/items?limit=100`);
-  assert.equal(results.length, many + 5, "every book is listed");
+  assert.equal(results.length, many + 7, "every book is listed");
   const book = (title) => results.find((item) => item.media.metadata.title === title);
   const authors = (title) => book(title)?.media.metadata.authorName;
   assert.equal(authors("From Calibre"), "Ann Author", "metadata.opf comes before the EPUB");
   assert.equal(book("From Calibre").media.ebookFormat, "epub", "the EPUB opens first");
   assert.equal(authors("From EPUB"), "EPUB author");
   assert.equal(authors("From JSON"), "EPUB author", "metadata.json comes first");
+  assert.equal(authors("Only a title"), "Inner author", "the EPUB fills in what metadata.opf leaves out");
+  assert.ok(book("Essays (1984)"), "a year in a folder name is not a Calibre number");
   assert.ok(book("Damaged"), "a damaged EPUB keeps its folder name");
   assert.ok(book("Spoken"), "a book with audio is described by its audio and folder");
   for (const title of ["From Calibre", "From EPUB", "Book 0", `Book ${many - 1}`]) {
@@ -114,12 +126,32 @@ test("ebook folders show the details their books carry, in a library with many l
     assert.ok(bytes > 1000 && bytes < size / 2, `${title} has a smaller cover (${bytes})`);
   }
 
+  const shown = async (title) =>
+    Buffer.from(await (await call(`/api/items/${book(title).id}/cover`)).arrayBuffer());
+  assert.deepEqual(
+    await shown("From JSON"),
+    await readFile(small),
+    "a cover file comes before the EPUB's own",
+  );
+  const chosen = join(root, "chosen.jpg");
+  execFileSync("ffmpeg", [..."-v error -y -f lavfi -i color=blue:s=60x90 -frames:v 1".split(" "), chosen]);
+  const upload = await fetch(`${origin}/api/items/${book("From EPUB").id}/cover`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "image/jpeg" },
+    body: await readFile(chosen),
+  });
+  assert.equal(upload.status, 200);
+
   await scan();
+  assert.deepEqual(await shown("From EPUB"), await readFile(chosen), "a rescan keeps an uploaded cover");
+  assert.deepEqual(await shown("From JSON"), await readFile(small), "a rescan keeps the cover file");
   const again = (await json(`/api/libraries/${library.id}/items?limit=100`)).results;
   assert.equal(again.length, results.length);
   assert.ok(
     again.every(
-      (item) => item.media.coverPath === results.find((old) => old.id === item.id)?.media.coverPath,
+      (item) =>
+        item.id === book("From EPUB").id ||
+        item.media.coverPath === results.find((old) => old.id === item.id)?.media.coverPath,
     ),
     "covers stay in place on the next scan",
   );

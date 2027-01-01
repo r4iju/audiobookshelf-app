@@ -42,5 +42,13 @@ describe("releaseDetails", () => {
   });
   it("keeps a title that names no author", () => {
     expect(releaseDetails("Field Notes", ["libgen.rs"])).toMatchObject({ title: "Field Notes", authors: [] });
+    expect(releaseDetails("Harbours (1666–1800)", ["libgen.rs"])).toMatchObject({
+      title: "Harbours (1666–1800)",
+      publishedYear: undefined,
+    });
+    expect(releaseDetails("[sic] A Memoir", ["libgen.rs"])).toMatchObject({
+      title: "[sic] A Memoir",
+      series: undefined,
+    });
   });
 });

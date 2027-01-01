@@ -4,7 +4,7 @@ The Oct 3 reader amendment requires EPUB, MOBI/AZW3 and CBZ/CBR on iPhone/iPad. 
 
 ## Behavior
 
-Primary and supplementary server/downloaded files open through the existing native controls. EPUB uses the retained EPUB.js renderer; MOBI/KF8 uses pinned MIT foliate-js; CBZ uses retained JSZip; actual RAR CBR uses locally bundled libarchive WASM. Parser sources, version hashes and upstream license notices are retained under `apple/ReaderEngine` and `ReaderAssets`. No runtime CDN, conversion service or DRM removal is used. Encrypted MOBI and RAR entries are rejected.
+Primary and supplementary server/downloaded files open through the existing native controls. EPUB and MOBI/KF8 use pinned MIT foliate-js; EPUB and CBZ archives open through JSZip; actual RAR CBR uses locally bundled libarchive WASM. Parser sources, version hashes and upstream license notices are retained under `apple/ReaderEngine` and `ReaderAssets`. No runtime CDN, conversion service or DRM removal is used. Encrypted MOBI and RAR entries are rejected.
 
 Contents, text search, typography/themes and comic page/width fit use native sheets. ComicInfo metadata is optional. Panels must decode before location publication. MOBI locations use the browser-compatible `mobi:1:section:block` contract; comics retain numeric pages. ReadingStore and migration adoption now accept all six formats. Unknown or malformed locations remain saved until explicit reading navigation, including PDF and EPUB. Account ownership, pending listening and original source/export files remain preserved.
 

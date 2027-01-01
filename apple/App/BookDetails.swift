@@ -252,7 +252,7 @@ struct BookDetails: View {
 
     /// How far the book has been read: the place kept on this device when it is the newer one.
     private func readFraction(_ ebook: EbookFile) -> Double {
-        let local = catalog.owner.flatMap { readingStore.position(account: $0, itemID: book.id, format: ebook.format) }
+        let local = (catalog.owner ?? catalog.api.signIn?.account).flatMap { readingStore.position(account: $0, itemID: book.id, format: ebook.format) }
         guard let local, local.updatedAt >= selectedProgress?.lastUpdate ?? 0 else { return selectedProgress?.readingFraction ?? 0 }
         return local.fraction
     }

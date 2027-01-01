@@ -110,8 +110,8 @@ struct ReaderPreferences: Codable, Equatable {
     var margins = "normal"
     var justified = true
 
-    static let sizes = 70.0...250.0
-    static let spacings = 110.0...220.0
+    static let sizes = 70.0...300.0
+    static let spacings = 110.0...300.0
     static let bold = 45.0
     var readerTheme: ReaderTheme { ReaderTheme(rawValue: theme) ?? .auto }
     var readerFont: ReaderFont { ReaderFont(rawValue: font) ?? .original }

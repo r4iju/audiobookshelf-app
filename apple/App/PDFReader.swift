@@ -143,16 +143,17 @@ import PDFKit
         view.setNeedsLayout()
     }
     func rearrange() { configureDisplay() }
-    var atEnd: Bool { page + (paired && page > 1 ? 1 : 0) >= count }
+    var atEnd: Bool { (paired && page > 1 ? page - page % 2 + 1 : page) >= count }
     func turn(_ forward: Bool) {
+        guard forward ? !atEnd : page > 1 else { return }
         // The cover stands alone, so pairs start on even pages.
         let step = !paired ? 1 : forward ? (page == 1 ? 1 : 2 - page % 2) : (page <= 3 ? page - 1 : 2 + page % 2)
         go(to: min(max(page + (forward ? step : -step), 1), count))
     }
     func jump(to number: Int) {
-        guard number != page, (1...max(count, 1)).contains(number) else { return }
+        guard number != page || unknownLocation, (1...max(count, 1)).contains(number) else { return }
         let origin = page
-        go(to: number); back = origin
+        go(to: number); back = origin == number ? nil : origin
     }
     func goBack() { if let back { go(to: back); self.back = nil } }
     func go(to number: Int) {

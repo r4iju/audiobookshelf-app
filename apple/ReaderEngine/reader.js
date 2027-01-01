@@ -74,12 +74,20 @@ async function mount() {
   layout();
 }
 
+let damaged;
+/** Stands in for a chapter that cannot be read, so the book can still be turned past it. */
+const damagedPage = () => damaged ||= URL.createObjectURL(new Blob(['<!DOCTYPE html><title></title><p style="text-align: center">\u26a0\ufe0e</p>'], {type: 'text/html'}));
+
 /** Keeps the sections around the page ready, so turning into the next chapter does not wait for it. */
 function keepLoaded(section) {
   const {load, unload} = section;
   if (!load) { section.linear = 'no'; section.load = () => null; return; }
   let loaded;
-  section.load = () => loaded ||= Promise.resolve(load.call(section)).catch(error => { loaded = null; throw error; });
+  section.load = () => loaded ||= Promise.resolve(load.call(section)).catch(error => {
+    loaded = null;
+    if (!opened) throw error;
+    return damagedPage();
+  });
   section.unload = () => {};
   section.release = () => { if (loaded) { loaded = null; unload?.call(section); } };
 }
@@ -212,7 +220,8 @@ function arrange() {
     paired = pair;
     const index = last?.index ?? 0;
     opened = false;
-    moving = moving.then(async () => { await mount(); await view.renderer.goTo({index}); opened = true; measure({}); }).catch(failed);
+    moving = moving.then(async () => { await mount(); await view.renderer.goTo({index}); opened = true; measure({}); })
+      .catch(error => report({stopped: String(error?.message || error)}));
     return;
   }
   paired = pair;
@@ -273,7 +282,9 @@ function locationOf(index, range) {
 
 let shown;
 function relocated({detail}) {
-  if (counting) return;
+  const {page, pages} = view.renderer;
+  // On the way to another chapter the paginator passes an empty page that is no place in the book.
+  if (counting || !fixed() && pages > 2 && (page < 1 || page > pages - 2)) return;
   shown = detail;
   if (!opened) return;
   const key = placeKey();
@@ -287,11 +298,14 @@ function relocated({detail}) {
 }
 const placeKey = () => `${shown?.index}:${fixed() ? '' : view.renderer.page + '/' + view.renderer.pages}`;
 
+/** Two fixed pages side by side are one place, whichever of them the layout names. */
+const sharesSpread = (index, other) => view.renderer.getSpreadOf(book.sections[index])?.index === view.renderer.getSpreadOf(book.sections[other])?.index;
+
 function measure({save = false, touched = false, location = null}) {
   if (!shown) return;
   const {index, range, fraction = 0} = shown, {renderer} = view;
   const before = sizes.slice(0, index).reduce((sum, size) => sum + size, 0);
-  const end = fixed() ? index >= book.sections.length - 1 : renderer.atEnd;
+  const end = fixed() ? sharesSpread(index, book.sections.length - 1) : renderer.atEnd;
   const read = end ? 1 : Math.min(1, Math.max(0, (before + (Number.isFinite(fraction) ? fraction : 0) * sizes[index]) / total));
   const chapter = view.lastLocation?.tocItem;
   last = {key: placeKey(), index, location: location ?? locationOf(index, range), fraction: read};
@@ -299,13 +313,13 @@ function measure({save = false, touched = false, location = null}) {
   report({
     place: {
       fraction: read, chapter: chapter?.label?.trim() ?? '', chapterID: chapter?.id ?? -1, left: fixed() ? -1 : pagesLeft(index, chapter),
-      atStart: fixed() ? index <= 0 : renderer.atStart, atEnd: end, touched, back: home && home.key !== last.key ? home.fraction : -1,
+      atStart: fixed() ? sharesSpread(index, 0) : renderer.atStart, atEnd: end, touched, back: home && home.key !== last.key ? home.fraction : -1,
       ...(save ? {location: last.location} : {}),
     },
   });
 }
 
-/** Pages after this one in the chapter, which ends at the next contents entry in this section or at the section's end. */
+/** Pages after this one in the chapter, which ends at the next contents entry in this section or at the section's end. Unknown is -1. */
 function pagesLeft(index, chapter) {
   const {renderer} = view, {doc} = renderer.getContents()[0] ?? {};
   const lastPage = renderer.pages - 2;
@@ -313,7 +327,8 @@ function pagesLeft(index, chapter) {
   const next = entries[entries.findIndex(entry => entry.id === chapter?.id) + 1];
   const start = chapter && next && doc && next.anchor?.(doc);
   const rect = start?.getBoundingClientRect?.();
-  if (!rect || vertical || book.dir === 'rtl') return Math.max(0, lastPage - renderer.page);
+  if (!rect) return Math.max(0, lastPage - renderer.page);
+  if (vertical || book.dir === 'rtl') return -1;
   const page = Math.floor(rect.left / renderer.size) + 1;
   return Math.max(0, (page > renderer.page ? page - 1 : lastPage) - renderer.page);
 }
@@ -361,7 +376,12 @@ async function follow(href) {
   const place = await book.resolveHref(href);
   if (place && place.index >= 0) await view.renderer.goTo(place);
 }
-export function goToFraction(fraction) { jump(() => view.goToFraction(fraction)); }
+export function goToFraction(fraction) {
+  const readable = [...book.sections.keys()].filter(index => book.sections[index].linear !== 'no');
+  jump(() => fraction <= 0 ? view.renderer.goTo({index: readable[0], anchor: 0})
+    : fraction >= 1 ? view.renderer.goTo({index: readable[readable.length - 1], anchor: 1})
+    : view.goToFraction(fraction));
+}
 export function goToResult(cfi) {
   jump(async () => {
     await view.goTo(cfi);

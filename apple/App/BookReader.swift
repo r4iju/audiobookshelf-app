@@ -26,7 +26,8 @@ struct ReadingSource: Identifiable {
         else { data = try await api.ebookData(itemID: itemID, ebook: ebook) }
         try Task.checkCancellation()
         guard try await api.currentAccount() == account else { throw CancellationError() }
-        guard !data.isEmpty, data.count <= 256 * 1024 * 1024 else { throw Failure.invalid }
+        // Only the web view has to hold a whole book in memory.
+        guard !data.isEmpty, ebook.format == "pdf" || data.count <= 256 * 1024 * 1024 else { throw Failure.invalid }
         return (data, store.position(account: account, itemID: itemID, format: ebook.format, fileID: fileID))
     }
     @MainActor func save(_ location: String, fraction: Double, rotation: Int = 0, api: APIClient, store: ReadingStore) throws {
@@ -243,7 +244,10 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     /// The chapter a spot in the book falls in, for the scrubber.
     func describe(_ fraction: Double) -> String {
         let percent = ReaderText.percent(fraction)
-        guard let chapter = chapters.last(where: { ($0.start ?? 2) <= fraction + 1e-6 }), !chapter.title.isEmpty else { return percent }
+        guard let start = chapters.last(where: { ($0.start ?? 2) <= fraction + 1e-6 })?.start else { return percent }
+        // Chapters inside one file are only known to start where the file does, so which of them this is cannot be told.
+        let same = chapters.filter { $0.start == start }
+        guard let chapter = same.first, !same.dropFirst().contains(where: { $0.level <= chapter.level }) else { return percent }
         return chapter.title + " · " + percent
     }
 
@@ -274,6 +278,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
             }
         }
         if value["searched"] as? Int == searchID { searching = false }
+        if value["stopped"] != nil { ready = false; error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.") }
         if let failure = value["error"] as? String, !ready { error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), failure) }
     }
     private func arrived(_ moved: [String: Any]) {

@@ -1,7 +1,8 @@
 Offline reader assets. No runtime CDN requests or package downloads.
 
-foliate-js 1.0.1 (page renderer, EPUB, MOBI/KF8 and CFI support, with its vendored fflate and zip.js), from the npm release pinned by web/package-lock.json.
-Primary license sources: https://github.com/johnfactotum/foliate-js/blob/main/LICENSE and https://github.com/101arrowz/fflate/blob/master/LICENSE (MIT), https://github.com/gildas-lormeau/zip.js/blob/master/LICENSE (BSD-3-Clause).
+foliate-js 1.0.1 (page renderer, EPUB, MOBI/KF8 and CFI support, with its vendored fflate), from the npm release pinned by web/package-lock.json.
+Primary license sources: https://github.com/johnfactotum/foliate-js/blob/main/LICENSE and https://github.com/101arrowz/fflate/blob/master/LICENSE (MIT). Its zip.js and PDF.js are retained as source but left out of the engine.
+JSZip 3.10.1, its jszip.min.js. Opens EPUB and CBZ, including on iOS 14, which lacks the streams zip.js needs. It embeds pako. This distribution selects JSZip's MIT option.
 construct-style-sheets-polyfill 3.1.0, from its npm release. Used where WebKit has no constructable style sheets (before iOS 16.4). Its package declares MIT; the license text is retained in apple/ReaderEngine/vendor.
 libarchive.js 2.0.2, generated libarchive.js and libarchive.wasm from its npm release, pinned by web/package-lock.json. WASM identifies libarchive 3.7.2.
 Primary license sources: https://github.com/nika-begiashvili/libarchivejs/blob/master/LICENSE (MIT wrapper) and https://github.com/libarchive/libarchive/blob/v3.7.2/COPYING (BSD library and file-specific exceptions).
@@ -9,9 +10,10 @@ Unmodified upstream sources and WASM are retained in apple/ReaderEngine/vendor. 
 Build: bash apple/scripts/bundle-reader-engine.sh (esbuild 0.25.12, IIFE, Safari 14 target). WASM bytes are embedded, so no worker, CDN, runtime fetch or server conversion is needed.
 The app adapter binds libarchive's exported functions and frees archive/image buffers. No upstream engine code is modified.
 
-engine.min.js: SHA-256 687a6e47b39c334c3cd7d636841bc4cabd25fc3533cca5acddf3ebcc3b6bd8cf
+engine.min.js: SHA-256 00e07d50a0ee6c2b8d646d61a0f544cae51632eca1461b131ed369d50bc6416e
 FFLATE-LICENSE: SHA-256 0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551
 FOLIATE-LICENSE: SHA-256 b621ffc351fe263bc9b09dd0bc1c9332fda9c462a3904c1e4f0b4d3236b9c28c
+JSZIP-LICENSE: SHA-256 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4
 LIBARCHIVEJS-LICENSE: SHA-256 cd2233ededca3500350239c4995a3bf4f57cb810b77074d266b0fb0d781dc161
 LIBARCHIVE-COPYING: SHA-256 b2cdf763345de2de34cebf54394df3c61a105c3b71288603c251f2fa638200ba
 

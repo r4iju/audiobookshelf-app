@@ -125,8 +125,12 @@ import XCTest
         app.terminate()
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
-        XCTAssertTrue(app.sliders["reader-scrubber"].waitForExistence(timeout: 15))
+        let scrubber = app.sliders["reader-scrubber"]
+        XCTAssertTrue(scrubber.waitForExistence(timeout: 15))
+        for _ in 0..<150 where !scrubber.isEnabled { try await Task.sleep(nanoseconds: 100_000_000) }
+        XCTAssertTrue(scrubber.isEnabled, "The book must have opened")
         try await Task.sleep(nanoseconds: 3_000_000_000)
+        XCTAssertEqual(Double(scrubber.normalizedSliderPosition), jumped, accuracy: 0.05, "The reopened book must show the saved place")
         let reopened = try await fixtureObservations().readingProgress.first?.ebookProgress ?? 0
         XCTAssertEqual(reopened, jumped, accuracy: 0.01)
     }

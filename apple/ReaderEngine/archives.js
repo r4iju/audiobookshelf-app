@@ -1,4 +1,4 @@
-import { configure, ZipReader, BlobReader, TextWriter, BlobWriter } from './vendor/foliate/vendor/zip.js';
+import JSZip from './vendor/jszip/jszip.min.js';
 import { MOBI, isMOBI } from './vendor/foliate/mobi.js';
 import { EPUB } from './vendor/foliate/epub.js';
 import { unzlibSync } from './vendor/foliate/vendor/fflate.js';
@@ -10,15 +10,12 @@ const DRM = 'DRM-protected books are not supported';
 const FONT_OBFUSCATION = ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'];
 
 async function openZip(file) {
-  configure({useWebWorkers: false});
-  const entries = (await new ZipReader(new BlobReader(file)).getEntries()).filter(entry => !entry.directory);
-  const named = new Map(entries.map(entry => [entry.filename, entry]));
-  const read = writer => (name, type) => named.has(name) ? named.get(name).getData(writer(type)) : null;
+  const named = new Map(Object.values((await JSZip.loadAsync(file)).files).filter(entry => !entry.dir).map(entry => [entry.name, entry]));
   return {
     paths: [...named.keys()],
-    loadText: read(() => new TextWriter()),
-    loadBlob: read(type => new BlobWriter(type)),
-    getSize: name => named.get(name)?.uncompressedSize ?? 0,
+    loadText: async name => named.get(name)?.async('string') ?? null,
+    loadBlob: async (name, type) => named.has(name) ? new Blob([await named.get(name).async('uint8array')], {type}) : null,
+    getSize: name => named.get(name)?._data?.uncompressedSize ?? 0,
   };
 }
 
@@ -33,6 +30,16 @@ export async function openEPUB(file) {
   return new EPUB({loadText, loadBlob, getSize, sha1}).init();
 }
 
+/** Chapters that load at the same time extend one shared text, which is only right when its records arrive in the order they were asked for. */
+class OrderedMOBI extends MOBI {
+  #previous = Promise.resolve();
+  loadText(index) {
+    const record = super.loadText(index), turn = this.#previous.then(() => record);
+    this.#previous = turn.catch(() => {});
+    return turn;
+  }
+}
+
 export async function openMOBI(file) {
   if (!await isMOBI(file)) throw Error('Not a supported MOBI or AZW3 file');
   const table = new DataView(await file.slice(0, 86).arrayBuffer());
@@ -41,7 +48,7 @@ export async function openMOBI(file) {
   const header = new DataView(await file.slice(record, record + 14).arrayBuffer());
   if (header.byteLength < 14) throw Error('Damaged MOBI text header');
   if (header.getUint16(12)) throw Error(DRM);
-  return new MOBI({unzlib: unzlibSync}).open(file);
+  return new OrderedMOBI({unzlib: unzlibSync}).open(file);
 }
 
 let library;
@@ -87,8 +94,9 @@ async function openRAR(bytes) {
       return entries;
     } finally { close(archive); }
   }
-  try { return {paths: scan(), loadBlob: async path => new Blob([scan(path)])}; }
-  catch (error) { module._free(pointer); throw error; }
+  const release = () => module._free(pointer);
+  try { return {paths: scan(), loadBlob: async path => new Blob([scan(path)]), close: release}; }
+  catch (error) { release(); throw error; }
 }
 
 export async function openComicArchive(file, format) {

@@ -14,8 +14,10 @@ struct CatalogShelf: View {
     @ObservedObject private var kinds = LibraryKinds.shared
     @Environment(\.nativeStrings) private var l10n
     let listenNow: Bool
+    /// The catalog keeps the library it was opened with; this one follows a rename.
+    private let library: Library
     init(api: APIClient, library: Library, filter: String? = nil, listenNow: Bool = false) {
-        self.listenNow = listenNow
+        self.listenNow = listenNow; self.library = library
         _catalog = StateObject(wrappedValue: CatalogStore(api: api, library: library, filter: filter))
     }
     var body: some View {
@@ -27,7 +29,7 @@ struct CatalogShelf: View {
             } else { grid }
         }.accessibilityIdentifier("catalog").background(appearance.background)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(listenNow ? l10n(catalog.reads ? "Read Now" : "Listen Now") : catalog.library.name)
+            .navigationTitle(listenNow ? l10n(catalog.reads ? "Read Now" : "Listen Now") : library.name)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     if !listenNow && heightClass != .compact {
@@ -77,7 +79,7 @@ struct CatalogShelf: View {
                 Text(l10n(catalog.filter == nil ? "This library is empty. Add titles on your server, then refresh." : "No titles match this filter. Choose another filter to continue."))
                     .font(.headline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Button {
-                    Task { await catalog.changeFilter(nil) }
+                    Task { await connection.refreshLibraries(); await catalog.changeFilter(nil) }
                 } label: {
                     Text(l10n(catalog.filter == nil ? "Refresh" : "All titles")).frame(minHeight: 44)
                 }.nativeGlassButton()
@@ -151,8 +153,8 @@ struct CatalogShelf: View {
 
     private func cards(_ items: [LibraryItem], _ content: CatalogStore.Catalog) -> some View {
         LazyVGrid(columns: columns, spacing: 22) {
-            ForEach(items) { item in
-                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
+            ForEach(items, id: \.shelfID) { item in
+                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
                     BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory, progress: progress(item, content))
                 }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
                     .background(CatalogMarker(bookID: item.id))
@@ -171,8 +173,8 @@ struct CatalogShelf: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 16) {
-                        ForEach(items.prefix(20)) { item in
-                            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
+                        ForEach(items.prefix(20), id: \.shelfID) { item in
+                            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
                                 BookCard(item: item, catalog: catalog, listLayout: false, progress: progress(item, content)).frame(width: 132)
                             }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
                         }
@@ -231,8 +233,8 @@ struct CatalogShelf: View {
     }
 
     private func continuing(_ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool, carousel: Bool = false) -> some View {
-        ForEach(items) { item in
-            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
+        ForEach(items, id: \.shelfID) { item in
+            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
                 ContinueCard(item: item, catalog: catalog, progress: progress(item, content), reading: reading)
             }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier((reading ? "reading-" : "continue-") + item.id)
                 .modifier(ContinueCardWidth(carousel: carousel))
@@ -281,13 +283,13 @@ struct CatalogShelf: View {
     @ViewBuilder private func continueRows(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool) -> some View {
         if !items.isEmpty {
             Section(header: Text(l10n(title)).foregroundColor(ShelfStyle.secondaryText)) {
-                ForEach(items) { item in
-                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
+                ForEach(items, id: \.shelfID) { item in
+                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
                         HStack(spacing: 14) {
                             BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 46 : 62)
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(item.title).font(.body.weight(.semibold)).foregroundColor(.primary)
-                                Text(item.author.isEmpty ? l10n("Unknown author") : item.author).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
+                                Text(item.shelfTitle).font(.body.weight(.semibold)).foregroundColor(.primary)
+                                Text(item.shelfSubtitle.isEmpty ? l10n("Unknown author") : item.shelfSubtitle).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
                                 ContinueProgress(progress: progress(item, content), reading: reading)
                             }
                         }.padding(.vertical, 6)
@@ -303,8 +305,15 @@ struct CatalogShelf: View {
     }
 
     private func progress(_ item: LibraryItem, _ content: CatalogStore.Catalog) -> MediaProgress? {
-        content.user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == nil }
+        content.user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == item.recentEpisode?.id }
     }
+}
+
+private extension LibraryItem {
+    /// A shelf can hold several episodes of one podcast, each of them an entry of its own.
+    var shelfID: String { recentEpisode.map { id + ":" + $0.id } ?? id }
+    var shelfTitle: String { recentEpisode?.title ?? title }
+    var shelfSubtitle: String { recentEpisode == nil ? author : title }
 }
 
 private extension View {
@@ -569,7 +578,7 @@ struct BookCard: View {
     private let author: String
     init(item: LibraryItem, catalog: CatalogStore, listLayout: Bool, progress: MediaProgress? = nil) {
         self.item = item; self.catalog = catalog; self.listLayout = listLayout; self.progress = progress
-        title = item.title; author = item.author
+        title = item.shelfTitle; author = item.shelfSubtitle
     }
     var body: some View {
         Group {
@@ -691,7 +700,7 @@ struct ContinueCard: View {
     private let author: String
     init(item: LibraryItem, catalog: CatalogStore, progress: MediaProgress?, reading: Bool = false) {
         self.item = item; self.catalog = catalog; self.progress = progress; self.reading = reading
-        title = item.title; author = item.author
+        title = item.shelfTitle; author = item.shelfSubtitle
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

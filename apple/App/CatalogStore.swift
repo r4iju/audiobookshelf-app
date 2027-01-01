@@ -96,8 +96,8 @@ enum CatalogSort: String, CaseIterable {
             page = 0
             needsProgressRefresh = false
             let first = merged(items.results, since: since)
-            if filter == nil { LibraryKinds.shared.learn(library, from: first.items) }
             var content = Catalog(items: first.items, total: items.total - first.removed, user: account, continuing: [])
+            LibraryKinds.shared.learn(library, from: content.items, complete: filter == nil && !content.hasMore)
             fill(&content, from: shelves, since: since)
             state = .content(content)
         } catch {
@@ -123,6 +123,7 @@ enum CatalogSort: String, CaseIterable {
             let next = merged(fresh, since: since)
             catalog.items += next.items
             catalog.total = response.total - next.removed
+            LibraryKinds.shared.learn(library, from: catalog.items, complete: filter == nil && !catalog.hasMore)
             if !fresh.isEmpty || !catalog.hasMore { page += 1 }
             if fresh.isEmpty && catalog.hasMore {
                 catalog.pageError = NativeStrings.current("The server returned no more books. Refresh the library to try again.")

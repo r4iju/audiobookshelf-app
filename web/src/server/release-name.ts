@@ -3,7 +3,7 @@ const site =
   /^(?:www\.)?(?:libgen|library genesis|z-?lib(?:rary)?|b-ok|anna[’'_]?s[ -]?archive)(?:\.[a-z.]{2,8})?$/i;
 /** A DOI or ISBN in brackets names the file, not the book. */
 const identifier = /^(?:10\.\d{4,}.*|(?:isbn[ :_-]*)?(?:97[89][ -]?)?(?:\d[ -]?){9}[\dx])$/i;
-const year = /(?:^|\D)((?:1[5-9]|20)\d{2})(?!\d)/;
+const year = /^(?:1[5-9]|20)\d{2}$/;
 
 type Release = {
   title: string;
@@ -44,23 +44,21 @@ export function releaseDetails(title: string, authors: string[]): Release | null
       rest = rest.slice(0, last.index);
       continue;
     }
-    const found = year.exec(note)?.[1];
+    const parts = note.split(",").map((part) => part.trim());
+    const found = parts.find((part) => year.test(part));
     if (!found) break;
     publishedYear ??= found;
-    publisher ??=
-      note
-        .split(",")
-        .map((part) => part.trim())
-        .filter((part) => part && !year.test(part))
-        .join(", ") || undefined;
+    publisher ??= parts.filter((part) => part && !year.test(part)).join(", ") || undefined;
     rest = rest.slice(0, last.index);
   }
   const split = rest.indexOf(" - ");
   const named = split > 0 ? rest.slice(split + 3).trim() : "";
+  // Without an author after it, a bracketed opening belongs to the title.
+  if (!named && series) rest = series[0] + rest;
   return {
     title: (named || rest).replace(/_ /g, ": ").trim() || title,
     authors: named ? people(rest.slice(0, split)) : [],
-    series: series?.[1]?.trim(),
+    series: named ? series?.[1]?.trim() : undefined,
     publishedYear,
     publisher,
   };

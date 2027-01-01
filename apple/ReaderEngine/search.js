@@ -22,8 +22,12 @@ export function* matches(doc, query) {
     for (let i = 0; i < plain.length; i++) { shown.push(i ? '' : original); owners.push(nodes.length - 1); offsets.push(offset); }
     text += plain;
   };
-  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT);
+  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   for (let node; (node = walker.nextNode());) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.localName === 'br' && !spaced) { add(' ', ' ', offsets[offsets.length - 1]); spaced = true; }
+      continue;
+    }
     const parent = node.parentElement;
     if (!parent || /^(script|style|rt|rp)$/i.test(parent.localName)) continue;
     const home = parent.closest(BLOCK);

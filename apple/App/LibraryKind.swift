@@ -7,22 +7,33 @@ import SwiftUI
     private static let key = "previewReadingLibraries"
     private let defaults: UserDefaults
     @Published private var learned: [String: Bool]
+    /// What the server last said, which can be newer than the `Library` a screen was opened with.
+    @Published private var declared: [String: [String]] = [:]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         learned = defaults.dictionary(forKey: Self.key) as? [String: Bool] ?? [:]
     }
 
-    func reads(_ library: Library) -> Bool {
-        guard library.mediaType == "book" else { return false }
-        if let kinds = library.mediaKinds, !kinds.isEmpty { return kinds == ["ebook"] }
-        return learned[library.id] ?? false
+    func declare(_ libraries: [Library]) {
+        var next = declared
+        for library in libraries { next[library.id] = library.mediaKinds }
+        if next != declared { declared = next }
     }
 
-    func learn(_ library: Library, from items: [LibraryItem]) {
-        guard library.mediaType == "book", library.mediaKinds == nil, !items.isEmpty else { return }
+    private func kinds(_ library: Library) -> [String] { declared[library.id] ?? library.mediaKinds ?? [] }
+
+    func reads(_ library: Library) -> Bool {
+        guard library.mediaType == "book" else { return false }
+        let kinds = kinds(library)
+        return kinds.isEmpty ? learned[library.id] ?? false : kinds == ["ebook"]
+    }
+
+    /// One title to listen to settles the question; only the `complete` library can show that there is none.
+    func learn(_ library: Library, from items: [LibraryItem], complete: Bool) {
+        guard library.mediaType == "book", kinds(library).isEmpty, !items.isEmpty else { return }
         let reads = items.allSatisfy(\.media.readsOnly)
-        guard learned[library.id] != reads else { return }
+        guard learned[library.id] != reads, complete || !reads else { return }
         learned[library.id] = reads
         defaults.set(learned, forKey: Self.key)
     }
@@ -35,6 +46,6 @@ import SwiftUI
     func summary(_ library: Library) -> String {
         if library.mediaType == "podcast" { return "Podcasts" }
         if reads(library) { return "Ebooks" }
-        return library.mediaKinds == ["audio"] ? "Audiobooks" : "Audiobooks & reading"
+        return kinds(library) == ["audio"] ? "Audiobooks" : "Audiobooks & reading"
     }
 }

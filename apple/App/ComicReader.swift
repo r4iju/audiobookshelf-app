@@ -24,6 +24,9 @@ import ImageIO
     private var shellReady = false
     private var task: Task<Void, Never>?
     private var generation = UUID()
+    /// What each page is called in saved places, which count pages in an order every client shares.
+    private var numbers: [Int] = []
+    private var settling: Task<Void, Never>?
     private let images = NSCache<NSNumber, UIImage>()
     private var loading: [Int: Task<UIImage, Error>] = [:]
     /// Set by the pager while it is on screen.
@@ -48,15 +51,25 @@ import ImageIO
                 guard generation == id, let pages = book?["pages"] as? [String], !pages.isEmpty else { throw CancellationError() }
                 details = (book?["details"] as? [[String: String]] ?? []).enumerated().map { .init(id: $0.offset, title: $0.element["title"] ?? "", value: $0.element["value"] ?? "") }
                 rightToLeft = book?["rightToLeft"] as? Bool ?? false
+                let order = book?["numbers"] as? [Int] ?? []
+                numbers = order.count == pages.count ? order : Array(1...pages.count)
                 let location = saved?.location ?? ""
-                let known = Int(location).flatMap { (1...pages.count).contains($0) ? $0 - 1 : nil }
+                let known = Int(location).flatMap(numbers.firstIndex(of:))
                 locationWarning = location.isEmpty || known != nil ? nil : NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.")
                 page = known ?? 0
-                _ = try await image(page)
+                try await confirmReadable(pages.count)
                 names = pages
-                if locationWarning == nil { save() }
             } catch { if !(error is CancellationError), generation == id { self.error = NativeStrings.current("This {0} could not be opened: {1}", source.ebook.format.uppercased(), Self.describe(error)) } }
         }
+    }
+    /// A damaged page must not keep the rest of the comic closed.
+    private func confirmReadable(_ count: Int) async throws {
+        var failure: Error?
+        for index in [page, page + 1, page - 1] where (0..<count).contains(index) {
+            do { _ = try await image(index); return } catch { failure = failure ?? error }
+            try Task.checkCancellation()
+        }
+        if let failure { throw failure }
     }
     func close() {
         hardware.detach(); show = nil
@@ -115,25 +128,34 @@ import ImageIO
         }
     }
 
-    var atEnd: Bool { page + (page == 0 ? 1 : span) >= names.count }
+    /// The first page in view. The cover stands alone, so pairs start on odd indices.
+    private var lead: Int { span == 2 && page > 0 ? page - (page - 1) % 2 : page }
+    private var next: Int { lead + (lead == 0 ? 1 : span) }
+    var atEnd: Bool { next >= names.count }
     func turn(_ forward: Bool) {
-        let target = forward ? page + (page == 0 && span == 2 ? 1 : span) : page - (span == 2 && page <= 2 ? page : span)
+        let target = forward ? next : max(lead - span, lead == 0 ? -1 : 0)
         if names.indices.contains(target) { show?(target, true); arrived(target) }
     }
     func jump(to index: Int) {
-        guard names.indices.contains(index), index != page else { return }
+        guard names.indices.contains(index), index != page || locationWarning != nil else { return }
         let origin = page
-        show?(index, false); arrived(index); back = origin
+        show?(index, false); arrived(index); back = origin == index ? nil : origin
     }
     func goBack() { if let back { jump(to: back); self.back = nil } }
     func arrived(_ index: Int) {
-        guard index != page else { return }
-        page = index; locationWarning = nil
+        guard index != page || locationWarning != nil else { return }
+        page = index
         if let origin = back, abs(origin - index) < 2 { back = nil }
-        save()
+        settling?.cancel()
+        // Only a page that could be shown counts as read.
+        settling = Task {
+            guard (try? await image(index)) != nil, !Task.isCancelled, page == index else { return }
+            locationWarning = nil
+            save()
+        }
     }
     private func save() {
-        do { try source.save(String(page + 1), fraction: atEnd ? 1 : Double(page) / Double(names.count), api: api, store: store); savingError = nil }
+        do { try source.save(String(numbers[page]), fraction: atEnd ? 1 : Double(page) / Double(names.count), api: api, store: store); savingError = nil }
         catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
     }
 
@@ -234,6 +256,7 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
     private var preferences: ReaderPreferences
     private var spreads: [[Int]] = []
     private var laidOut = CGSize.zero
+    private var preparing: Task<Void, Never>?
     init(reading: ComicReading, preferences: ReaderPreferences) {
         self.reading = reading; self.preferences = preferences
         super.init(transitionStyle: .scroll, navigationOrientation: .horizontal, options: [.interPageSpacing: 16])
@@ -277,8 +300,13 @@ private final class ComicPager: UIPageViewController, UIPageViewControllerDataSo
         prepare(around: target)
     }
     private func prepare(around spread: Int) {
-        for index in [spread + 1, spread - 1] where spreads.indices.contains(index) { for page in spreads[index] { Task { _ = try? await reading.image(page) } } }
+        preparing?.cancel()
+        let pages = [spread + 1, spread - 1].filter(spreads.indices.contains).flatMap { spreads[$0] }
+        preparing = Task { [reading] in
+            for page in pages where !Task.isCancelled { _ = try? await reading.image(page) }
+        }
     }
+    deinit { preparing?.cancel() }
     private func neighbour(_ controller: UIViewController, _ step: Int) -> UIViewController? { position(controller).flatMap { self.controller($0 + (reading.rightToLeft ? -step : step)) } }
     func pageViewController(_ pager: UIPageViewController, viewControllerBefore controller: UIViewController) -> UIViewController? { neighbour(controller, -1) }
     func pageViewController(_ pager: UIPageViewController, viewControllerAfter controller: UIViewController) -> UIViewController? { neighbour(controller, 1) }

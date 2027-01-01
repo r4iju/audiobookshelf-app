@@ -10,7 +10,7 @@ import Combine
     }
     @Published private(set) var screen: Screen = .connection(nil)
     /// The libraries of the opened account, for switching between them.
-    @Published private(set) var libraries: [Library] = []
+    @Published private(set) var libraries: [Library] = [] { didSet { LibraryKinds.shared.declare(libraries) } }
     @Published var server: String
     @Published var username: String
     @Published var savedConnectionsPresented = false
@@ -117,11 +117,18 @@ import Combine
         }
     }
 
-    /// Picks up libraries added or renamed on the server. A failure keeps the known ones.
+    /// Picks up libraries added, renamed or removed on the server. A failure keeps the known ones.
     func refreshLibraries() async {
         let request = generation
         guard let latest = try? await api.libraries(), request == generation else { return }
         libraries = latest
+        switch screen {
+        case .shelf(let open):
+            guard let current = latest.first(where: { $0.id == open.id }) else { screen = .libraries(latest); return }
+            if current != open { screen = .shelf(current) }
+        case .libraries: screen = .libraries(latest)
+        default: break
+        }
     }
 
     func select(_ library: Library) {
