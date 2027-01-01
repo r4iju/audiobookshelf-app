@@ -184,7 +184,7 @@ export async function publicFeed(request: Request, slug: string, fileId?: string
       { status: response.status, headers: response.headers },
     );
   }
-  const files = item.libraryFiles?.filter((f) => f.fileType === "audio") ?? [];
+  const files = item.libraryFiles?.filter((f) => f.fileType === "audio" && !f.exclude) ?? [];
   const entries = (
     feed.episodes
       ? feed.episodes

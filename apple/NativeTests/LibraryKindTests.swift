@@ -12,6 +12,9 @@ import XCTest
         XCTAssertFalse(kinds.reads(library), "A first page of ebooks says nothing about the pages after it")
         kinds.learn(library, from: [ebook], complete: true)
         XCTAssertTrue(LibraryKinds(defaults: defaults).reads(library))
+        kinds.open(try AccountIdentity(server: "https://books.example", userID: "other"))
+        XCTAssertFalse(kinds.reads(library), "Another account may see audiobooks this one cannot")
+        kinds.open(nil)
         kinds.learn(library, from: [ebook, audio], complete: false)
         XCTAssertFalse(LibraryKinds(defaults: defaults).reads(library))
     }

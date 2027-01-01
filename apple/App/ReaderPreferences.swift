@@ -299,7 +299,7 @@ enum ReaderText {
     static func percent(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .percent
-        // A book is only shown as finished once its last page is.
+        // Rounding up would show 100% before the end.
         formatter.roundingMode = .down
         return formatter.string(from: NSNumber(value: value + 1e-9)) ?? ""
     }

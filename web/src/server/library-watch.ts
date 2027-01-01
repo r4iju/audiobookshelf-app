@@ -32,31 +32,29 @@ function writeState(libraryId: string, state: State) {
     )
     .run(`library_watch:${libraryId}`, JSON.stringify(state));
 }
-/** Whether the library still lists a book below this folder. */
-function listsBooksIn(libraryId: string, folder: string) {
-  return Boolean(
+/** How many of the library's books the last scan could not find. */
+function missing(libraryId: string) {
+  return Number(
     database()
       .prepare(
-        "SELECT 1 FROM catalog_items WHERE library_id=? AND (source_path=? OR substr(source_path,1,?)=?) AND COALESCE(json_extract(content,'$.isMissing'),0)=0 AND COALESCE(json_extract(content,'$.historyOnly'),0)=0 AND id NOT IN (SELECT item_id FROM retired_items) LIMIT 1",
+        "SELECT COUNT(*) AS n FROM catalog_items WHERE library_id=? AND json_extract(content,'$.isMissing')=1",
       )
-      .get(libraryId, folder, folder.length + 1, `${folder}/`),
+      .get(libraryId)?.n,
   );
 }
 async function inventory(folders: { fullPath: string }[]) {
   const entries = [`rules ${SCAN_RULES}`];
   const budget = { entries: 0 };
-  const empty: string[] = [];
   for (const { fullPath } of folders) {
     const folder = await mountedPath(fullPath);
     const sidecars: string[] = [];
     const groups = await mediaFolders(folder, budget, undefined, sidecars);
-    if (!groups.size) empty.push(folder);
     for (const path of [...[...groups].flatMap(([directory, paths]) => [directory, ...paths]), ...sidecars]) {
       const stat = await lstat(path);
       entries.push(`${path}\0${stat.isDirectory() ? "" : stat.size}\0${stat.mtimeMs}`);
     }
   }
-  return { empty, signature: createHash("sha256").update(entries.sort().join("\n")).digest("hex") };
+  return createHash("sha256").update(entries.sort().join("\n")).digest("hex");
 }
 
 declare global {
@@ -102,7 +100,7 @@ async function watch(
   folders: { fullPath: string }[],
   seen: Map<string, string>,
 ) {
-  const { empty, signature } = await inventory(folders);
+  const signature = await inventory(folders);
   const state = readState(id);
   const known = state?.signature === signature ? state : null;
   // A file still being copied changes between two looks, so scan only once it has settled.
@@ -110,17 +108,18 @@ async function watch(
   seen.set(id, signature);
   if (known && (known.retryAt === null || known.retryAt > Date.now())) return;
   if (!settled) return;
-  // An unmounted share looks like an empty folder, and a scan would mark its books as missing.
-  if (empty.some((folder) => listsBooksIn(id, folder))) return;
-  record(id, signature, await scanLibrary(findAccount(ownerId), id), known?.failures ?? 0);
+  const report = await scanLibrary(findAccount(ownerId), id, { keepEmpty: true });
+  record(id, signature, report, known?.failures ?? 0);
 }
 /** A scan the owner asks for. The watcher goes on from the files as they were before it, so it sees every later change. */
 export async function scanNow(actor: Account, id: string) {
   requireAdministrator(actor);
   const library = findLibrary(id);
   const before = library.mediaType === "book" ? await inventory(library.folders).catch(() => null) : null;
+  const gone = missing(id);
   const report = await scanLibrary(actor, id);
-  record(id, before?.signature ?? "", report, 0);
+  // A share that dropped out halfway can be back unchanged, so look again after a scan that lost books.
+  record(id, missing(id) > gone ? "" : (before ?? ""), report, 0);
   return report;
 }
 function record(

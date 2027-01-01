@@ -263,6 +263,7 @@ enum CatalogSort: String, CaseIterable {
                 let first = merged(firstPage.results, since: since)
                 content.items = first.items; content.total = firstPage.total - first.removed; content.pageError = nil; content.loadingMore = false
                 page = 0; needsProgressRefresh = false
+                LibraryKinds.shared.learn(library, from: content.items, complete: filter == nil && !content.hasMore)
             }
             state = .content(content)
         } catch {
@@ -301,7 +302,12 @@ enum CatalogSort: String, CaseIterable {
         guard !changes.isEmpty else { return (items, 0) }
         var latest: [String: LibraryItem?] = [:]
         for change in changes { latest[change.id] = change.item }
-        let result = items.compactMap { item in latest[item.id] ?? item }
+        let result = items.compactMap { item -> LibraryItem? in
+            guard var next = latest[item.id] ?? item else { return nil }
+            // A shelf lists episodes, and a change to their podcast does not say which one a row stands for.
+            next.recentEpisode = next.recentEpisode ?? item.recentEpisode
+            return next
+        }
         return (result, items.count - result.count)
     }
 

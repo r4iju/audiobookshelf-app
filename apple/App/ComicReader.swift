@@ -65,7 +65,7 @@ import ImageIO
     /// A damaged page must not keep the rest of the comic closed.
     private func confirmReadable(_ count: Int) async throws {
         var failure: Error?
-        for index in [page, page + 1, page - 1] where (0..<count).contains(index) {
+        for index in (0..<count).sorted(by: { abs($0 - page) < abs($1 - page) }) {
             do { _ = try await image(index); return } catch { failure = failure ?? error }
             try Task.checkCancellation()
         }
@@ -73,20 +73,33 @@ import ImageIO
     }
     func close() {
         hardware.detach(); show = nil
-        generation = UUID(); task?.cancel(); loading.values.forEach { $0.cancel() }; loading = [:]
+        generation = UUID(); task?.cancel(); stopLoading()
         shell?.resume(); shell = nil
         web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
         web.stopLoading(); files.book = nil
     }
+    private func stopLoading() {
+        settling?.cancel(); loading.values.forEach { $0.cancel() }; loading = [:]; lastPage = nil
+    }
+    private var lastPage: Task<UIImage, Error>?
+    /// One page at a time, and only near the open one, so jumping through a comic never piles up full-size scans.
+    private func checkWanted(_ index: Int) throws {
+        try Task.checkCancellation()
+        if ready, abs(index - page) > 6 { throw CancellationError() }
+    }
     func image(_ index: Int) async throws -> UIImage {
         if let image = images.object(forKey: NSNumber(value: index)) { return image }
         if let task = loading[index] { return try await task.value }
+        let previous = lastPage
         let task = Task { () -> UIImage in
+            _ = await previous?.result
+            try checkWanted(index)
             guard let text = try await call("return await reader.comicPage(index)", ["index": index]) as? String else { throw CancellationError() }
+            try checkWanted(index)
             return try await Task.detached(priority: .userInitiated) { try Self.decode(text) }.value
         }
-        loading[index] = task
-        defer { loading[index] = nil }
+        loading[index] = task; lastPage = task
+        defer { if loading[index] == task { loading[index] = nil } }
         let image = try await task.value
         images.setObject(image, forKey: NSNumber(value: index))
         return image
@@ -147,11 +160,14 @@ import ImageIO
         page = index
         if let origin = back, abs(origin - index) < 2 { back = nil }
         settling?.cancel()
-        // Only a page that could be shown counts as read.
+        // Only pages that could be shown count as read.
         settling = Task {
-            guard (try? await image(index)) != nil, !Task.isCancelled, page == index else { return }
-            locationWarning = nil
-            save()
+            for shown in lead..<min(next, names.count) where (try? await image(shown)) != nil {
+                guard !Task.isCancelled, page == index else { return }
+                locationWarning = nil
+                save()
+                return
+            }
         }
     }
     private func save() {
@@ -167,7 +183,7 @@ import ImageIO
         decisionHandler([ReaderFiles.scheme, "blob", "about"].contains(action.request.url?.scheme ?? "") ? .allow : .cancel)
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        shellReady = false; names = []; task?.cancel(); task = nil
+        shellReady = false; names = []; task?.cancel(); task = nil; stopLoading()
         error = NativeStrings.current("The reader stopped. Close and reopen the book to restore your passage.")
     }
 }
@@ -193,24 +209,30 @@ private final class ComicSheetController: UIViewController, UIScrollViewDelegate
         spinner.center = view.center; spinner.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
         view.addSubview(spinner); spinner.startAnimating()
         loading = Task { [weak self, indices, reading] in
-            do {
-                var images: [UIImage] = []
-                for index in indices { images.append(try await reading.image(index)) }
-                self?.present(images)
-            } catch { self?.fail() }
+            var images: [UIImage?] = []
+            for index in indices { images.append(try? await reading.image(index)) }
+            if let size = images.compactMap({ $0?.size }).first { self?.present(images, size: size) } else { self?.fail() }
         }
     }
     deinit { loading?.cancel() }
-    private func present(_ images: [UIImage]) {
+    /// A damaged page leaves a gap of the other page's `size`, so its neighbour can still be read.
+    private func present(_ images: [UIImage?], size: CGSize) {
         spinner.stopAnimating()
         pictures = zip(indices, images).map { index, image in
-            let picture = UIImageView(image: image)
+            let picture = UIImageView(image: image ?? Self.gap(size))
             picture.contentMode = .scaleAspectFit; picture.isAccessibilityElement = true
-            picture.accessibilityTraits = .image; picture.accessibilityLabel = reading.names.indices.contains(index) ? (reading.names[index] as NSString).lastPathComponent : nil
+            picture.accessibilityTraits = .image; picture.accessibilityLabel = image == nil ? NativeStrings.current("The comic page could not be decoded") : reading.names.indices.contains(index) ? (reading.names[index] as NSString).lastPathComponent : nil
             content.addSubview(picture)
             return picture
         }
         laidOut = .zero; view.setNeedsLayout()
+    }
+    private static func gap(_ size: CGSize) -> UIImage {
+        let canvas = CGSize(width: 600 * size.width / size.height, height: 600), format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            UIImage(systemName: "exclamationmark.triangle")?.withTintColor(.systemGray).draw(in: CGRect(x: canvas.width / 2 - 24, y: 276, width: 48, height: 48))
+        }
     }
     private func fail() {
         spinner.stopAnimating()

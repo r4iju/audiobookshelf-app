@@ -652,7 +652,7 @@ async function fileStamp(path: string) {
     return null;
   }
 }
-/** What an ebook folder says about its book: Calibre's metadata.opf first, then the EPUB for what that leaves open. */
+/** What an ebook folder says about its book: Calibre's metadata.opf, or the EPUB when that does not name the book. */
 async function ebookDetails(folder: string, directory: string, epub: string | undefined, wantCover: boolean) {
   let details: BookDetails | null = null;
   const opf = await optionalSidecar(folder, resolve(directory, "metadata.opf"), 1048576);
@@ -759,12 +759,17 @@ export async function mediaFolders(
   await walk(folder, 0);
   return groups;
 }
-/** A book imported as a single file stays known by that file instead of joining the others in its folder. */
+/**
+ * A book imported as a single file stays known by that file instead of joining the others in its folder,
+ * unless an earlier scan already moved it, and the listening since then, to the folder.
+ */
 function bookSources(library: Library, groups: Map<string, string[]>) {
-  const known = database().prepare("SELECT 1 FROM catalog_items WHERE library_id=? AND source_path=?");
+  const known = database().prepare(
+    "SELECT 1 FROM catalog_items AS single WHERE library_id=? AND source_path=? AND NOT (COALESCE(json_extract(content,'$.isMissing'),0)=1 AND EXISTS (SELECT 1 FROM catalog_items AS whole JOIN media_files ON media_files.item_id=whole.id WHERE whole.library_id=single.library_id AND whole.source_path=? AND media_files.source_path=single.source_path))",
+  );
   const sources: [string, string[]][] = [];
   for (const [directory, paths] of groups) {
-    const single = paths.filter((path) => known.get(library.id, path));
+    const single = paths.filter((path) => known.get(library.id, path, directory));
     for (const path of single) sources.push([path, [path]]);
     const rest = paths.filter((path) => !single.includes(path));
     if (rest.length) sources.push([directory, rest]);
@@ -819,6 +824,11 @@ async function* scanFolder(
       const localEpisodes: NonNullable<LibraryItem["media"]["episodes"]> = [];
       const tracks: NonNullable<LibraryItem["media"]["tracks"]> = [];
       const chapters: NonNullable<LibraryItem["media"]["chapters"]> = [];
+      const played = new Set(prior?.media.tracks?.map((track) => track.contentUrl.split("/").pop()));
+      // An imported book can list a file its owner left out of playback without marking it.
+      const unplayed = new Set(
+        played.size ? prior?.libraryFiles?.map((file) => file.ino).filter((ino) => !played.has(ino)) : [],
+      );
       let duration = 0;
       let embedded: Record<string, string> = {};
       for (const path of paths.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
@@ -830,7 +840,11 @@ async function* scanFolder(
           .prepare("SELECT id, content FROM media_files WHERE item_id = ? AND source_path = ?")
           .get(id, path);
         const ino = old ? z.string().parse(old.id) : randomUUID();
-        if (audio[ext] && old && JSON.parse(z.string().parse(old.content)).exclude === true) {
+        if (
+          audio[ext] &&
+          old &&
+          (unplayed.has(ino) || JSON.parse(z.string().parse(old.content)).exclude === true)
+        ) {
           const content = {
             ino,
             fileType: "audio",
@@ -943,10 +957,11 @@ async function* scanFolder(
       const readable = Boolean(ebook) && !tracks.length;
       // Calibre ends its book folders with an identifier and names the file "Title - Author".
       const unnumbered = name.replace(/ \(\d+\)$/, "");
-      const folderTitle =
-        readable && (calibre || basename(ebook?.path ?? "").startsWith(`${unnumbered} - `))
-          ? unnumbered
-          : name;
+      const numbered =
+        calibre ||
+        (!/ \((?:1[5-9]|20)\d{2}\)$/.test(name) &&
+          basename(ebook?.path ?? "").startsWith(`${unnumbered} - `));
+      const folderTitle = readable && numbered ? unnumbered : name;
       let title = metadata.title ?? embedded.album ?? embedded.title ?? namedBook?.[2] ?? folderTitle;
       // Judged by what the folder says, so a rescan decides the same as the first scan.
       const release = readable
@@ -1101,7 +1116,8 @@ export async function catalogUpload(libraryId: string, path: string, authorize: 
   catalogChanged();
   return item;
 }
-export async function scanLibrary(actor: Account, id: string) {
+/** `keepEmpty` leaves the books of an empty folder listed, because an unmounted share looks just like one. */
+export async function scanLibrary(actor: Account, id: string, { keepEmpty = false } = {}) {
   requireAdministrator(actor);
   const library = findLibrary(id);
   if (library.isArchived) throw new DomainError(409, "Unarchive the library before scanning");
@@ -1124,6 +1140,8 @@ export async function scanLibrary(actor: Account, id: string) {
       throw new DomainError(409, "Library changed while scanning; run the scan again");
   };
   const seen = new Set<string>();
+  const visited = new Set<string>();
+  const kept: string[] = [];
   let batch: ScanRecord[] = [];
   const commit = () => {
     if (!batch.length) return;
@@ -1163,14 +1181,14 @@ export async function scanLibrary(actor: Account, id: string) {
     const pool = identityPool(),
       budget = { entries: 0 };
     let coverBytes = 0;
-    for (const folder of library.folders)
-      for await (const record of scanFolder(
-        library,
-        await mountedPath(folder.fullPath),
-        errors,
-        pool,
-        budget,
-      )) {
+    for (const folder of library.folders) {
+      const root = await mountedPath(folder.fullPath);
+      let empty = true;
+      for await (const record of scanFolder(library, root, errors, pool, budget)) {
+        empty = false;
+        // Folders of one library can overlap.
+        if (visited.has(record.path)) continue;
+        visited.add(record.path);
         seen.add(record.item.id);
         batch.push(record);
         coverBytes += record.cover?.bytes.length ?? 0;
@@ -1178,7 +1196,18 @@ export async function scanLibrary(actor: Account, id: string) {
         commit();
         coverBytes = 0;
       }
+      if (keepEmpty && empty) kept.push(root);
+    }
     commit();
+    for (const row of database()
+      .prepare("SELECT id, source_path, content FROM catalog_items WHERE library_id = ?")
+      .all(id)) {
+      const before = snapshots.get(z.string().parse(row.id));
+      const path = z.string().parse(row.source_path);
+      if (library.mediaType !== "book" || !before || before === row.content || visited.has(path)) continue;
+      if (!itemRow(row).isMissing)
+        errors.push({ path, message: "Changed while it was scanned; scan again to update it" });
+    }
     const report = scanReportSchema.parse({
       id: scanId,
       status: "complete",
@@ -1194,7 +1223,9 @@ export async function scanLibrary(actor: Account, id: string) {
         const item = itemRow(row);
         if (snapshots.get(item.id) !== row.content) continue;
         if (!seen.has(item.id) && item.mediaType === "podcast" && !item.media.episodes?.length) continue;
-        if (!seen.has(item.id) && !errors.some((error) => error.path === row.source_path))
+        const path = z.string().parse(row.source_path);
+        if (kept.some((root) => within(root, path))) continue;
+        if (!seen.has(item.id) && !errors.some((error) => error.path === path))
           db.prepare("UPDATE catalog_items SET content = ? WHERE id = ?").run(
             JSON.stringify({ ...item, isMissing: true }),
             item.id,

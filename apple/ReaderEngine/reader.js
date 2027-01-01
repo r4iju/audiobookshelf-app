@@ -83,9 +83,13 @@ function keepLoaded(section) {
   const {load, unload} = section;
   if (!load) { section.linear = 'no'; section.load = () => null; return; }
   let loaded;
-  section.load = () => loaded ||= Promise.resolve(load.call(section)).catch(error => {
+  section.load = () => loaded ||= Promise.resolve(load.call(section)).then(page => {
+    section.damaged = false;
+    return page;
+  }, error => {
     loaded = null;
     if (!opened) throw error;
+    section.damaged = true;
     return damagedPage();
   });
   section.unload = () => {};
@@ -304,6 +308,8 @@ const sharesSpread = (index, other) => view.renderer.getSpreadOf(book.sections[i
 function measure({save = false, touched = false, location = null}) {
   if (!shown) return;
   const {index, range, fraction = 0} = shown, {renderer} = view;
+  // A chapter that could not be shown is no place to come back to.
+  if (book.sections[index].damaged) save = false;
   const before = sizes.slice(0, index).reduce((sum, size) => sum + size, 0);
   const end = fixed() ? sharesSpread(index, book.sections.length - 1) : renderer.atEnd;
   const read = end ? 1 : Math.min(1, Math.max(0, (before + (Number.isFinite(fraction) ? fraction : 0) * sizes[index]) / total));

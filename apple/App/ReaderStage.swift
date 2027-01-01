@@ -9,7 +9,6 @@ struct ReaderChapter: Identifiable, Equatable {
     var label: String? = nil
 }
 
-/// What the strips around a page show. Every reader fills this in; the stage draws it.
 struct ReaderPlace: Equatable {
     var fraction = 0.0
     var chapter = ""
@@ -283,7 +282,6 @@ struct ReaderSettingsSheet<Extra: View>: View {
     }
 }
 
-/// What a comic says about itself.
 struct ReaderDetail: Identifiable { let id: Int; let title: String; let value: String }
 
 struct ReaderContentsSheet<Pages: View>: View {

@@ -103,6 +103,9 @@ test("books added to a mounted folder appear without a manual scan", async () =>
   const parked = `${directory}-parked`;
   await rename(directory, parked);
   await mkdir(directory);
+  await mkdir(join(other, "Fourth"));
+  await copyFile(audio, join(other, "Fourth", "book.mp3"));
+  await until(async () => (await all()).length === 4, "an empty folder does not hold up the others");
   await pause(4000);
   assert.ok(
     (await items()).every((item) => !item.isMissing),

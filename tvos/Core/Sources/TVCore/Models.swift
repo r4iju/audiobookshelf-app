@@ -113,7 +113,7 @@ public struct LibraryItem: Decodable, Identifiable, Hashable {
     public let isInvalid: Bool?
     public let mediaType: String
     public let media: Media
-    public let recentEpisode: Episode?
+    public var recentEpisode: Episode?
     public let libraryFiles: [LibraryFile]?
     public var supplementaryEbooks: [LibraryFile] { (libraryFiles ?? []).filter { $0.ebook != nil && $0.ino != media.ebookFile?.ino } }
     public var title: String { media.metadata.title }
