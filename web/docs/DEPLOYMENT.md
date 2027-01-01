@@ -16,6 +16,8 @@ From `web/`, set these privately in your environment or an untracked environment
 
 Book libraries pick up new, changed and removed files within about two minutes. Set `LEAFWAKE_AUTO_SCAN_SECONDS` on the container to change the 60-second check, or to `0` to scan only from the Libraries screen.
 
+A Calibre library folder can be added as it is, mounted read-only. Books that sit loose in the library's top folder are grouped as one item, so give each book its own folder.
+
 Run `docker compose -f deploy/compose.yaml up --detach --build --wait`. Open `/setup` for a fresh owner or follow [MIGRATION.md](../../docs/fullstack/MIGRATION.md) to import existing data. Initialization closes atomically. Restarting retains accounts and requires normal sign-in. Never expose the setup key in a listing, log or source archive.
 
 The Compose file has one service. An existing HTTPS ingress can forward all requests to that listener, preserving paths and allowing WebSocket upgrades and long media streams. No legacy backend service or path split is needed. Set the exact public URL in OpenID settings, with HTTPS for public use and exact client callbacks. Registration is disabled unless deliberately enabled.

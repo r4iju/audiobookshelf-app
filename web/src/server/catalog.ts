@@ -32,6 +32,8 @@ import {
   progressGenerations,
   transaction,
 } from "./data";
+import { readEpub } from "./epub";
+import { type BookDetails, parseOpf } from "./opf";
 export const createLibrarySchema = z.object({
   name: z.string().trim().min(1).max(256),
   mediaType: z.enum(["book", "podcast"]).default("book"),
@@ -545,7 +547,7 @@ type ScannedFile = {
     isSupplementary?: boolean;
   };
 };
-async function readSidecar(folder: string, path: string, limit: number) {
+async function openConfined(folder: string, path: string) {
   const entry = await lstat(path);
   if (entry.isSymbolicLink()) throw new Error("Metadata symlink skipped");
   if (!entry.isFile()) throw new Error("Metadata is not a regular file");
@@ -557,7 +559,16 @@ async function readSidecar(folder: string, path: string, limit: number) {
     const opened =
       process.platform === "linux" ? await realpath(`/proc/self/fd/${handle.fd}`) : await realpath(canonical);
     if (!within(folder, opened) || !stat.isFile()) throw new Error("Metadata escaped its mounted folder");
-    if (stat.size > limit) throw new Error("Sidecar exceeds its size limit");
+    return { handle, size: stat.size };
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
+}
+async function readSidecar(folder: string, path: string, limit: number) {
+  const { handle, size } = await openConfined(folder, path);
+  try {
+    if (size > limit) throw new Error("Sidecar exceeds its size limit");
     const bytes = Buffer.alloc(limit + 1);
     let total = 0;
     while (total < bytes.length) {
@@ -581,6 +592,55 @@ async function optionalSidecar(folder: string, path: string, limit: number) {
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
     throw error;
+  }
+}
+const coverLimit = 5242880;
+/** Covers are kept in the database, whose backup is limited to 256 MiB, so a large one is stored smaller. */
+async function storedCover(bytes: Buffer) {
+  const mime = imageType(bytes);
+  if (bytes.length <= 153600) return { mime, bytes };
+  const smaller = await new Promise<Buffer | null>((done) => {
+    const child = execFile(
+      "ffmpeg",
+      [
+        ...["-v", "error", "-f", mime === "image/png" ? "png_pipe" : "jpeg_pipe", "-i", "pipe:0"],
+        ...["-vf", "scale=w='min(800,iw)':h=-2", "-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "4"],
+        ...["-f", "mjpeg", "pipe:1"],
+      ],
+      { encoding: "buffer", timeout: 20000, maxBuffer: coverLimit },
+      (error, stdout) => done(error || !stdout.length ? null : stdout),
+    );
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(bytes);
+  });
+  return smaller && smaller.length < bytes.length ? { mime: "image/jpeg", bytes: smaller } : { mime, bytes };
+}
+async function fileStamp(path: string) {
+  try {
+    const stat = await lstat(path);
+    return `${basename(path)}:${stat.size}:${stat.mtimeMs}`;
+  } catch {
+    return null;
+  }
+}
+/** What an ebook folder says about its book: Calibre's metadata.opf first, then the EPUB itself. */
+async function ebookDetails(folder: string, directory: string, epub: string | undefined, wantCover: boolean) {
+  let details: BookDetails | null = null;
+  const opf = await optionalSidecar(folder, resolve(directory, "metadata.opf"), 1048576);
+  try {
+    if (opf) details = parseOpf(opf.toString("utf8")).details;
+  } catch {
+    // An unreadable document is treated as absent.
+  }
+  if (!epub || (details && !wantCover)) return { details, cover: null };
+  const { handle } = await openConfined(folder, epub);
+  try {
+    const own = await readEpub(handle.fd, coverLimit);
+    return { details: details ?? own.details, cover: own.cover };
+  } catch {
+    return { details, cover: null };
+  } finally {
+    await handle.close();
   }
 }
 function identityPool() {
@@ -613,8 +673,13 @@ export function metadataIdentity(
 ) {
   return identity(identityPool(), kind, name, prior);
 }
-type ScanBudget = { entries: number; covers: number; coverBytes: number };
-const scanBudget = (): ScanBudget => ({ entries: 0, covers: 0, coverBytes: 0 });
+type ScanRecord = {
+  item: LibraryItem;
+  path: string;
+  files: ScannedFile[];
+  expectedContent: string | null;
+  cover: { mime: string; bytes: Buffer } | null;
+};
 export async function mediaFolders(folder: string, budget: { entries: number }, errors?: ScanError[]) {
   const groups = new Map<string, string[]>();
   async function walk(directory: string, depth: number) {
@@ -644,21 +709,14 @@ export async function mediaFolders(folder: string, budget: { entries: number }, 
   await walk(folder, 0);
   return groups;
 }
-async function scanFolder(
+async function* scanFolder(
   library: Library,
   folder: string,
   errors: ScanError[],
   pool: IdentityPool,
-  budget = scanBudget(),
-) {
+  budget = { entries: 0 },
+): AsyncGenerator<ScanRecord> {
   const groups = await mediaFolders(folder, budget, errors);
-  const records: {
-    item: LibraryItem;
-    path: string;
-    files: ScannedFile[];
-    expectedContent: string | null;
-    cover: { mime: string; bytes: Buffer } | null;
-  }[] = [];
   for (const [directory, paths] of groups) {
     try {
       const previous = database()
@@ -666,8 +724,10 @@ async function scanFolder(
         .get(library.id, directory);
       const id = previous ? z.string().parse(previous.id) : randomUUID();
       let metadata = metadataSchema.parse({});
+      let sidecar: object = {};
       try {
-        metadata = metadataSchema.parse(await readMetadata(folder, resolve(directory, "metadata.json")));
+        sidecar = await readMetadata(folder, resolve(directory, "metadata.json"));
+        metadata = metadataSchema.parse(sidecar);
       } catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
       }
@@ -680,18 +740,17 @@ async function scanFolder(
           : [];
       const description = await optionalSidecar(folder, resolve(directory, "desc.txt"), 65536);
       const narrator = await optionalSidecar(folder, resolve(directory, "reader.txt"), 16384);
-      let scannedCover: { mime: string; bytes: Buffer } | null = null;
-      if (!prior?.media.coverPath || prior.media.coverPath.startsWith("scanned:")) {
-        const bytes =
-          (await optionalSidecar(folder, resolve(directory, "cover.jpg"), 5242880)) ??
-          (await optionalSidecar(folder, resolve(directory, "cover.png"), 5242880));
-        if (bytes) {
-          budget.covers++;
-          budget.coverBytes += bytes.length;
-          if (budget.covers > 1000 || budget.coverBytes > 134217728)
-            throw new Error("Scan cover inventory exceeds its bounded limit");
-          scannedCover = { mime: imageType(bytes), bytes };
-        }
+      let scannedCover: ScanRecord["cover"] = null;
+      const scansCover = !prior?.media.coverPath || prior.media.coverPath.startsWith("scanned:");
+      const storedStamp = prior?.media.coverPath ? prior.media.coverStamp : null;
+      let coverStamp: string | null = null;
+      for (const name of scansCover ? ["cover.jpg", "cover.png"] : []) {
+        const path = resolve(directory, name);
+        coverStamp = await fileStamp(path);
+        if (!coverStamp) continue;
+        if (coverStamp !== storedStamp)
+          scannedCover = await storedCover(await readSidecar(folder, path, coverLimit));
+        break;
       }
       const files: ScannedFile[] = [];
       const localEpisodes: NonNullable<LibraryItem["media"]["episodes"]> = [];
@@ -770,9 +829,29 @@ async function scanFolder(
       }
       const ebook =
         files.find((file) => file.content.fileType === "ebook" && file.id === prior?.media.ebookFile?.ino) ??
+        files.find((file) => file.content.metadata.ext === "epub") ??
         files.find((file) => file.content.fileType === "ebook");
       for (const file of files)
         file.content.isSupplementary = file.content.fileType === "ebook" && file !== ebook;
+      if (ebook && !tracks.length) {
+        const epub = ebook.content.metadata.ext === "epub" ? ebook.path : undefined;
+        const epubStamp = epub && scansCover && !coverStamp ? await fileStamp(epub) : null;
+        const own = await ebookDetails(
+          folder,
+          directory,
+          epub,
+          epubStamp !== null && epubStamp !== storedStamp,
+        );
+        metadata = metadataSchema.parse({ ...own.details, ...sidecar });
+        if (epubStamp && epubStamp === storedStamp) coverStamp = epubStamp;
+        else if (own.cover)
+          try {
+            scannedCover = await storedCover(own.cover);
+            coverStamp = epubStamp;
+          } catch {
+            // A cover in an unsupported format leaves the book without one.
+          }
+      }
       const authors =
         metadata.authors ??
         (embedded.artist
@@ -802,7 +881,8 @@ async function scanFolder(
         media: {
           ...prior?.media,
           id: prior?.media.id ?? id,
-          coverPath: scannedCover
+          coverStamp,
+          coverPath: coverStamp
             ? `scanned:${id}`
             : prior?.media.coverPath?.startsWith("scanned:")
               ? null
@@ -867,13 +947,13 @@ async function scanFolder(
         item.media.tracks = [];
         item.media.chapters = [];
       }
-      records.push({
+      yield {
         item,
         path: directory,
         files,
         cover: scannedCover,
         expectedContent: previous ? z.string().parse(previous.content) : null,
-      });
+      };
     } catch (error) {
       errors.push({
         path: directory,
@@ -881,12 +961,12 @@ async function scanFolder(
       });
     }
   }
-  return records;
 }
 export async function catalogUpload(libraryId: string, path: string, authorize: () => Account) {
   const library = findLibrary(libraryId),
     errors: ScanError[] = [];
-  const records = await scanFolder(library, path, errors, identityPool());
+  const records: ScanRecord[] = [];
+  for await (const record of scanFolder(library, path, errors, identityPool())) records.push(record);
   if (records.length !== 1 || errors.length)
     throw new DomainError(400, errors[0]?.message ?? "The uploaded file could not be indexed");
   const record = records[0];
@@ -938,23 +1018,70 @@ export async function scanLibrary(actor: Account, id: string) {
       .all(id)
       .map((row) => [z.string().parse(row.id), z.string().parse(row.content)]),
   );
+  const unchanged = () => {
+    requireAdministrator(actor);
+    if (JSON.stringify(findLibrary(id)) !== JSON.stringify(library))
+      throw new DomainError(409, "Library changed while scanning; run the scan again");
+  };
+  const seen = new Set<string>();
+  let batch: ScanRecord[] = [];
+  const commit = () => {
+    if (!batch.length) return;
+    transaction((db) => {
+      unchanged();
+      for (const record of batch) saveRecord(db, record);
+    });
+    batch = [];
+    catalogChanged();
+  };
+  const saveRecord = (db: ReturnType<typeof database>, record: ScanRecord) => {
+    const current = db
+      .prepare("SELECT content FROM catalog_items WHERE library_id=? AND source_path=?")
+      .get(id, record.path);
+    if ((current?.content ?? null) !== record.expectedContent) return;
+    if (current && snapshots.get(record.item.id) !== current.content) return;
+    db.prepare(
+      "INSERT INTO catalog_items VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content",
+    ).run(record.item.id, id, record.path, JSON.stringify(record.item));
+    if (record.cover)
+      db.prepare(
+        "INSERT INTO item_covers VALUES(?,?,?) ON CONFLICT(item_id) DO UPDATE SET mime=excluded.mime,bytes=excluded.bytes",
+      ).run(record.item.id, record.cover.mime, record.cover.bytes);
+    else if (!record.item.media.coverPath)
+      db.prepare("DELETE FROM item_covers WHERE item_id=?").run(record.item.id);
+    for (const file of record.files)
+      db.prepare(
+        "INSERT INTO media_files VALUES (?, ?, ?, ?) ON CONFLICT(item_id,id) DO UPDATE SET content = excluded.content",
+      ).run(file.id, file.itemId, file.path, JSON.stringify(file.content));
+  };
   try {
-    const records: Awaited<ReturnType<typeof scanFolder>> = [];
     const pool = identityPool(),
-      budget = scanBudget();
+      budget = { entries: 0 };
+    let coverBytes = 0;
     for (const folder of library.folders)
-      records.push(...(await scanFolder(library, await mountedPath(folder.fullPath), errors, pool, budget)));
+      for await (const record of scanFolder(
+        library,
+        await mountedPath(folder.fullPath),
+        errors,
+        pool,
+        budget,
+      )) {
+        seen.add(record.item.id);
+        batch.push(record);
+        coverBytes += record.cover?.bytes.length ?? 0;
+        if (batch.length < 200 && coverBytes < 33554432) continue;
+        commit();
+        coverBytes = 0;
+      }
+    commit();
     const report = scanReportSchema.parse({
       id: scanId,
       status: "complete",
-      scanned: records.length,
+      scanned: seen.size,
       errors,
     });
     transaction((db) => {
-      requireAdministrator(actor);
-      if (JSON.stringify(findLibrary(id)) !== JSON.stringify(library))
-        throw new DomainError(409, "Library changed while scanning; run the scan again");
-      const seen = new Set(records.map((record) => record.item.id));
+      unchanged();
       // Probe errors preserve previous records; unavailable roots abort before this transaction.
       for (const row of db
         .prepare("SELECT id, source_path, content FROM catalog_items WHERE library_id = ?")
@@ -967,26 +1094,6 @@ export async function scanLibrary(actor: Account, id: string) {
             JSON.stringify({ ...item, isMissing: true }),
             item.id,
           );
-      }
-      for (const record of records) {
-        const current = db
-          .prepare("SELECT content FROM catalog_items WHERE library_id=? AND source_path=?")
-          .get(id, record.path);
-        if ((current?.content ?? null) !== record.expectedContent) continue;
-        if (current && snapshots.get(record.item.id) !== current.content) continue;
-        db.prepare(
-          "INSERT INTO catalog_items VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content",
-        ).run(record.item.id, id, record.path, JSON.stringify(record.item));
-        if (record.cover)
-          db.prepare(
-            "INSERT INTO item_covers VALUES(?,?,?) ON CONFLICT(item_id) DO UPDATE SET mime=excluded.mime,bytes=excluded.bytes",
-          ).run(record.item.id, record.cover.mime, record.cover.bytes);
-        else if (!record.item.media.coverPath)
-          db.prepare("DELETE FROM item_covers WHERE item_id=?").run(record.item.id);
-        for (const file of record.files)
-          db.prepare(
-            "INSERT INTO media_files VALUES (?, ?, ?, ?) ON CONFLICT(item_id,id) DO UPDATE SET content = excluded.content",
-          ).run(file.id, file.itemId, file.path, JSON.stringify(file.content));
       }
       db.prepare("UPDATE scan_runs SET status = 'complete', completed_at = ?, report = ? WHERE id = ?").run(
         Date.now(),
