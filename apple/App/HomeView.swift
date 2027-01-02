@@ -40,16 +40,11 @@ struct HomeView: View {
             .overlay(FacingPage { if shelves.ready { highlights } }, alignment: .trailing)
             .modifier(PullToRefresh {
                 await connection.refreshLibraries()
-                await catalogs.reload()
+                await catalogs.refreshShelves(of: catalogs.all)
             })
             .accessibilityIdentifier("home").background(appearance.background)
             .navigationTitle(l10n("Home")).navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                Task {
-                    if shelves.ready { await catalogs.refreshShelves() }
-                    await catalogs.open()
-                }
-            }
+            .onAppear { Task { await catalogs.refreshAnswered() } }
     }
 
     @ViewBuilder private var highlights: some View {
@@ -66,8 +61,10 @@ struct HomeView: View {
 
     @ViewBuilder private func newest(in catalog: CatalogStore) -> some View {
         let shelf = shelves.newest(in: catalog)
-        if case .failed(let error) = catalog.state {
-            RecoveryCard(title: catalog.library.name, message: error) { Task { await catalog.reload() } }
+        if let error = catalog.shelvesError {
+            RecoveryCard(title: catalog.library.name, message: error) { Task { await catalogs.refreshShelves(of: [catalog]) } }
+        } else if !catalog.answered {
+            CatalogStatus(title: l10n("Opening your books…"), message: catalog.library.name, symbol: "books.vertical", loading: true)
         } else if !shelf.entries.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 Button { openLibrary(catalog) } label: {
@@ -101,7 +98,7 @@ private struct PullToRefresh: ViewModifier {
     let refresh: @MainActor () async -> Void
     func body(content: Content) -> some View {
         if #available(iOS 15, *) {
-            // Leaving the screen cancels the gesture's task, which must not leave a library half loaded.
+            // Leaving the screen cancels the gesture's task, which must not look like a library that failed.
             content.refreshable { await Task { await refresh() }.value }
         } else { content }
     }

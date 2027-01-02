@@ -316,6 +316,7 @@ import XCTest
         guard app.buttons["Show covers"].exists else { return }
         openLibrary("Podcasts", in: app)
         XCTAssertTrue(app.buttons["Show covers"].waitForExistence(timeout: 10), "The device display preference must also apply to another library")
+        XCTAssertFalse(app.buttons["book-book-0"].exists, "The library behind must not be reachable")
         app.buttons["Show covers"].tap()
         app.terminate(); app.launch()
         openLibrary(in: app)

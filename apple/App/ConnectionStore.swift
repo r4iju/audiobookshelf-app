@@ -120,7 +120,10 @@ import Combine
     /// The library to show first in Library: the one browsed last by this account on this device.
     var browsedLibrary: String? {
         get { try? vault.activeConnection()?.libraryID }
-        set { try? vault.selectLibrary(newValue) }
+        set {
+            do { try vault.selectLibrary(newValue) }
+            catch { managementError = Self.recovery(for: error) }
+        }
     }
 
     var currentConnectionID: String? {

@@ -40,7 +40,7 @@ struct CatalogTools: ViewModifier {
                     Label(l10n("Filter library"), systemImage: catalog.filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }
                 Menu {
-                    if catalog.library.mediaType == "podcast", catalog.latest?.user.canManagePodcasts == true {
+                    if catalog.library.mediaType == "podcast", catalog.user?.canManagePodcasts == true {
                         Button(l10n("Add podcast")) { addingPodcast = true }
                     }
                     Button(l10n("Refresh")) { Task { await connection.refreshLibraries(); await catalog.reload() } }
@@ -67,6 +67,8 @@ struct CatalogPage: View {
     @ObservedObject private var kinds = LibraryKinds.shared
     @Environment(\.nativeStrings) private var l10n
     @ObservedObject var catalog: CatalogStore
+    /// False for a library kept open behind the one on screen.
+    var shown = true
 
     var body: some View {
         Group {
@@ -76,6 +78,7 @@ struct CatalogPage: View {
                 list(content)
             } else { grid }
         }.accessibilityIdentifier("catalog").background(appearance.background)
+            .opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown)
             .onAppear { Task { await catalog.open(); await catalog.refreshProgressIfNeeded() } }
     }
 
@@ -116,9 +119,8 @@ struct CatalogPage: View {
                         Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books")).font(.title3.weight(.semibold))
                         Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
                         Spacer()
-                        Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityLabel(l10n(listLayout ? "Show covers" : "Show list"))
+                        Button { NativeHaptic.impact("layout"); listLayout = true } label: { Image(systemName: "list.bullet").frame(minWidth: 44, minHeight: 44) }
+                            .buttonStyle(PlainButtonStyle()).accessibilityLabel(l10n("Show list"))
                     }
                     cards(content)
                     if let error = content.pageError {
@@ -137,10 +139,10 @@ struct CatalogPage: View {
     }
 
     private func cards(_ content: CatalogStore.Catalog) -> some View {
-        LazyVGrid(columns: CoverGrid.columns(list: listLayout, sizeCategory), spacing: 22) {
+        LazyVGrid(columns: CoverGrid.columns(sizeCategory), spacing: 22) {
             ForEach(content.items) { item in
-                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: content.progress(of: item))) {
-                    BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory, progress: content.progress(of: item))
+                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: catalog.progress(of: item))) {
+                    BookCard(item: item, catalog: catalog, listLayout: sizeCategory.isAccessibilityCategory, progress: catalog.progress(of: item))
                 }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
                     .background(CatalogMarker(bookID: item.id))
                     .onAppear { if item.id == content.items.last?.id { Task { await catalog.loadMore() } } }
@@ -150,22 +152,23 @@ struct CatalogPage: View {
 
     private func list(_ content: CatalogStore.Catalog) -> some View {
         ShelfList {
-            if fold == nil { Section { groups } }
+            // Neither the rows nor the heading follow the hidden state of their page.
+            if fold == nil { Section { groups.accessibilityHidden(!shown) } }
             Section(header: HStack {
                 Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books"))
                 Text("\(content.total)")
                 Spacer()
-                Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: "square.grid.2x2").frame(minWidth: 44, minHeight: 44) }
+                Button { NativeHaptic.impact("layout"); listLayout = false } label: { Image(systemName: "square.grid.2x2").frame(minWidth: 44, minHeight: 44) }
                     .buttonStyle(PlainButtonStyle()).accessibilityLabel(l10n("Show covers"))
-            }.foregroundColor(ShelfStyle.secondaryText)) {
+            }.foregroundColor(ShelfStyle.secondaryText).accessibilityHidden(!shown)) {
                 ForEach(content.items) { item in
-                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: content.progress(of: item))) {
-                        BookCard(item: item, catalog: catalog, listLayout: true, progress: content.progress(of: item))
-                    }.accessibilityIdentifier("book-\(item.id)")
+                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: catalog.progress(of: item))) {
+                        BookCard(item: item, catalog: catalog, listLayout: true, progress: catalog.progress(of: item))
+                    }.accessibilityIdentifier("book-\(item.id)").accessibilityHidden(!shown)
                         .onAppear { if item.id == content.items.last?.id { Task { await catalog.loadMore() } } }
                 }
-                if let error = content.pageError { RecoveryCard(message: error) { Task { await catalog.loadMore() } } }
-                else if content.hasMore { ProgressView().frame(maxWidth: .infinity).padding(20) }
+                if let error = content.pageError { RecoveryCard(message: error) { Task { await catalog.loadMore() } }.accessibilityHidden(!shown) }
+                else if content.hasMore { ProgressView().frame(maxWidth: .infinity).padding(20).accessibilityHidden(!shown) }
             }
         }.overlay(facingPage, alignment: .trailing)
     }
@@ -204,8 +207,7 @@ struct CatalogPage: View {
 }
 
 private enum CoverGrid {
-    static func columns(list: Bool, _ sizeCategory: ContentSizeCategory) -> [GridItem] {
-        if list { return [GridItem(.flexible(), alignment: .top)] }
+    static func columns(_ sizeCategory: ContentSizeCategory) -> [GridItem] {
         let range: ClosedRange<CGFloat> = sizeCategory.isAccessibilityCategory ? 300...660 : 140...210
         return [GridItem(.adaptive(minimum: range.lowerBound, maximum: range.upperBound), spacing: 16, alignment: .top)]
     }
@@ -222,23 +224,25 @@ struct TitleShelf: View {
     let entries: [ShelfEntry]
     var body: some View {
         if sizeCategory.isAccessibilityCategory {
-            LazyVGrid(columns: CoverGrid.columns(list: false, sizeCategory), spacing: 22) {
-                ForEach(entries.prefix(6)) { entry in card(entry, listLayout: true) }
+            LazyVGrid(columns: CoverGrid.columns(sizeCategory), spacing: 22) {
+                ForEach(entries.prefix(6)) { entry in
+                    link(entry) { BookCard(item: entry.item, catalog: entry.catalog, listLayout: true, progress: entry.progress) }
+                }
             }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 // Upright and square covers stand on one line when libraries share the shelf. A lazy row would take its
                 // height from the first title and squeeze the covers above longer ones.
                 HStack(alignment: .coverBase, spacing: 16) {
-                    ForEach(entries.prefix(12)) { entry in card(entry, listLayout: false).frame(width: 132) }
+                    ForEach(entries.prefix(12)) { entry in
+                        link(entry) { BookCard(item: entry.item, catalog: entry.catalog, listLayout: false, progress: entry.progress) }.frame(width: 132)
+                    }
                 }.padding(.horizontal, 20).padding(.bottom, 6).catalogTargets()
             }.padding(.horizontal, -20)
         }
     }
-    private func card(_ entry: ShelfEntry, listLayout: Bool) -> some View {
-        NavigationLink(destination: BookDetails(entry: entry)) {
-            BookCard(item: entry.item, catalog: entry.catalog, listLayout: listLayout, progress: entry.progress)
-        }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(entry.item.id)")
+    private func link<Label: View>(_ entry: ShelfEntry, @ViewBuilder label: () -> Label) -> some View {
+        NavigationLink(destination: BookDetails(entry: entry), label: label).buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(entry.item.id)")
     }
 }
 
@@ -256,7 +260,7 @@ struct ContinueShelf: View {
                 if fold != nil || entries.count == 1 {
                     VStack(alignment: .leading, spacing: 16) { cards() }
                 } else if sizeCategory.isAccessibilityCategory {
-                    LazyVGrid(columns: CoverGrid.columns(list: false, sizeCategory), alignment: .leading, spacing: 16) { cards() }
+                    LazyVGrid(columns: CoverGrid.columns(sizeCategory), alignment: .leading, spacing: 16) { cards() }
                 } else if entries.count == 2 {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)], spacing: 16) { cards() }
                         .frame(maxWidth: 832)
@@ -646,8 +650,9 @@ private struct ContinueProgress: View {
         return fraction > 0 ? l10n("{0}% read", MediaProgress.readPercent(fraction)) : l10n("Just started")
     }
     private var listened: String {
-        let duration = entry.progress?.duration ?? entry.item.recentEpisode?.duration ?? entry.item.media.duration ?? 0
-        guard duration > 0 else { return l10n("{0}% listened", Int((entry.progress?.fraction ?? 0) * 100)) }
+        let episode = entry.item.recentEpisode
+        let known = [entry.progress?.duration] + (episode.map { [$0.duration, $0.audioFile?.duration] } ?? [entry.item.media.duration])
+        guard let duration = known.compactMap({ $0 }).first(where: { $0 > 0 }) else { return l10n("{0}% listened", Int((entry.progress?.fraction ?? 0) * 100)) }
         return l10n("{0} remaining", ShelfTime.describe(duration - (entry.progress?.currentTime ?? 0)))
     }
 }

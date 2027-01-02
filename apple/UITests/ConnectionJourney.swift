@@ -67,6 +67,7 @@ import XCTest
         XCTAssertTrue(continuing.waitForExistence(timeout: 10))
         let requests = try await fixtureRequests()
         XCTAssertFalse(requests.dropFirst(cursor).contains { $0.path == "/api/libraries/books/items" && $0.page == "1" }, "Home must not depend on eagerly fetching subsequent catalog pages")
+        for _ in 0..<4 where !continuing.isHittable { app.buttons["continue-book-0"].swipeLeft() }
         continuing.tap()
         XCTAssertTrue(app.staticTexts["Stories for Tomorrow 61"].firstMatch.waitForExistence(timeout: 10))
     }

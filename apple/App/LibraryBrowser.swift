@@ -11,8 +11,7 @@ struct LibraryBrowser: View {
             ZStack {
                 ForEach(catalogs.all.filter { catalogs.visited.contains($0.id) }) { catalog in
                     let shown = catalog === browsed
-                    CatalogPage(catalog: catalog)
-                        .opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown).zIndex(shown ? 1 : 0)
+                    CatalogPage(catalog: catalog, shown: shown).zIndex(shown ? 1 : 0)
                 }
             }.modifier(LibraryPickerPlacement(catalogs: catalogs))
                 .background(appearance.background.edgesIgnoringSafeArea(.all))
@@ -70,7 +69,7 @@ private struct LibraryPickerPlacement: ViewModifier {
     }
 }
 
-/// One tap per library while their names fit, and a menu when they do not.
+/// One tap per library: segments while their names fit, and a row to swipe through when they do not.
 private struct LibraryPicker: View {
     @Environment(\.sizeCategory) private var sizeCategory
     @Environment(\.nativeStrings) private var l10n
@@ -79,43 +78,58 @@ private struct LibraryPicker: View {
     @ObservedObject var catalogs: LibraryCatalogs
 
     var body: some View {
-        if sizeCategory.isAccessibilityCategory { menu }
-        else if #available(iOS 16, *) {
-            ViewThatFits(in: .horizontal) { segments; menu }.frame(maxWidth: 520)
-        } else if catalogs.all.count <= 3 { segments } else { menu }
+        if sizeCategory.isAccessibilityCategory { row }
+        else if #available(iOS 16, *) { ViewThatFits(in: .horizontal) { segments; row } }
+        else if catalogs.all.count <= 3 { segments } else { row }
     }
 
-    private var selection: Binding<String> {
-        Binding(get: { catalogs.browsedID ?? "" }, set: { id in
-            guard id != catalogs.browsedID else { return }
-            NativeHaptic.impact("library")
-            catalogs.browse(id)
-        })
-    }
-
-    private var choices: some View {
-        ForEach(catalogs.all) { catalog in Text(catalog.library.name).tag(catalog.id) }
+    private func browse(_ id: String) {
+        guard id != catalogs.browsedID else { return }
+        NativeHaptic.impact("library")
+        catalogs.browse(id)
     }
 
     private var segments: some View {
-        Picker(l10n("Change library"), selection: selection) { choices }
-            .pickerStyle(SegmentedPickerStyle()).accessibilityIdentifier("library-picker")
+        Picker(l10n("Change library"), selection: Binding(get: { catalogs.browsedID ?? "" }, set: browse)) {
+            ForEach(catalogs.all) { catalog in Text(catalog.library.name).tag(catalog.id) }
+        }.pickerStyle(SegmentedPickerStyle()).frame(maxWidth: 520).accessibilityIdentifier("library-picker")
     }
 
-    private var menu: some View {
-        Menu {
-            Picker(l10n("Change library"), selection: selection) {
-                ForEach(catalogs.all) { catalog in
-                    Label(catalog.library.name, systemImage: kinds.symbol(catalog.library)).tag(catalog.id)
-                }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Text(catalogs.browsed?.library.name ?? "").font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
-            }.foregroundColor(.primary).padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44)
-                .background(Capsule().fill(appearance.card))
-        }.accessibilityLabel(l10n("Change library")).accessibilityValue(catalogs.browsed?.library.name ?? "")
-            .accessibilityIdentifier("library-menu")
+    private var row: some View {
+        ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { ForEach(catalogs.all, content: choice) }.padding(.horizontal, 20)
+            }.padding(.horizontal, -20).accessibilityIdentifier("library-row")
+                .onAppear { if let id = catalogs.browsedID { reader.scrollTo(id, anchor: .center) } }
+                .onChange(of: catalogs.browsedID) { id in withAnimation { reader.scrollTo(id ?? "", anchor: .center) } }
+        }
     }
+
+    private func choice(_ catalog: CatalogStore) -> some View {
+        let chosen = catalog.id == catalogs.browsedID
+        return Button { browse(catalog.id) } label: {
+            Label(catalog.library.name, systemImage: kinds.symbol(catalog.library)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                .foregroundColor(chosen ? appearance.background : .primary)
+                .padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(chosen ? Color.primary : appearance.card))
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(PlainButtonStyle()).accessibilityAddTraits(chosen ? .isSelected : []).id(catalog.id)
+    }
+}
+
+/// Leads back to the libraries when a title is open above them, as tapping the tab again does.
+@MainActor final class LibraryRoot {
+    fileprivate weak var page: UIViewController?
+    func show() { page?.navigationController?.popToRootViewController(animated: false) }
+}
+
+struct LibraryRootMarker: UIViewControllerRepresentable {
+    let root: LibraryRoot
+    func makeUIViewController(context: Context) -> UIViewController {
+        let page = UIViewController()
+        page.view.isUserInteractionEnabled = false
+        page.view.backgroundColor = .clear
+        root.page = page
+        return page
+    }
+    func updateUIViewController(_ page: UIViewController, context: Context) {}
 }

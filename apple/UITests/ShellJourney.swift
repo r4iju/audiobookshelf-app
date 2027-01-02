@@ -27,7 +27,7 @@ import UIKit
         XCTAssertTrue(app.buttons["language-settings"].waitForExistence(timeout: 5))
         library.tap()
         XCTAssertTrue(app.buttons["play-book"].waitForExistence(timeout: 5), "Switching destinations retains the open Library detail")
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        app.buttons["BackButton"].firstMatch.tap()
         openLibrary("Podcasts", in: app)
         XCTAssertTrue(app.buttons["book-podcast"].waitForExistence(timeout: 5))
         destination("Search", in: app).tap()

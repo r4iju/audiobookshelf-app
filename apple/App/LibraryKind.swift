@@ -38,6 +38,11 @@ import SwiftUI
         return kinds.isEmpty ? learned[key(library)] ?? false : kinds == ["ebook"]
     }
 
+    /// Whether only the titles of the library can tell.
+    func unknown(_ library: Library) -> Bool {
+        library.mediaType == "book" && kinds(library).isEmpty && learned[key(library)] == nil
+    }
+
     /// One title to listen to settles the question; only the `complete` library can show that there is none.
     func learn(_ library: Library, from items: [LibraryItem], complete: Bool) {
         guard library.mediaType == "book", kinds(library).isEmpty, !items.isEmpty else { return }

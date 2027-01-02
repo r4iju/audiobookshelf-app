@@ -18,13 +18,20 @@ import XCTest
         openLibrary("Ebooks", in: app)
         XCTAssertTrue(app.buttons["book-ebook-0"].waitForExistence(timeout: 10))
         let farther = app.buttons["book-ebook-30"]
-        for _ in 0..<12 where !(farther.exists && farther.isHittable) { app.swipeUp() }
+        // Its middle must clear the tab bar to be opened below.
+        for _ in 0..<12 where !(farther.exists && farther.isHittable && farther.frame.midY < app.frame.height * 0.75) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(farther.isHittable)
         openLibrary("Audiobooks", in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         XCTAssertFalse(farther.exists && farther.isHittable)
         openLibrary("Ebooks", in: app)
         XCTAssertTrue(farther.waitForExistence(timeout: 5) && farther.isHittable, "Ebooks return to the place they were left at")
+
+        farther.tap()
+        XCTAssertTrue(app.buttons["read-book"].waitForExistence(timeout: 10) || app.navigationBars["Details"].exists)
+        mainDestination("Home", in: app).tap()
+        reveal(app.buttons["home-library-books"], in: app).tap()
+        XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10) && app.buttons["book-book-0"].isHittable, "A library named on Home opens above the title left open in another")
 
         mainDestination("Search", in: app).tap()
         let query = librarySearchField(app)

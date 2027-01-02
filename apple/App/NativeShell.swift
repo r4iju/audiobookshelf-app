@@ -35,6 +35,7 @@ struct NativeShell: View {
     @State private var beforeSearch = ShellDestination.home
     @StateObject private var catalogs: LibraryCatalogs
     @StateObject private var search: LibrarySearchStore
+    @State private var libraryRoot = LibraryRoot()
 
     init(catalogs: @autoclosure @escaping () -> LibraryCatalogs) {
         _catalogs = StateObject(wrappedValue: catalogs())
@@ -160,10 +161,11 @@ struct NativeShell: View {
     @ViewBuilder private func destinationContent(_ item: ShellDestination) -> some View {
         switch item {
         case .library:
-            NativeNavigation { LibraryBrowser(catalogs: catalogs) }
+            NativeNavigation { LibraryBrowser(catalogs: catalogs).background(LibraryRootMarker(root: libraryRoot).accessibilityHidden(true)) }
         case .home:
             NativeNavigation {
                 HomeView(catalogs: catalogs) { catalog in
+                    libraryRoot.show()
                     catalogs.browse(catalog.id)
                     selected = .library
                 }

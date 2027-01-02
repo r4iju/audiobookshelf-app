@@ -1,7 +1,7 @@
 import Combine
 import SwiftUI
 
-/// One catalog for each library of the account, shared by Home, Library and Search so they always show the same state.
+/// One catalog for each library of the account, shared by Home, Library and Search.
 @MainActor final class LibraryCatalogs: ObservableObject {
     @Published private(set) var all: [CatalogStore] = []
     /// The library shown in Library.
@@ -9,6 +9,9 @@ import SwiftUI
     /// Libraries whose pages stay open behind the browsed one, so each keeps its place.
     private(set) var visited = Set<String>()
     private let api: APIClient
+    private var asked = Set<String>()
+    /// Libraries whose shelves changed while a refresh was running, or nil when none is.
+    private var queued: Set<String>?
 
     init(api: APIClient, libraries: [Library], browsed: String? = nil) {
         self.api = api
@@ -27,35 +30,60 @@ import SwiftUI
     /// Follows libraries that were added, renamed or taken away, and keeps what is loaded of the others.
     func update(_ libraries: [Library]) {
         let current = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let renamed = all.contains { catalog in libraries.contains { $0.id == catalog.id && $0 != catalog.library } }
         let next = libraries.map { library -> CatalogStore in
             guard let catalog = current[library.id] else { return CatalogStore(api: api, library: library) }
             catalog.update(library)
             return catalog
         }
-        if next.map(ObjectIdentifier.init) != all.map(ObjectIdentifier.init) { all = next }
+        if renamed || next.map(ObjectIdentifier.init) != all.map(ObjectIdentifier.init) { all = next }
         visited.formIntersection(next.map(\.id))
         if let shown = browsed ?? next.first { browse(shown.id) } else { browsedID = nil }
     }
 
+    /// Asks each library for its shelves the first time.
     func open() async {
-        await each { await $0.open() }
+        let new = all.filter { !asked.contains($0.id) }
+        asked.formUnion(new.map(\.id))
+        await refreshShelves(of: new)
     }
 
-    func reload() async {
-        await each { await $0.reload() }
-    }
+    /// Brings what is being read and listened to up to date. The server does not announce this device's own listening
+    /// to it. A library that has yet to answer the first time is not asked again, and does not hold back the others.
+    func refreshAnswered() async { await refreshShelves(of: all.filter(\.answered)) }
 
-    /// Brings what is being read and listened to up to date. The server does not announce this device's own listening to it.
-    func refreshShelves() async {
-        guard let account = try? await api.me() else { return }
-        await each { await $0.refreshShelves(for: account) }
-    }
-
-    func receive(_ event: NativeRealtime.Event) { all.forEach { $0.receive(event) } }
-
-    private func each(_ work: @escaping @MainActor (CatalogStore) async -> Void) async {
+    func refreshShelves(of catalogs: [CatalogStore]) async {
+        guard !catalogs.isEmpty else { return }
+        let read = CatalogStore.startRead()
+        let account: Result<CurrentUser, Error>
+        do { account = .success(try await api.me()) } catch { account = .failure(error) }
         await withTaskGroup(of: Void.self) { group in
-            for catalog in all { group.addTask { await work(catalog) } }
+            for catalog in catalogs { group.addTask { await catalog.refreshShelves(for: account, read: read) } }
+        }
+    }
+
+    func receive(_ event: NativeRealtime.Event) {
+        switch event.change {
+        // The shelves bring the account's progress with them, so only a list that progress decides is read again.
+        case .progress, .user: all.filter(\.followsProgress).forEach { $0.receive(event) }
+        default: all.forEach { $0.receive(event) }
+        }
+        switch event.change {
+        case .authenticated, .progress, .user: refresh(Set(all.map(\.id)), for: event)
+        case .itemsAdded(let libraries): refresh(Set(libraries), for: event)
+        default: break
+        }
+    }
+
+    /// Changes can arrive faster than the server answers, so the ones that come during a refresh share the next.
+    private func refresh(_ libraries: Set<String>, for event: NativeRealtime.Event) {
+        guard queued == nil else { queued?.formUnion(libraries); return }
+        queued = []
+        Task {
+            await refreshShelves(of: all.filter { libraries.contains($0.id) && $0.owns(event) })
+            let next = queued ?? []
+            queued = nil
+            if !next.isEmpty { refresh(next, for: event) }
         }
     }
 }
@@ -64,43 +92,43 @@ import SwiftUI
 @MainActor final class HomeShelves: ObservableObject {
     private let catalogs: LibraryCatalogs
     private var changes: AnyCancellable?
+    @Published private var patient = true
 
     init(_ catalogs: LibraryCatalogs) {
         self.catalogs = catalogs
         changes = catalogs.$all.map { Publishers.MergeMany($0.map(\.objectWillChange)) }.switchToLatest()
             .sink { [weak self] _ in self?.objectWillChange.send() }
-    }
-
-    /// Whether every library has answered, so the shelves do not rearrange while they fill.
-    var ready: Bool {
-        catalogs.all.allSatisfy { catalog in
-            if case .failed = catalog.state { return true }
-            return catalog.latest != nil
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            self?.patient = false
         }
     }
+
+    /// Waits for every library, so the shelves do not rearrange while they fill, but not long for a slow one.
+    var ready: Bool { catalogs.all.allSatisfy(\.answered) || !patient && catalogs.all.contains(where: \.answered) }
 
     var continuing: [ShelfEntry] { catalogs.all.flatMap(\.continuing).latestFirst }
 
     var finished: [ShelfEntry] {
-        catalogs.all.flatMap { catalog in (catalog.latest?.finished ?? []).map(catalog.entry) }.latestFirst
+        catalogs.all.flatMap { catalog in (catalog.shelves?.finished ?? []).map(catalog.entry) }.latestFirst
     }
 
     /// The newest title, offered when nothing has been started.
     var opener: ShelfEntry? {
         guard continuing.isEmpty else { return nil }
-        return catalogs.all.compactMap { catalog in catalog.latest?.recent.first.map(catalog.entry) }
+        return catalogs.all.compactMap { catalog in catalog.shelves?.recent.first.map(catalog.entry) }
             .max { ($0.item.addedAt ?? 0) < ($1.item.addedAt ?? 0) }
     }
 
     /// What is new in a library. A server without that shelf shows the first titles of the library.
     func newest(in catalog: CatalogStore) -> (title: String, entries: [ShelfEntry]) {
-        guard let content = catalog.latest else { return ("", []) }
-        if content.recent.isEmpty { return ("From your library", content.items.prefix(12).map(catalog.entry)) }
+        guard let shelves = catalog.shelves else { return ("", []) }
+        if shelves.recent.isEmpty { return ("From your library", shelves.titles.map(catalog.entry)) }
         let offered = opener?.id
-        return ("Recently added", content.recent.map(catalog.entry).filter { $0.id != offered })
+        return ("Recently added", shelves.recent.map(catalog.entry).filter { $0.id != offered })
     }
 
-    var isEmpty: Bool { catalogs.all.allSatisfy { catalog in catalog.latest.map { $0.items.isEmpty && $0.continuing.isEmpty && !$0.hasMore && catalog.filter == nil } ?? false } }
+    var isEmpty: Bool { catalogs.all.allSatisfy { $0.shelves?.isEmpty == true } }
 }
 
 /// A title on a shelf, with the library it belongs to.
@@ -114,27 +142,23 @@ struct ShelfEntry: Identifiable {
 }
 
 extension CatalogStore {
-    func entry(_ item: LibraryItem) -> ShelfEntry {
-        ShelfEntry(item: item, catalog: self, progress: latest?.progress(of: item))
-    }
+    /// Whether the library has said what is on its shelves, or that it cannot.
+    var answered: Bool { shelves != nil || shelvesError != nil }
+
+    func entry(_ item: LibraryItem) -> ShelfEntry { ShelfEntry(item: item, catalog: self, progress: progress(of: item)) }
 
     /// What is being read and listened to here. A book with both is one entry.
     var continuing: [ShelfEntry] {
-        guard let latest else { return [] }
-        let listening = Set(latest.continuing.map(\.shelfID)), reading = Set(latest.reading.map(\.shelfID))
-        let unheard = latest.reading.filter { !listening.contains($0.shelfID) }
-        return (latest.continuing + unheard).map { item in
+        guard let shelves else { return [] }
+        let listening = Set(shelves.continuing.map(\.shelfID)), reading = Set(shelves.reading.map(\.shelfID))
+        let unheard = shelves.reading.filter { !listening.contains($0.shelfID) }
+        return (shelves.continuing + unheard).map { item in
             var entry = entry(item)
-            entry.listening = listening.contains(item.shelfID)
             entry.reading = reading.contains(item.shelfID)
+            // The server also lists a book that was only read among the ones to listen to, if it has audio.
+            entry.listening = listening.contains(item.shelfID) && (!entry.reading || (entry.progress?.currentTime ?? 0) > 0)
             return entry
         }
-    }
-}
-
-extension CatalogStore.Catalog {
-    func progress(of item: LibraryItem) -> MediaProgress? {
-        user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == item.recentEpisode?.id }
     }
 }
 

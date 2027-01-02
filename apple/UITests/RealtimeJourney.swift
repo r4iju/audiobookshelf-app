@@ -119,15 +119,15 @@ import XCTest
         let app = try await openBooks()
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-evening"].waitForExistence(timeout: 5))
-        try await remote(["change": "progress", "itemId": "book-5", "currentTime": 4])
+        try await remote(["change": "item-title", "itemId": "book-1", "title": "Renamed before the init"])
         try await remote(["change": "playlist-add", "name": "Shared from elsewhere"])
         try await Task.sleep(nanoseconds: 1_500_000_000)
         XCTAssertFalse(app.buttons["group-playlist-remote"].exists, "Server 2.30 sends these before the socket is authenticated, so they are lost")
         try await hold(false)
         try await waitForRealtime(userID: ownerUserID)
         XCTAssertTrue(app.buttons["group-playlist-remote"].waitForExistence(timeout: 8), "The first init must refresh the open playlists, since 2.30 does not replay earlier events")
-        mainDestination("Home", in: app).tap()
-        XCTAssertTrue(app.buttons["continue-book-5"].waitForExistence(timeout: 8), "The first init must refresh the catalog loaded before it")
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "book-book-1", "Renamed before the init")).firstMatch.waitForExistence(timeout: 8), "The first init must refresh the catalog loaded before it")
     }
 
     func testChangesBeforeTheFirstInitAppearOnTheOpenItem() async throws {

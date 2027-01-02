@@ -43,7 +43,7 @@ Production UI journeys exercise two distinct local servers, two users on one ser
 
 ## Browsing
 
-The native catalog uses the server's paginated item API, expanded book details, current-user progress and personalized shelves. Home gathers what is being read and listened to in every library, latest first, and each library keeps its own order, filter and position in Library. Home can include titles outside the first catalog page; scrolling to the last catalog card requests the next page. Cover and list views share the same navigation and support missing artwork. iPad uses a library sidebar and a flexible catalog grid.
+The native catalog uses the server's paginated item API, expanded book details, current-user progress and personalized shelves. Home gathers what is being read and listened to in every library, latest first, and each library keeps its own order, filter and position in Library. Home can include titles outside the first catalog page; scrolling to the last catalog card requests the next page. Cover and list views share the same navigation and support missing artwork. iPad lists the destinations in its sidebar, puts the libraries at the top of Library like iPhone, and uses a flexible catalog grid.
 
 The UI journeys exercise the actual signed app against the synthetic server: book details and chapters, scrolling through 61 titles, and a resume card outside page one without an eager page-two request. The fixture's request observations verify pagination behavior. The original placeholder failed the browsing journey; the eager-fetch regression failed before personalized shelves and scrolling-driven pagination were implemented.
 

@@ -71,6 +71,11 @@ import XCTest
         XCTAssertEqual(observed.deleted.map(\.libraryItemId), ["book-0"])
         XCTAssertEqual(Set(observed.progress.map(\.key)), [ResetFixture.Key("book-1", nil), ResetFixture.Key("podcast", "episode"), ResetFixture.Key("podcast", "episode-morning")])
 
+        mainDestination("Home", in: app).tap()
+        XCTAssertTrue(app.buttons["continue-book-1"].waitForExistence(timeout: 10), "Other progress stays on Home")
+        XCTAssertFalse(app.buttons["continue-book-0"].exists, "The reset book leaves Continue on Home")
+        mainDestination("Library", in: app).tap()
+
         let play = app.buttons["play-book"]
         XCTAssertTrue(play.label.contains("Start listening"), play.label)
         play.tap()
@@ -85,11 +90,6 @@ import XCTest
         XCTAssertLessThan(seconds, 6, "Playback resumes from the start, not from the discarded 6 seconds")
         app.buttons["pause-playback"].tap()
         app.buttons["Done"].tap()
-
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        mainDestination("Home", in: app).tap()
-        XCTAssertTrue(app.buttons["continue-book-1"].waitForExistence(timeout: 10), "Other progress stays on Home")
-        XCTAssertFalse(app.buttons["continue-book-0"].exists, "The reset book leaves Continue on Home")
     }
 
     func testAConfirmedEpisodeResetRemovesOnlyThatEpisodesProgress() async throws {

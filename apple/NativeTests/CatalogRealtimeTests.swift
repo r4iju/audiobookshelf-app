@@ -108,10 +108,43 @@ final class CatalogServer: URLProtocol {
         CatalogServer.release("page=1")
         await paging.value
         CatalogServer.release("page=0")
-        try await until { self.content?.items.first?.title == "Changed while disconnected" && self.content?.continuing.map(\.id) == ["book-0", "book-5"] }
+        try await until { self.content?.items.first?.title == "Changed while disconnected" && self.started == ["book-0", "book-5"] }
         XCTAssertEqual(content?.loadingMore, false, "Paging must not stay blocked after the reconnection reload")
         await store.loadMore()
         XCTAssertEqual(content?.items.count, 120)
+    }
+
+    func testAReconnectionKeepsEveryPageThatWasLoaded() async throws {
+        await store.loadMore()
+        CatalogServer.rename("book-90", "Changed while disconnected")
+        store.receive(event(.authenticated))
+        try await until { self.content?.items.first { $0.id == "book-90" }?.title == "Changed while disconnected" }
+        XCTAssertEqual(content?.items.count, 120, "A reader far down the library stays there")
+    }
+
+    func testHomeKeepsTheNewestAnswerWhenAnOlderOneArrivesLate() async throws {
+        let catalogs = LibraryCatalogs(api: api, libraries: [store.library])
+        await catalogs.open()
+        let home = HomeShelves(catalogs)
+        CatalogServer.hold("personalized")
+        let older = Task { await catalogs.refreshAnswered() }
+        try await until { CatalogServer.isHeld("personalized") }
+        CatalogServer.listen("user-a", to: "book-5")
+        catalogs.receive(event(.progress(itemID: "book-5", episodeID: nil, sessionID: "web")))
+        try await until { home.continuing.count == 2 }
+        CatalogServer.release("personalized")
+        await older.value
+        XCTAssertEqual(Set(home.continuing.map(\.item.id)), ["book-0", "book-5"])
+        XCTAssertEqual(catalogs.all.first?.user?.mediaProgress.count, 2)
+    }
+
+    func testARefreshThatOutlivesAServerSwitchAsksTheNextServerNothing() async throws {
+        let catalogs = LibraryCatalogs(api: api, libraries: [store.library])
+        try switchAccount("user-b")
+        await catalogs.refreshShelves(of: catalogs.all)
+        await catalogs.all.first?.reload()
+        XCTAssertNil(catalogs.all.first?.shelves)
+        XCTAssertNil(catalogs.all.first?.user)
     }
 
     func testItemChangesWhileAPageLoadsAreNotUndoneByTheOlderPage() async throws {
@@ -162,8 +195,7 @@ final class CatalogServer: URLProtocol {
         try api.restoreSavedCredentials()
         store.receive(elsewhere)
         try await Task.sleep(nanoseconds: 300_000_000)
-        XCTAssertEqual(content?.user.mediaProgress.map(\.libraryItemId), ["book-0"], "A change for an equal user ID on another server must not refresh this catalog")
-        XCTAssertEqual(content?.continuing.map(\.id), ["book-0"])
+        XCTAssertEqual(started, ["book-0"], "A change for an equal user ID on another server must not refresh this catalog")
     }
 
     func testAnotherAccountsChangeDoesNotReachACatalogLoadedForTheFirst() async throws {
@@ -184,16 +216,17 @@ final class CatalogServer: URLProtocol {
     }
 
     func testProgressDuringTheFirstLoadIsNotLostToTheOlderLoad() async throws {
-        CatalogServer.hold("page=0"); CatalogServer.hold("personalized")
+        CatalogServer.hold("page=0"); CatalogServer.hold("api/me")
         let loading = Task { await store.reload() }
-        try await until { CatalogServer.isHeld("page=0") && CatalogServer.isHeld("personalized") }
+        try await until { CatalogServer.isHeld("page=0") && CatalogServer.isHeld("api/me") }
         CatalogServer.listen("user-a", to: "book-5")
         store.receive(event(.progress(itemID: "book-5", episodeID: nil, sessionID: "web")))
         try await Task.sleep(nanoseconds: 300_000_000)
-        CatalogServer.release("personalized"); CatalogServer.release("page=0")
+        CatalogServer.release("api/me"); CatalogServer.release("page=0")
         await loading.value
-        try await until { self.content?.continuing.map(\.id) == ["book-0", "book-5"] }
-        XCTAssertEqual(content?.user.mediaProgress.map(\.libraryItemId), ["book-0", "book-5"], "The first load was read before the progress, so it must not be what stays")
+        try await until { self.started == ["book-0", "book-5"] }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(started, ["book-0", "book-5"], "The first load was read before the progress, so it must not be what stays")
         XCTAssertEqual(content?.items.count, 60)
         XCTAssertEqual(content?.loadingMore, false)
     }
@@ -202,7 +235,7 @@ final class CatalogServer: URLProtocol {
         CatalogServer.hold("page=0")
         let loading = Task { await store.reload() }
         try await until { CatalogServer.isHeld("page=0") }
-        CatalogServer.fail("personalized")
+        CatalogServer.fail("api/me")
         store.receive(event(.authenticated))
         try await Task.sleep(nanoseconds: 300_000_000)
         CatalogServer.release("page=0")
@@ -214,6 +247,7 @@ final class CatalogServer: URLProtocol {
         if case .content(let value) = store.state { return value }
         return nil
     }
+    private var started: [String]? { store.user?.mediaProgress.map(\.libraryItemId) }
     private func event(_ change: RealtimeChange) -> NativeRealtime.Event { NativeRealtime.Event(signIn: api.signIn!, change: change) }
     private func signIn(_ user: String) {
         credentials.value = Credentials(server: CatalogServer.address, accessToken: user == "user-b" ? "token-b" : "token-a", refreshToken: nil, userID: user, username: user)

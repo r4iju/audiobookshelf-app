@@ -632,7 +632,7 @@ def make_server(port=18765, prefix='/abs', scenario='baseline', auth_mode='moder
                     for item, display in zip(items, json.loads((Path(directory) / 'display.json').read_text())):
                         item['media']['metadata'].update(title=display['title'], authorName=display['author'])
                 items[0]['media']['duration'] = 1e30 if mode == 'edge-metadata' else book_duration
-                if mode in ('baseline', 'slow-audio', 'slow-session', 'slow-close', 'broken-audio', 'no-audio', 'offline-progress', 'long-audio', 'held-sync'):
+                if mode in ('baseline', 'slow-audio', 'slow-session', 'slow-close', 'broken-audio', 'no-audio', 'offline-progress', 'long-audio', 'held-sync', 'ebook-library', 'ebook-library-outage'):
                     reports.clear()
                     local_sessions.clear()
                     for account in users.values():

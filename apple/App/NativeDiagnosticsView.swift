@@ -176,7 +176,9 @@ struct NativeDiagnosticsView: View {
         switch connection.screen {
         case .connection(let error): return error == nil ? l10n("Signed out") : l10n("Failed")
         case .loading: return l10n("Connecting")
-        case .ready: return connection.libraries.map { $0.name + " (" + $0.mediaType + ")" }.joined(separator: ", ")
+        case .ready:
+            guard !connection.libraries.isEmpty else { return l10n("No libraries are available to this account. Ask your server administrator for access.") }
+            return connection.libraries.map { $0.name + " (" + $0.mediaType + ")" }.joined(separator: ", ")
         }
     }
     private var playbackState: String {

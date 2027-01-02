@@ -107,7 +107,7 @@ import XCTest
     func testDeviceLanguageAppliesUntilAnExplicitChoiceIsSaved() async throws {
         try await Self.configure("baseline")
         let french = ["-AppleLanguages", "(fr-FR)", "-AppleLocale", "fr_FR"]
-        connectSelectAndRestore(serverURL: Self.server, verifyRestoration: false, arguments: french)
+        connect(serverURL: Self.server, arguments: french)
         let app = XCUIApplication()
         open("Settings", in: app)
         revealSettingsRow("language-settings", in: app)

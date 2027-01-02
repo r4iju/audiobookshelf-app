@@ -31,7 +31,7 @@ import XCTest
             XCTAssertEqual(emptyValue, "Tomorrow 61", "Leaving Search without Cancel retains its query")
             reopened.typeText("\n")
         }
-        XCTAssertTrue(app.buttons["search-book-60"].waitForExistence(timeout: 10), "Re-entering Search searches again")
+        XCTAssertTrue(app.buttons["search-book-60"].waitForExistence(timeout: 10), "Search offers the result again")
     }
 
     func testSelectingSearchAcceptsTypingWithoutAnotherActivation() async throws {

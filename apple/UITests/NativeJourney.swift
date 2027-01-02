@@ -16,11 +16,12 @@ import XCTest
     func openLibrary(_ name: String? = nil, in app: XCUIApplication) {
         let tab = mainDestination("Library", in: app)
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        // Tapping the tab again would scroll the library to its top.
+        if !tab.isSelected { tab.tap() }
         guard let name else { return }
-        let segment = app.segmentedControls.buttons[name], menu = app.buttons["library-menu"]
-        XCTAssertTrue(segment.waitForExistence(timeout: 10) || menu.exists)
-        if segment.exists { segment.tap() } else { menu.tap(); app.buttons[name].firstMatch.tap() }
+        let segment = app.segmentedControls.buttons[name], row = app.scrollViews["library-row"]
+        XCTAssertTrue(segment.waitForExistence(timeout: 10) || row.exists)
+        if segment.exists { segment.tap() } else { row.buttons[name].tap() }
     }
 
     /// iPad's bar moves the tools that do not fit into a menu of its own.
@@ -84,7 +85,8 @@ import XCTest
         if form.exists { form.swipeUp() } else { app.swipeUp() }
     }
 
-    func connectSelectAndRestore(serverURL: String, verifyRestoration: Bool = true, arguments: [String] = []) {
+    /// Signs in and waits for Home, in any language.
+    func connect(serverURL: String, arguments: [String] = []) {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-preview-account"] + arguments
         app.launch()
@@ -105,7 +107,12 @@ import XCTest
         password.typeText("qa")
         dismissConnectionKeyboard(app)
         app.buttons["connect"].tap()
-        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10), app.staticTexts["connection-error"].exists ? app.staticTexts["connection-error"].firstMatch.label : app.debugDescription)
+        XCTAssertTrue(app.scrollViews["home"].waitForExistence(timeout: 10), app.staticTexts["connection-error"].exists ? app.staticTexts["connection-error"].firstMatch.label : app.debugDescription)
+    }
+
+    func connectSelectAndRestore(serverURL: String, verifyRestoration: Bool = true, arguments: [String] = []) {
+        connect(serverURL: serverURL, arguments: arguments)
+        let app = XCUIApplication()
         openLibrary(in: app)
         guard verifyRestoration else { return }
         app.terminate()

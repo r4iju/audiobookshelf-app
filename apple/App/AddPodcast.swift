@@ -19,10 +19,7 @@ struct AddPodcast: View {
     @State private var discovery: PodcastDiscovery?
     @Environment(\.nativeStrings) private var l10n
     private var folders: [LibraryFolder] { catalog.library.folders ?? [] }
-    private var permitted: Bool {
-        if case .content(let content) = catalog.state { return content.user.canManagePodcasts }
-        return false
-    }
+    private var permitted: Bool { catalog.user?.canManagePodcasts == true }
     var body: some View {
         NativeNavigation {
             ShelfForm {
