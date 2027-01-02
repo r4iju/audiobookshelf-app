@@ -9,9 +9,7 @@ import SwiftUI
     /// Libraries whose pages stay open behind the browsed one, so each keeps its place.
     private(set) var visited = Set<String>()
     private let api: APIClient
-    private var asked = Set<String>()
-    /// Libraries whose shelves changed while a refresh was running, or nil when none is.
-    private var queued: Set<String>?
+    private var scheduled = false
 
     init(api: APIClient, libraries: [Library], browsed: String? = nil) {
         self.api = api
@@ -22,9 +20,10 @@ import SwiftUI
     var browsed: CatalogStore? { all.first { $0.id == browsedID } }
 
     func browse(_ id: String) {
-        guard all.contains(where: { $0.id == id }) else { return }
+        guard let catalog = all.first(where: { $0.id == id }) else { return }
         visited.insert(id)
         if browsedID != id { browsedID = id }
+        Task { await catalog.refreshIfOutdated() }
     }
 
     /// Follows libraries that were added, renamed or taken away, and keeps what is loaded of the others.
@@ -42,53 +41,69 @@ import SwiftUI
     }
 
     /// Asks each library for its shelves the first time.
-    func open() async {
-        let new = all.filter { !asked.contains($0.id) }
-        asked.formUnion(new.map(\.id))
-        await refreshShelves(of: new)
-    }
-
-    /// Brings what is being read and listened to up to date. The server does not announce this device's own listening
-    /// to it. A library that has yet to answer the first time is not asked again, and does not hold back the others.
-    func refreshAnswered() async { await refreshShelves(of: all.filter(\.answered)) }
+    func open() async { await refreshShelves(of: all.filter { !$0.shelvesAsked }) }
 
     func refreshShelves(of catalogs: [CatalogStore]) async {
+        let catalogs = catalogs.filter(\.owned)
         guard !catalogs.isEmpty else { return }
+        for catalog in catalogs { catalog.shelvesAsked = true; catalog.shelvesPending += 1; catalog.shelvesOutdated = false }
         let read = CatalogStore.startRead()
         let account: Result<CurrentUser, Error>
         do { account = .success(try await api.me()) } catch { account = .failure(error) }
         await withTaskGroup(of: Void.self) { group in
-            for catalog in catalogs { group.addTask { await catalog.refreshShelves(for: account, read: read) } }
+            for catalog in catalogs {
+                group.addTask {
+                    await catalog.refreshShelves(for: account, read: read)
+                    await self.answered(by: catalog)
+                }
+            }
+        }
+    }
+
+    private func answered(by catalog: CatalogStore) {
+        catalog.shelvesPending -= 1
+        refreshWaiting()
+    }
+
+    /// Reads shelves again because something changed. A library still being read is asked once more after its answer,
+    /// and does not hold back the others.
+    func refreshSoon(_ changed: [CatalogStore]) {
+        changed.forEach { $0.shelvesOutdated = true }
+        refreshWaiting()
+    }
+
+    private var waiting: [CatalogStore] { all.filter { $0.shelvesOutdated && $0.shelvesPending == 0 } }
+
+    private func refreshWaiting() {
+        guard !scheduled, !waiting.isEmpty else { return }
+        scheduled = true
+        Task {
+            // Changes come in bursts, and libraries that answer together share the next read of the account.
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            scheduled = false
+            await refreshShelves(of: waiting)
         }
     }
 
     func receive(_ event: NativeRealtime.Event) {
+        let owners = all.filter { $0.owns(event) }, changed: [CatalogStore]
         switch event.change {
-        // The shelves bring the account's progress with them, so only a list that progress decides is read again.
-        case .progress, .user: all.filter(\.followsProgress).forEach { $0.receive(event) }
-        default: all.forEach { $0.receive(event) }
+        case .authenticated, .progress, .user: changed = owners
+        case .itemsAdded(let libraries): changed = owners.filter { libraries.contains($0.id) }
+        default: return owners.forEach { $0.receive(event) }
         }
-        switch event.change {
-        case .authenticated, .progress, .user: refresh(Set(all.map(\.id)), for: event)
-        case .itemsAdded(let libraries): refresh(Set(libraries), for: event)
-        default: break
+        for catalog in changed {
+            switch event.change {
+            // The shelves bring the account's progress with them, so only a list that progress decides is read again.
+            case .progress, .user: guard catalog.followsProgress else { continue }
+            default: break
+            }
+            if catalog.id == browsedID || catalog.loading { catalog.receive(event) } else { catalog.outdate() }
         }
-    }
-
-    /// Changes can arrive faster than the server answers, so the ones that come during a refresh share the next.
-    private func refresh(_ libraries: Set<String>, for event: NativeRealtime.Event) {
-        guard queued == nil else { queued?.formUnion(libraries); return }
-        queued = []
-        Task {
-            await refreshShelves(of: all.filter { libraries.contains($0.id) && $0.owns(event) })
-            let next = queued ?? []
-            queued = nil
-            if !next.isEmpty { refresh(next, for: event) }
-        }
+        refreshSoon(changed)
     }
 }
 
-/// What Home shows, gathered from all libraries.
 @MainActor final class HomeShelves: ObservableObject {
     private let catalogs: LibraryCatalogs
     private var changes: AnyCancellable?
@@ -142,6 +157,8 @@ struct ShelfEntry: Identifiable {
 }
 
 extension CatalogStore {
+    var loading: Bool { if case .loading = state { return true } else { return false } }
+
     /// Whether the library has said what is on its shelves, or that it cannot.
     var answered: Bool { shelves != nil || shelvesError != nil }
 
@@ -154,8 +171,10 @@ extension CatalogStore {
         let unheard = shelves.reading.filter { !listening.contains($0.shelfID) }
         return (shelves.continuing + unheard).map { item in
             var entry = entry(item)
-            entry.reading = reading.contains(item.shelfID)
-            // The server also lists a book that was only read among the ones to listen to, if it has audio.
+            // The server also lists a book that was only read among the ones to listen to, if it has audio. A long shelf
+            // is cut, so the saved place counts too.
+            let started = entry.progress.map { $0.ebookLocation?.isEmpty == false || $0.readingFraction > 0 } ?? false
+            entry.reading = reading.contains(item.shelfID) || started
             entry.listening = listening.contains(item.shelfID) && (!entry.reading || (entry.progress?.currentTime ?? 0) > 0)
             return entry
         }

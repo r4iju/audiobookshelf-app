@@ -17,7 +17,7 @@ import XCTest
             ]])
         }
         serve("ebooks", items: ["novel", "essay"], shelves: ["continue-reading": ["novel"], "recently-added": ["essay"]])
-        serve("audiobooks", items: ["story", "both", "unheard"], shelves: ["continue-listening": ["both", "unheard", "story"], "continue-reading": ["both", "unheard"], "recently-added": ["story"]])
+        serve("audiobooks", items: ["story", "both", "unheard"], shelves: ["continue-listening": ["both", "unheard", "story"], "continue-reading": ["unheard"], "recently-added": ["story"]])
         catalogs = LibraryCatalogs(api: APIClient(store: credentials, session: server.session()), libraries: [library("ebooks"), library("audiobooks")])
         home = HomeShelves(catalogs)
     }
@@ -57,9 +57,13 @@ import XCTest
         catalogs.update([library("audiobooks"), library("podcasts")])
         XCTAssertTrue(catalogs.browsed === audiobooks)
         XCTAssertNotNil(audiobooks?.shelves)
-        guard case .content = audiobooks?.state else { return XCTFail("The library was emptied") }
+        guard case .content(let content) = audiobooks?.state else { return XCTFail("The library was emptied") }
+        XCTAssertEqual(content.items.map(\.id), ["story", "both", "unheard"])
         catalogs.update([library("podcasts")])
         XCTAssertEqual(catalogs.browsed?.id, "podcasts", "A library that is gone gives way to one that is there")
+        catalogs.update([library("audiobooks")])
+        await catalogs.open()
+        XCTAssertEqual(home.continuing.map(\.item.id), ["story", "both", "unheard"], "A library that comes back is asked again")
     }
 
     private func library(_ id: String) -> Library { Library(id: id, name: id, mediaType: "book", folders: nil) }

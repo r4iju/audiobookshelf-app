@@ -71,17 +71,20 @@ enum CatalogSort: String, CaseIterable {
     @Published private(set) var descending = false
     /// Whether progress decides which titles are listed.
     var followsProgress: Bool { filter?.hasPrefix("progress.") == true }
-    private var needsProgressRefresh = false
+    /// Whether the titles are to be listed again before the library is looked at.
+    private var outdated = false
     private var page = 0
     private var generation = UUID()
     /// The account this catalog was made for. It asks nothing of any other, and changes for another never reach it.
     let owner: AccountIdentity?
-    private var owned: Bool { owner == api.signIn?.account }
+    var owned: Bool { owner == api.signIn?.account }
     /// Account reads are numbered as they start, so one that is answered late cannot undo a newer one.
     private static var accountReads = 0
     static func startRead() -> Int { accountReads += 1; return accountReads }
     private var userRead = 0
     private var shelvesRead = 0
+    /// Whether the shelves were ever asked for, how many answers are on their way, and whether something changed since.
+    var shelvesAsked = false, shelvesPending = 0, shelvesOutdated = false
     /// One realtime refresh runs at a time. The next one waits, and a queued items reload is never downgraded.
     private var refreshing = false
     private var queuedRefresh: (event: NativeRealtime.Event, items: Bool)?
@@ -126,9 +129,11 @@ enum CatalogSort: String, CaseIterable {
         do {
             async let list = titles()
             async let account = api.me()
-            let (found, user) = try await (list, account)
-            guard generation == request, owned else { return }
+            let user = try await account
+            guard owned else { return }
             accept(user, read: read)
+            let found = try await list
+            guard generation == request, owned else { return }
             show(found, since: since)
         } catch {
             guard generation == request else { return }
@@ -136,31 +141,42 @@ enum CatalogSort: String, CaseIterable {
         }
     }
 
-    /// The listed titles again, at least the first page of them, so a refreshed library keeps its place.
-    private func titles() async throws -> (items: [LibraryItem], total: Int, page: Int) {
-        var loaded = 0
-        if case .content(let content) = state { loaded = content.items.count }
-        var items: [LibraryItem] = [], total = 0, page = -1, seen = Set<String>()
-        repeat {
-            page += 1
-            let response = try await api.items(libraryID: library.id, page: page, filter: filter, sort: sort.rawValue, descending: descending)
-            total = response.total
-            items += response.results.filter { seen.insert($0.id).inserted }
-            if response.results.isEmpty { break }
-        } while items.count < min(loaded, total)
-        return (items, total, page)
+    private struct Listing {
+        var items: [LibraryItem] = []
+        var total = 0
+        var page = -1
     }
 
-    private func show(_ found: (items: [LibraryItem], total: Int, page: Int), since: Int) {
+    /// The listed titles again, at least the first page of them, so a refreshed library keeps its place.
+    private func titles() async throws -> Listing {
+        let request = generation
+        var found = Listing(), seen = Set<String>(), restarts = 0
+        while true {
+            let response = try await api.items(libraryID: library.id, page: found.page + 1, filter: filter, sort: sort.rawValue, descending: descending)
+            guard generation == request else { throw CancellationError() }
+            // A title that joins or leaves between two pages moves the ones after it to another page.
+            if found.page >= 0, response.total != found.total, restarts < 3 {
+                found = Listing(); seen = []; restarts += 1
+                continue
+            }
+            let fresh = response.results.filter { seen.insert($0.id).inserted }
+            found.items += fresh; found.total = response.total; found.page += 1
+            var loaded = 0
+            if case .content(let content) = state { loaded = content.items.count }
+            if fresh.isEmpty || found.items.count >= min(loaded, found.total) { return found }
+        }
+    }
+
+    private func show(_ found: Listing, since: Int) {
         let listed = merged(found.items, since: since)
         let content = Catalog(items: listed.items, total: found.total - listed.removed)
-        page = found.page; needsProgressRefresh = false
+        page = found.page; outdated = false
         LibraryKinds.shared.learn(library, from: content.items, complete: filter == nil && !content.hasMore)
         state = .content(content)
     }
 
     func loadMore() async {
-        if needsProgressRefresh { await refreshProgressIfNeeded(); return }
+        if outdated { await refreshIfOutdated(); return }
         guard owned, case .content(var catalog) = state, !catalog.loadingMore, catalog.hasMore else { return }
         let request = generation
         catalog.loadingMore = true
@@ -200,12 +216,14 @@ enum CatalogSort: String, CaseIterable {
         user = account
     }
 
-    /// Takes the account as it is after a change made on this device. Shelves read before the change are dropped.
+    /// Takes the account as it is after a change made on this device. Shelves read before the change do not replace the
+    /// ones on screen, and are asked for again.
     func applyProgress(_ account: CurrentUser) {
         guard owned, owner.map({ $0.userID == account.id }) ?? true else { return }
         let read = Self.startRead()
         accept(account, read: read)
-        shelvesRead = read
+        if shelvesPending > 0 { shelvesOutdated = true }
+        if shelves != nil { shelvesRead = read }
         shelves?.continuing.removeAll { item in
             guard let progress = account.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
             return progress.isFinished == true || (progress.currentTime ?? 0) <= 0
@@ -214,9 +232,14 @@ enum CatalogSort: String, CaseIterable {
             guard let progress = account.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
             return progress.isFinished == true || (progress.ebookLocation ?? "").isEmpty && progress.readingFraction <= 0
         }
-        guard followsProgress, case .content(var content) = state else { return }
+        if followsProgress { outdate() }
+    }
+
+    /// Lists the titles again once the library is looked at.
+    func outdate() {
+        guard case .content(var content) = state else { return }
         generation = UUID()
-        needsProgressRefresh = true
+        outdated = true
         content.loadingMore = false
         state = .content(content)
     }
@@ -229,8 +252,8 @@ enum CatalogSort: String, CaseIterable {
         if episodeID == nil { shelves?.reading.removeAll { $0.id == itemID } }
     }
 
-    func refreshProgressIfNeeded() async {
-        guard owned, needsProgressRefresh, case .content(var current) = state, !current.loadingMore else { return }
+    func refreshIfOutdated() async {
+        guard owned, outdated, case .content(var current) = state, !current.loadingMore else { return }
         let request = generation
         current.loadingMore = true; current.pageError = nil
         state = .content(current)
@@ -253,21 +276,25 @@ enum CatalogSort: String, CaseIterable {
         do {
             let user = try account.get()
             guard owned else { return }
+            accept(user, read: read)
             let found = try await api.personalized(libraryID: library.id, limit: 50)
             var next = Shelves(continuing: shelf(found, "continue-listening"), reading: shelf(found, "continue-reading"),
                                recent: shelf(found, "recently-added"), finished: shelf(found, "recently-finished", "read-again", "listen-again"))
+            var first: ItemsResponse?
             if next.recent.isEmpty || LibraryKinds.shared.unknown(library) {
-                let first = try await api.items(libraryID: library.id, page: 0)
+                do { first = try await api.items(libraryID: library.id, page: 0) }
+                catch { if next.isEmpty { throw error } }
+            }
+            guard read > shelvesRead, owned else { return }
+            if let first {
                 LibraryKinds.shared.learn(library, from: first.results, complete: first.results.count >= first.total)
                 if next.recent.isEmpty { next.titles = first.results }
             }
-            guard read > shelvesRead, owned else { return }
             next.continuing = merged(next.continuing, since: since).items
             next.reading = merged(next.reading, since: since).items
             next.recent = merged(next.recent, since: since).items
             next.finished = merged(next.finished, since: since).items
             next.titles = merged(next.titles, since: since).items
-            accept(user, read: read)
             shelvesRead = read
             shelves = next
             shelvesError = nil
@@ -352,11 +379,11 @@ enum CatalogSort: String, CaseIterable {
         let since = beginRequest(); defer { endRequest() }
         do {
             async let account = api.me()
-            let found = reloadItems ? try await titles() : nil
+            async let list = reloadItems ? titles() : nil
             let user = try await account
             guard owns(event) else { return }
             accept(user, read: read)
-            if let found, generation == pages { show(found, since: since) }
+            if let found = try await list, generation == pages, owns(event) { show(found, since: since) }
         } catch {
             // A visible catalog stays usable; the next change, reconnection or manual refresh retries. One that this
             // refresh superseded while loading has nothing to show.

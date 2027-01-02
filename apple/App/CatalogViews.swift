@@ -79,7 +79,7 @@ struct CatalogPage: View {
             } else { grid }
         }.accessibilityIdentifier("catalog").background(appearance.background)
             .opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown)
-            .onAppear { Task { await catalog.open(); await catalog.refreshProgressIfNeeded() } }
+            .onAppear { Task { await catalog.open(); await catalog.refreshIfOutdated() } }
     }
 
     private var emptyShelf: some View {

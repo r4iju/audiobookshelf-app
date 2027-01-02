@@ -20,8 +20,8 @@ import UIKit
     var catalogs: [CatalogStore] = [] {
         didSet {
             guard catalogs.map(ObjectIdentifier.init) != oldValue.map(ObjectIdentifier.init) else { return }
-            if case .idle = state { return }
-            submit()
+            answered = nil
+            if !paused { submit() }
         }
     }
     enum Matches: CaseIterable {
@@ -40,23 +40,30 @@ import UIKit
     private var pending: Task<Void, Never>?
     private var generation = UUID()
     private var limit = 0
+    private var paused = false
+    /// The query `state` answers.
+    private var answered: String?
+    private var text: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Several libraries share the screen, so each starts with fewer results.
     private var step: Int { catalogs.count > 1 ? 6 : 12 }
 
     /// Leaves a search unfinished until `resume`.
     func pause() {
+        paused = true
         pending?.cancel()
-        if case .loading = state { generation = UUID(); state = .idle }
+        generation = UUID()
+        if case .loading = state { state = .idle }
     }
     func resume() {
-        if case .idle = state, !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { submit() }
+        paused = false
+        if !text.isEmpty, answered != text { submit() }
     }
     func submit() { pending?.cancel(); pending = Task { await search() } }
     private func schedule() {
         pending?.cancel()
-        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            generation = UUID()
-            state = .idle
+        generation = UUID()
+        if text.isEmpty {
+            state = .idle; answered = nil
             return
         }
         pending = Task {
@@ -67,9 +74,9 @@ import UIKit
     }
 
     func search(more: Bool = false) async {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let request = UUID()
+        let text = text, request = UUID()
         generation = request
+        answered = nil
         guard !text.isEmpty, !catalogs.isEmpty else { state = .idle; return }
         limit = more ? limit + step : step
         state = .loading
@@ -92,6 +99,7 @@ import UIKit
             case nil: break
             }
         }
+        answered = text
         if failures.count == catalogs.count { state = .failed(failures[0].message) }
         else { state = .results(answers, failures) }
     }
@@ -196,7 +204,7 @@ struct LibrarySearch: View {
                     NoLibraries()
                 case .idle:
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(l10n(invitation)).font(.headline)
+                        Text(invitation).font(.headline)
                         Text(l10n("Books, podcasts, authors, series…")).foregroundColor(ShelfStyle.secondaryText)
                     }.padding(.vertical, 6)
                 case .loading:
@@ -238,8 +246,8 @@ struct LibrarySearch: View {
 
     private var several: Bool { catalogs.all.count > 1 }
     private var invitation: String {
-        if several { return "Search all your libraries." }
-        return catalogs.all.first?.reads == true ? "Find your next read." : "Find your next listen."
+        if several { return l10n("Search all your libraries.") }
+        return catalogs.all.first?.reads == true ? l10n("Find your next read.") : l10n("Find your next listen.")
     }
 
     private var preview: some View {
@@ -269,19 +277,19 @@ struct LibrarySearch: View {
         VStack(alignment: .leading, spacing: 4) {
             if several && first { Text(catalog.library.name).font(.title3.weight(.semibold)).foregroundColor(.primary) }
             if !titles || !several && !search.presented {
-                Text(l10n(title(of: matches, in: catalog))).foregroundColor(ShelfStyle.secondaryText)
+                Text(title(of: matches, in: catalog)).foregroundColor(ShelfStyle.secondaryText)
             }
         }
     }
 
     private func title(of matches: LibrarySearchStore.Matches, in catalog: CatalogStore) -> String {
         switch matches {
-        case .titles: return catalog.library.mediaType == "podcast" ? "Podcasts" : "Books"
-        case .episodes: return "Episodes"
-        case .authors: return "Authors"
-        case .series: return "Series"
-        case .narrators: return "Narrators"
-        case .tags: return "Tags"
+        case .titles: return catalog.library.mediaType == "podcast" ? l10n("Podcasts") : l10n("Books")
+        case .episodes: return l10n("Episodes")
+        case .authors: return l10n("Authors")
+        case .series: return l10n("Series")
+        case .narrators: return l10n("Narrators")
+        case .tags: return l10n("Tags")
         }
     }
 

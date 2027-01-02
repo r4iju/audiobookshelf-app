@@ -15,12 +15,14 @@ final class CatalogServer: URLProtocol {
     private static var holding: [String] = []
     private static var held: [String: () -> Void] = [:]
     private static var failing: [String] = []
+    private static var received: [String] = []
+    static var requests: [String] { locked { received } }
 
     static func reset() {
         locked {
             titles = (0..<120).map { ("book-\($0)", "Title \($0)") }
             listening = ["user-a": ["book-0"], "user-b": ["book-1"]]
-            holding = []; held = [:]; failing = []
+            holding = []; held = [:]; failing = []; received = []
         }
     }
     static func rename(_ id: String, _ title: String) { locked { titles = titles.map { $0.id == id ? ($0.id, title) : $0 } } }
@@ -46,7 +48,10 @@ final class CatalogServer: URLProtocol {
         let url = request.url!
         let target = url.path + "?" + (url.query ?? "")
         let user = request.value(forHTTPHeaderField: "Authorization") == "Bearer token-b" ? "user-b" : "user-a"
-        let body = Self.locked { Self.failing.contains { target.contains($0) } ? nil : Self.answer(target, user: user) }
+        let body = Self.locked { () -> Any? in
+            Self.received.append(target)
+            return Self.failing.contains { target.contains($0) } ? nil : Self.answer(target, user: user)
+        }
         let deliver = { [self] in
             guard let body else { return client!.urlProtocol(self, didFailWithError: URLError(.badURL)) }
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
@@ -127,22 +132,49 @@ final class CatalogServer: URLProtocol {
         await catalogs.open()
         let home = HomeShelves(catalogs)
         CatalogServer.hold("personalized")
-        let older = Task { await catalogs.refreshAnswered() }
+        let older = Task { await catalogs.refreshShelves(of: catalogs.all) }
         try await until { CatalogServer.isHeld("personalized") }
         CatalogServer.listen("user-a", to: "book-5")
-        catalogs.receive(event(.progress(itemID: "book-5", episodeID: nil, sessionID: "web")))
-        try await until { home.continuing.count == 2 }
+        await catalogs.refreshShelves(of: catalogs.all)
+        XCTAssertEqual(home.continuing.count, 2)
         CatalogServer.release("personalized")
         await older.value
         XCTAssertEqual(Set(home.continuing.map(\.item.id)), ["book-0", "book-5"])
         XCTAssertEqual(catalogs.all.first?.user?.mediaProgress.count, 2)
     }
 
+    func testAChangeMadeHereBeforeHomeIsFilledDoesNotLeaveItWaiting() async throws {
+        let catalogs = LibraryCatalogs(api: api, libraries: [store.library])
+        CatalogServer.hold("personalized")
+        let opening = Task { await catalogs.open() }
+        try await until { CatalogServer.isHeld("personalized") }
+        CatalogServer.listen("user-a", to: "book-5")
+        catalogs.all.first?.applyProgress(try await api.me())
+        CatalogServer.release("personalized")
+        await opening.value
+        let home = HomeShelves(catalogs)
+        XCTAssertTrue(home.ready)
+        try await until { Set(home.continuing.map(\.item.id)) == ["book-0", "book-5"] }
+    }
+
+    func testARemovalBetweenTwoPagesOfAReloadHidesNoOtherTitle() async throws {
+        await store.loadMore()
+        CatalogServer.hold("page=0")
+        store.receive(event(.authenticated))
+        try await until { CatalogServer.isHeld("page=0") }
+        CatalogServer.remove("book-3")
+        CatalogServer.release("page=0")
+        try await until { self.content?.items.count == 119 }
+        XCTAssertEqual(content?.items.contains { $0.id == "book-60" }, true)
+    }
+
     func testARefreshThatOutlivesAServerSwitchAsksTheNextServerNothing() async throws {
         let catalogs = LibraryCatalogs(api: api, libraries: [store.library])
         try switchAccount("user-b")
+        let before = CatalogServer.requests.count
         await catalogs.refreshShelves(of: catalogs.all)
         await catalogs.all.first?.reload()
+        XCTAssertEqual(CatalogServer.requests.count, before)
         XCTAssertNil(catalogs.all.first?.shelves)
         XCTAssertNil(catalogs.all.first?.user)
     }
@@ -216,11 +248,13 @@ final class CatalogServer: URLProtocol {
     }
 
     func testProgressDuringTheFirstLoadIsNotLostToTheOlderLoad() async throws {
+        let catalogs = LibraryCatalogs(api: api, libraries: [store.library])
+        store = catalogs.browsed
         CatalogServer.hold("page=0"); CatalogServer.hold("api/me")
         let loading = Task { await store.reload() }
         try await until { CatalogServer.isHeld("page=0") && CatalogServer.isHeld("api/me") }
         CatalogServer.listen("user-a", to: "book-5")
-        store.receive(event(.progress(itemID: "book-5", episodeID: nil, sessionID: "web")))
+        catalogs.receive(event(.progress(itemID: "book-5", episodeID: nil, sessionID: "web")))
         try await Task.sleep(nanoseconds: 300_000_000)
         CatalogServer.release("api/me"); CatalogServer.release("page=0")
         await loading.value

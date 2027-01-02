@@ -7,6 +7,7 @@ struct HomeView: View {
     @EnvironmentObject private var connection: ConnectionStore
     @ObservedObject private var catalogs: LibraryCatalogs
     @StateObject private var shelves: HomeShelves
+    @State private var returning = false
     private let openLibrary: (CatalogStore) -> Void
 
     init(catalogs: LibraryCatalogs, openLibrary: @escaping (CatalogStore) -> Void) {
@@ -44,7 +45,11 @@ struct HomeView: View {
             })
             .accessibilityIdentifier("home").background(appearance.background)
             .navigationTitle(l10n("Home")).navigationBarTitleDisplayMode(.inline)
-            .onAppear { Task { await catalogs.refreshAnswered() } }
+            .onAppear {
+                // The server does not announce this device's own listening to it.
+                if returning { catalogs.refreshSoon(catalogs.all.filter(\.shelvesAsked)) }
+                returning = true
+            }
     }
 
     @ViewBuilder private var highlights: some View {
@@ -82,7 +87,6 @@ struct HomeView: View {
     }
 }
 
-/// An account that can see no library at all.
 struct NoLibraries: View {
     @EnvironmentObject private var connection: ConnectionStore
     @Environment(\.nativeStrings) private var l10n
