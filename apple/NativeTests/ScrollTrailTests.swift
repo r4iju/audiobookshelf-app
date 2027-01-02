@@ -29,6 +29,13 @@ final class ScrollTrailTests: XCTestCase {
         XCTAssertFalse(away(after: [-140, 0, 60], end: 60))
     }
 
+    func testAPageThatGetsShorterWithoutItsTabsDoesNotCallThemBack() {
+        var trail = ScrollTrail()
+        for place in [-140.0, 0] { trail.pass(place, from: -140, to: 200) }
+        trail.pass(40, from: -96, to: 200)
+        XCTAssertTrue(trail.away)
+    }
+
     func testAListThatTurnsOutShorterHasNotMoved() {
         var trail = ScrollTrail()
         for place in [-140.0, 2000, 3000] { trail.pass(place, from: -140, to: 3000) }

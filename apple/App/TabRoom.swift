@@ -9,7 +9,6 @@ import SwiftUI
     }
 }
 
-/// Reads a direction out of the places a scrolling page passes.
 struct ScrollTrail: Equatable {
     private(set) var away = false
     /// The furthest the page has been against the direction that would change something, nil before it has been anywhere.
@@ -23,8 +22,9 @@ struct ScrollTrail: Equatable {
         // A list learns its real length on the way, and one that got shorter takes a page at its end along.
         if end < last, spot >= end { turned = place }
         last = end
-        // Tabs in the page's own head leave a gap there unless the page has moved on by more than their height.
-        guard place > top + (away ? 12 : 120), end - top > 320 else { away = false; turned = place; return }
+        // Tabs in the page's own head leave a gap there unless the page has moved on by more than their height, and
+        // the page gets that much shorter without them.
+        guard place > top + (away ? 12 : 120), end - top > (away ? 200 : 320) else { away = false; turned = place; return }
         let far = away ? max(turned ?? place, place) : min(turned ?? place, place)
         turned = far
         if abs(place - far) > steady { away.toggle(); turned = place }
@@ -48,7 +48,6 @@ extension View {
         self
         #endif
     }
-    /// Hides the system's own bar of tabs along with the rest.
     @ViewBuilder func tabsGiveRoom(_ room: TabRoom) -> some View {
         #if ABS_SDK_18
         if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone { modifier(TabBarRoom(room: room)) } else { self }
@@ -85,11 +84,19 @@ struct TabsInRoom<Tabs: View>: View {
             let before = trail.away
             trail.pass(spot.place, from: spot.top, to: spot.end)
             // Only news counts: a page that another one covers still hears about the room the bars take.
-            // Without a finger on the page there is no scrolling back to the tabs.
-            if trail.away != before { room?.set(trail.away && !voiceOver && !switchControl) }
+            if trail.away != before { room?.set(trail.away && !assisted) }
         }
-        .onChange(of: front) { trail = ScrollTrail(); if front { room?.set(false) } }
-        .onAppear { if front { trail = ScrollTrail(); room?.set(false) } }
+        .onChange(of: front) { start() }
+        .onChange(of: assisted) { start() }
+        .onAppear { start() }
+        // The page shown next may have nothing to scroll, and so no way to ask for the tabs.
+        .onDisappear { if trail.away { room?.set(false) } }
+    }
+    // Without a finger on the page there is no scrolling back to the tabs.
+    private var assisted: Bool { voiceOver || switchControl }
+    private func start() {
+        trail = ScrollTrail()
+        if front { room?.set(false) }
     }
 }
 

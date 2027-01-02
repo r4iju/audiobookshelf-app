@@ -18,9 +18,13 @@ import XCTest
         openLibrary("Ebooks", in: app)
         XCTAssertTrue(app.buttons["book-ebook-0"].waitForExistence(timeout: 10))
         let farther = app.buttons["book-ebook-30"]
-        // Its middle must clear the tab bar to be opened below.
-        for _ in 0..<12 where !(farther.exists && farther.isHittable && farther.frame.midY < app.frame.height * 0.75) { app.swipeUp(velocity: .slow) }
+        // Its middle must clear the tab bar to be opened below, also once the page has been pulled back a little.
+        for _ in 0..<12 where !(farther.exists && farther.isHittable && farther.frame.midY < app.frame.height * 0.6) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(farther.isHittable)
+        let switcher = app.segmentedControls.buttons["Audiobooks"], row = app.scrollViews["library-row"]
+        XCTAssertFalse(switcher.exists || row.exists, "The libraries make room on the way down")
+        let middle = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(.init(dx: 0, dy: 80)), withVelocity: .slow, thenHoldForDuration: 0.2)
         openLibrary("Audiobooks", in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         XCTAssertFalse(farther.exists && farther.isHittable)

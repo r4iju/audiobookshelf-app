@@ -37,7 +37,6 @@ final class PageFlipView: MTKView {
 
     // MARK: Pictures
 
-    /// What a view shows right now.
     func picture(of view: UIView) -> MTLTexture? {
         let scale = contentScaleFactor
         return Self.texture(Int((view.bounds.width * scale).rounded()), Int((view.bounds.height * scale).rounded()), device: renderer.device) { context, size in

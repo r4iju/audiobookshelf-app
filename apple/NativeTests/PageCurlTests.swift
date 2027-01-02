@@ -3,7 +3,6 @@ import XCTest
 final class PageCurlTests: XCTestCase {
     private let width = 400.0, height = 800.0
 
-    /// The finger holds the edge of the page wherever it goes, until the spine holds the page back.
     func testTheHeldEdgeStaysUnderTheFinger() {
         for grab in stride(from: 80.0, through: 720, by: 160) {
             for across in stride(from: 340.0, through: -60, by: -50) {
@@ -13,6 +12,13 @@ final class PageCurlTests: XCTestCase {
                     XCTAssertEqual(held.y, finger.y, accuracy: 4, "held at \(grab), finger at \(finger)")
                 }
             }
+        }
+    }
+
+    func testAPageThatComesBackBendsUnderTheFinger() {
+        for place in stride(from: 10.0, through: width, by: 30) {
+            let curl = PageCurl(width: width, height: height, grab: 400, to: SIMD2(width - PageCurl.pull(bendingAt: place, width: width), 400))
+            XCTAssertEqual(curl.flat + curl.radius, place, accuracy: 0.5)
         }
     }
 
@@ -31,6 +37,7 @@ final class PageCurlTests: XCTestCase {
     }
 
     func testAPageStartsFlatAndEndsOnTheOtherSide() {
+        XCTAssertEqual(PageCurl(width: width, height: height, grab: 400, to: SIMD2(width - 0.01, 340)).place(SIMD2(width, height)).x, width, accuracy: 4, "A held edge lets go without a jump")
         let corner = SIMD2(width, height)
         XCTAssertEqual(PageCurl(width: width, height: height, grab: 700, to: SIMD2(width, 700)).place(corner), corner)
         XCTAssertEqual(PageCurl(width: width, height: height, grab: 700, to: SIMD2(-width, 700)).place(corner).x, -width, accuracy: 0.01)

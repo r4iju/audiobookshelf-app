@@ -43,11 +43,12 @@ struct PageCurl: Equatable {
     /// the spine the point gives up its height first and then the bend flattens.
     init(width: Double, height: Double, grab: Double, to point: SIMD2<Double>) {
         self.width = width; self.height = height; self.grab = grab
-        let bend = width * 0.155, across = min(2 * width, max(0, width - point.x)), up = grab - point.y
+        let bend = width * Self.roundness, across = min(2 * width, max(0, width - point.x)), up = grab - point.y
         guard across > 0, width > 0 else { flat = width; radius = bend; tilt = 0; return }
         func crossing(_ tilt: Double) -> Double { width - Self.past(across / cos(tilt), radius: bend) / cos(tilt) }
         guard crossing(0) >= 0 else { flat = 0; radius = (2 * width - across) / .pi; tilt = 0; return }
-        let wanted = max(-1, min(1, atan2(up, across))), far = wanted > 0 ? height - grab : grab
+        // The first bit of a pull lifts the edge evenly. A lean would fold half the page over at once.
+        let wanted = max(-1, min(1, atan2(up, across))) * min(1, across / (width * 0.15)), far = wanted > 0 ? height - grab : grab
         func bound(_ tilt: Double) -> Bool { crossing(tilt) >= tan(abs(tilt)) * max(0, far) }
         var held = wanted
         if !bound(wanted) {
@@ -56,6 +57,14 @@ struct PageCurl: Equatable {
             held = wanted * low
         }
         tilt = held; flat = crossing(held); radius = bend
+    }
+
+    private static let roundness = 0.155
+    /// How far the free edge has to be pulled for an upright leaf to bend at `place`.
+    static func pull(bendingAt place: Double, width: Double) -> Double {
+        let bend = width * roundness, past = width + bend - min(width, max(0, place))
+        if past >= width { return 2 * width - .pi * max(0, place) }
+        return past >= .pi * bend ? 2 * past - .pi * bend : past - bend * sin(past / bend)
     }
 
     /// How far past the line a point lies once the bend has pulled it back by `pull`.
@@ -88,7 +97,7 @@ struct PageSpring {
         value = aim + (offset + pull * time) * decay
         velocity = (velocity - stiffness * pull * time) * decay
     }
-    var settled: Bool { abs(value - target) < 0.002 && abs(velocity) < 0.05 || target == 1 && value >= 1 || target == 0 && value <= 0 }
+    var settled: Bool { abs(value - target) < 0.002 && abs(velocity) < 0.05 || target == 1 && value >= 1 || target == 0 && value <= 0 && velocity <= 0 }
 }
 
 /// Draws the page on show and the leaves turning over it.

@@ -73,6 +73,8 @@ enum PageMotion: String, CaseIterable, Identifiable {
         var sway = 0.14
         /// A page taken by its middle comes to the finger first: how far it has to go, and the share of that still left.
         var behind = (amount: 0.0, rise: 0.0)
+        /// Where the finger took it, which undoes the turn when it comes back there. Nil for a leaf caught in the air.
+        var taken: CGFloat?
         var catching = PageSpring(value: 0, velocity: 0, target: 0, stiffness: 24)
         /// Where it was let go, so that its lift can fade out on the way down.
         var parted = (amount: 0.0, rise: 0.0)
@@ -117,12 +119,11 @@ enum PageMotion: String, CaseIterable, Identifiable {
 
     func turn(_ forward: Bool) {
         if look.motion == .scroll { scrollPage(forward); return }
-        if let turn, turn.motion == .curl, turn.shown, let spring = turn.spring, (spring.target == 1) != (turn.forward == forward) {
-            // The leaf in the air goes back the way it came.
+        if let turn, turn.shown, let spring = turn.spring, reverses(turn, forward) {
             waiting = []; release(1 - spring.target, velocity: spring.velocity)
             return
         }
-        if let turn, turn.spring == nil || !turn.shown && !turn.stuck { if waiting.count < 3 { waiting.append(forward) }; return }
+        if jumping != nil || turn.map({ $0.spring == nil || !$0.shown && !$0.stuck }) == true { if waiting.count < 3 { waiting.append(forward) }; return }
         begin(forward)
     }
     /// The web view hears about one turn at a time, in the order they were asked for.
@@ -137,17 +138,18 @@ enum PageMotion: String, CaseIterable, Identifiable {
         let motion = motion == .curl && ends && !forward && !look.paired ? .slide : motion
         var next = Turn(forward: forward, motion: motion, finger: finger)
         if motion == .curl, let flip {
+            // The last of a jump may still be fading over the page.
+            if turn == nil { uncover() }
             next.stuck = ends
-            next.leaf.old = letFall(before: forward) ?? finish()?.leaf.old ?? flip.picture(of: web)
+            next.leaf.old = letFall(before: forward) ?? (finish() ?? staying)?.leaf.old ?? flip.picture(of: web)
             next.leaf.grab = finger.map { Double($0.y) } ?? Double(bounds.height) * 0.9
-            if let finger { next.leaf.behind.amount = -reach(finger, of: next); next.leaf.catching.value = 1 } else { next.leaf.sway = 0.42 }
+            if let finger { next.leaf.taken = finger.x; next.leaf.behind.amount = -reach(finger, of: next); next.leaf.catching.value = 1 } else { next.leaf.sway = 0.42 }
             turn = next
             present()
             if finger == nil { release(1, velocity: 1.8) } else { run() }
         } else {
-            let kept = finish().map { $0.motion != .curl } ?? false
+            cover()
             turn = next
-            cover(kept: kept)
             if motion == .slide, forward, finger == nil { release(1, velocity: 2.6) }
         }
         enqueue { [self] in
@@ -177,7 +179,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
         turn = current
         if begun.motion == .fade { fade(); return true }
         present()
-        if begun.motion == .curl { run() } else if current.finger == nil, current.spring == nil { release(1, velocity: 2.6) }
+        if current.motion != .curl, current.finger == nil, current.spring == nil { release(1, velocity: 2.6) } else { run() }
         // Pages asked for in quick succession do not wait for one another to land.
         if turn?.spring?.target == 1, let next = waiting.first { let rest = waiting.dropFirst(); begin(next); waiting = Array(rest) }
         return true
@@ -220,10 +222,18 @@ enum PageMotion: String, CaseIterable, Identifiable {
         guard var current = turn else { rest(); return }
         advance(&current, by: time)
         turn = current
-        if let spring = current.spring, spring.settled, landed(current) { land(spring.target == 1); return }
+        if let spring = current.spring, spring.settled, falling.isEmpty, landed(current) { land(spring.target == 1); return }
         present()
-        if current.spring == nil, falling.isEmpty, current.leaf.catching.value < 0.001, current.leaf.new == nil || current.leaf.known == 1 { rest() }
+        guard falling.isEmpty else { return }
+        let still = current.spring.map { held(current) || $0.settled && !current.shown } ?? (current.leaf.catching.value < 0.001 && (current.leaf.new == nil || current.leaf.known == 1))
+        if still { rest() }
     }
+    /// A page that is not there yet may not be uncovered further than the margin, which looks the same on both.
+    private func margin(_ turn: Turn) -> ClosedRange<Double>? {
+        guard !turn.shown, turn.spring?.target == 1 else { return nil }
+        return turn.motion == .curl ? 0.08...0.12 : turn.stuck ? nil : 0.05...1
+    }
+    private func held(_ turn: Turn) -> Bool { turn.spring.map { margin(turn)?.contains($0.value) ?? false } ?? false }
     /// A leaf can be down before the web view knows the page it uncovers.
     private func landed(_ turn: Turn) -> Bool {
         turn.motion != .curl || turn.stuck || turn.shown && (turn.spring?.target == 0 || turn.leaf.new == nil || turn.leaf.known == 1)
@@ -234,9 +244,10 @@ enum PageMotion: String, CaseIterable, Identifiable {
             if let finger = turn.finger, turn.motion == .curl { turn.leaf.catching.step(time); follow(finger, &turn) }
             return
         }
-        // A page that is not there yet may not be uncovered further than the margin, which looks the same on both.
-        if !turn.shown, spring.target == 1, turn.motion == .curl ? (0.06...0.1).contains(spring.value) : !turn.stuck && spring.value >= 0.05 { return }
+        if held(turn) { return }
+        let margin = margin(turn), past = spring.value
         if !spring.settled { spring.step(time) }
+        if let margin, past < margin.lowerBound { spring.value = min(spring.value, margin.lowerBound) }
         turn.spring = spring; turn.amount = min(1, max(0, spring.value))
         let (from, rise) = turn.leaf.parted
         turn.leaf.rise = rise * min(1, abs(spring.target - turn.amount) / max(0.001, abs(spring.target - from)))
@@ -257,8 +268,10 @@ enum PageMotion: String, CaseIterable, Identifiable {
         }
     }
 
-    private func cover(kept: Bool = false) {
-        over.layer.removeAllAnimations(); jumping = nil
+    /// Ends the turn that is on and puts a picture of the page on show over the web view.
+    private func cover() {
+        let kept = (finish() ?? staying).map { $0.motion != .curl } ?? false
+        over.layer.removeAllAnimations()
         if !kept { picture.image = UIGraphicsImageRenderer(bounds: bounds).image { _ in web.drawHierarchy(in: bounds, afterScreenUpdates: false) } }
         over.frame = bounds; over.alpha = 1; over.isHidden = false
         over.layer.shadowPath = UIBezierPath(rect: over.bounds).cgPath; web.layer.shadowPath = over.layer.shadowPath
@@ -271,16 +284,20 @@ enum PageMotion: String, CaseIterable, Identifiable {
     }
     private func land(_ turned: Bool) {
         guard let current = turn else { return }
-        turn = nil; falling = []
+        turn = nil; falling = []; staying = current.shown && !turned ? current : nil
         rest()
         if turned || !current.shown { uncover() }
         enqueue { [self] in
             if current.shown { await book.settle(turned) }
+            if staying?.id == current.id { staying = nil }
             // The page that stays is still covered by its own picture while the web view goes back to it.
             if turn == nil, current.shown, !turned { uncover() }
-            if turn == nil, !waiting.isEmpty { begin(waiting.removeFirst()) }
+            goOn()
         }
     }
+    /// A turn that was taken back, until the web view shows the page it came from again.
+    private var staying: Turn?
+    private func goOn() { if turn == nil, jumping == nil, !waiting.isEmpty { begin(waiting.removeFirst()) } }
     /// Ends a turn at once, where it was heading, and returns it if its own picture still shows the page that stays.
     @discardableResult private func finish() -> Turn? {
         guard let current = turn else { return nil }
@@ -300,16 +317,19 @@ enum PageMotion: String, CaseIterable, Identifiable {
 
     /// Shows a page somewhere else in the book, which is no neighbour to slide to.
     func jump(_ move: @escaping () async -> Void) {
-        cover(kept: finish().map { $0.motion != .curl } ?? false)
+        cover()
         let id = UUID(); jumping = id
         enqueue { [self] in
             await move()
-            guard jumping == id, turn == nil else { return }
-            UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { self.over.alpha = 0 } completion: { [weak self] _ in
-                if self?.jumping == id, self?.turn == nil { self?.uncover() }
+            guard jumping == id else { return }
+            jumping = nil
+            guard waiting.isEmpty else { uncover(); goOn(); return }
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { self.over.alpha = 0 } completion: { [weak self] done in
+                if done, self?.jumping == nil, self?.turn == nil { self?.uncover() }
             }
         }
     }
+    /// The jump whose page is not there yet. Turning on from the page it leaves would lead nowhere.
     private var jumping: UUID?
 
     // MARK: Paper
@@ -327,15 +347,16 @@ enum PageMotion: String, CaseIterable, Identifiable {
     private func drawn(_ turn: Turn) -> PageCurlRenderer.Leaf {
         let sheet = sheet(turn), leaf = turn.leaf, width = sheet.width, height = sheet.size.y
         let over = returns(turn) ? 1 - turn.amount : turn.amount, lead = height > 0 ? min(1, max(-1, leaf.grab / height * 2 - 1)) : 0
-        let point = SIMD2(width * (1 - 2 * over), leaf.grab - leaf.rise - lead * leaf.sway * 4 * over * (1 - over) * width)
-        let curl = PageCurl(width: width, height: height, grab: leaf.grab, to: point), known = Float(leaf.known)
+        // The lead would lift the edge away from the finger, so the finger holds it that much nearer to the corner.
+        let sway = lead * leaf.sway * 4 * over * (1 - over) * width, grab = min(height, max(0, leaf.grab + sway))
+        let curl = PageCurl(width: width, height: height, grab: grab, to: SIMD2(width * (1 - 2 * over), grab - sway - leaf.rise)), known = Float(leaf.known)
         return returns(turn) ? .init(face: leaf.new, beneath: leaf.old, faceKnown: known, curl: curl) : .init(face: leaf.old, beneath: leaf.new, beneathKnown: known, curl: curl)
     }
     /// How far over a leaf is when the finger there holds its edge. A page that comes back is held by its bend, which
     /// starts at the finger and has brought the whole page back when it gets to the other side.
     private func reach(_ finger: CGPoint, of turn: Turn) -> Double {
         let sheet = sheet(turn), across = (sheet.leftward ? -1 : 1) * (Double(finger.x) - sheet.hinge), width = max(1, sheet.width)
-        let amount = returns(turn) ? across / width : (width - across) / (2 * width)
+        let amount = (returns(turn) ? 2 * width - PageCurl.pull(bendingAt: across, width: width) : width - across) / (2 * width)
         // With no page that way the paper pulls back harder the further it is lifted.
         return turn.stuck ? 0.12 * (1 - 1 / (max(0, amount) * 4 + 1)) : min(1, max(0, amount))
     }
@@ -344,12 +365,16 @@ enum PageMotion: String, CaseIterable, Identifiable {
         turn.amount = min(1, max(0, reach(finger, of: turn) + behind.amount * share))
         turn.leaf.rise = turn.leaf.grab - Double(finger.y) + behind.rise * share
     }
+    /// A leaf in the air that is on its way to the other side.
+    private func reverses(_ turn: Turn, _ forward: Bool) -> Bool {
+        turn.motion == .curl && turn.spring.map { ($0.target == 1) != (turn.forward == forward) } ?? false
+    }
     /// A finger can take a leaf out of the air.
     private func grasp(_ finger: CGPoint, forward: Bool) -> Bool {
-        guard var current = turn, current.motion == .curl, !current.stuck, let target = current.spring?.target, (target == 1) != (current.forward == forward) else { return false }
+        guard var current = turn, !current.stuck, reverses(current, forward) else { return false }
         current.spring = nil; current.finger = finger
         current.leaf.behind = (current.amount - reach(finger, of: current), current.leaf.rise - (current.leaf.grab - Double(finger.y)))
-        current.leaf.catching.value = 1; current.leaf.catching.velocity = 0
+        current.leaf.catching.value = 1; current.leaf.catching.velocity = 0; current.leaf.taken = nil
         turn = current; waiting = []
         run()
         return true
@@ -359,21 +384,35 @@ enum PageMotion: String, CaseIterable, Identifiable {
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard gesture === pan else { return super.gestureRecognizerShouldBegin(gesture) }
-        let speed = pan.velocity(in: self)
-        return look.motion != .scroll && !selecting && abs(speed.x) > abs(speed.y) * 1.2
+        return look.motion != .scroll && !selecting && abs(way.dx) > abs(way.dy) * 1.2
     }
-    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { !(other is UILongPressGestureRecognizer) }
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gesture === pan { down = touch.location(in: self) }
+        return true
+    }
+    private var down = CGPoint.zero
+    /// Where the finger is heading. The recognizer's own speed and distance can both still be zero when it has to begin.
+    private var way: CGVector { let place = pan.location(in: self); return CGVector(dx: place.x - down.x, dy: place.y - down.y) }
+    /// When the finger last moved. The recognizer remembers the speed of one that has come to rest since.
+    private var moved = 0.0
+    /// A finger that has moved the page is no tap, even back where it started: by then another page lies under it.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        !(other is UILongPressGestureRecognizer || other is UITapGestureRecognizer)
+    }
 
     @objc private func panned(_ gesture: UIPanGestureRecognizer) {
-        let moved = gesture.translation(in: self), place = gesture.location(in: self)
+        let place = gesture.location(in: self)
         switch gesture.state {
         case .began:
-            let forward = ((moved.x != 0 ? moved.x : gesture.velocity(in: self).x) < 0) != look.rightToLeft
+            moved = CACurrentMediaTime()
+            guard jumping == nil else { return }
+            let forward = (way.dx < 0) != look.rightToLeft
             book.handled()
             if grasp(place, forward: forward) { return }
             begin(forward, finger: place)
             if turn?.motion == .fade { turn?.finger = nil }
         case .changed:
+            moved = CACurrentMediaTime()
             guard var current = turn, let start = current.finger else { return }
             if current.motion == .curl {
                 current.finger = place
@@ -387,14 +426,14 @@ enum PageMotion: String, CaseIterable, Identifiable {
         case .ended, .cancelled, .failed:
             guard let current = turn, current.finger != nil else { return }
             if current.stuck { turn?.finger = nil; stop(); return }
-            let toward: CGFloat = current.forward == look.rightToLeft ? 1 : -1, speed = Double(toward * gesture.velocity(in: self).x), width = Double(max(bounds.width, 1))
+            let toward: CGFloat = current.forward == look.rightToLeft ? 1 : -1, speed = CACurrentMediaTime() - moved > 0.1 ? 0 : Double(toward * gesture.velocity(in: self).x), width = Double(max(bounds.width, 1))
             guard current.motion == .curl else {
                 release(gesture.state == .ended && current.amount + speed / width * 0.22 > 0.4 ? 1 : 0, velocity: speed / width)
                 return
             }
             // A page goes where it is thrown, and one at rest goes to the side it is nearer to.
-            let lone = current.forward && !look.paired
-            let turns = gesture.state == .ended && (abs(speed) > 90 ? speed > 0 : current.amount > (lone ? 0.25 : 0.5))
+            let lone = current.forward && !look.paired, undone = current.leaf.taken.map { toward * (place.x - $0) < 20 } ?? false
+            let turns = gesture.state == .ended && (abs(speed) > 90 ? speed > 0 : !undone && current.amount > (lone ? 0.25 : 0.5))
             release(turns ? 1 : 0, velocity: speed / width / (lone ? 2 : 1))
         default: break
         }

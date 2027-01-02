@@ -276,7 +276,8 @@ struct ReaderMotionPicker: View {
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
-        Picker(l10n("Page turning"), selection: $preferences.value.motion) {
+        let chosen = Binding(get: { scrolls || preferences.value.pageMotion != .scroll ? preferences.value.motion : PageMotion.curl.rawValue }, set: { preferences.value.motion = $0 })
+        Picker(l10n("Page turning"), selection: chosen) {
             ForEach(Self.choices(l10n).filter { scrolls || $0.id != PageMotion.scroll.rawValue }) { Label($0.title, systemImage: $0.symbol).tag($0.id) }
         }
     }
