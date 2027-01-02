@@ -15,6 +15,8 @@ public enum RealtimeChange {
     case episodeDownloadFinished(PodcastDownload)
     /// `rss_feed_open` or `rss_feed_closed` (`nil`) for an item, sent to every authenticated client.
     case itemFeed(itemID: String, feed: RSSFeed?)
+    /// The owner's highlights, notes or page bookmarks in a book changed.
+    case annotations(itemID: String)
 
     public init?(_ event: ServerEvent, owner: AccountIdentity) {
         let decoder = JSONDecoder()
@@ -55,12 +57,16 @@ public enum RealtimeChange {
         case "episode_download_finished":
             guard let job = decode(PodcastDownload.self) else { return nil }
             self = .episodeDownloadFinished(job)
+        case "item_annotations_updated":
+            guard let annotated = decode(Annotated.self), annotated.userId == owner.userID else { return nil }
+            self = .annotations(itemID: annotated.libraryItemId)
         default: return nil
         }
     }
 
     private struct Authenticated: Decodable { let userId: String }
     private struct Identity: Decodable { let id: String }
+    private struct Annotated: Decodable { let userId: String; let libraryItemId: String }
     private struct Placed: Decodable { let libraryId: String }
     private struct FeedEntity: Decodable { let entityType: String; let entityId: String }
     private struct Owned: Decodable { let id: String; let userId: String? }

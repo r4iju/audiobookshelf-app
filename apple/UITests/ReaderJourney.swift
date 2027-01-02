@@ -83,6 +83,52 @@ import XCTest
         XCTAssertTrue(reveal(app.buttons["reader-volume-mode"], in: app).label.contains("Mirrored"))
         XCTAssertEqual(reveal(app.switches["Use volume buttons to navigate during playback"], in: app).value as? String, "1")
     }
+    func testHighlightsNotesAndBookmarksFollowTheAccount() async throws {
+        try await FixtureControl.configure("epub-reader")
+        connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
+        let app = XCUIApplication(), passage = app.staticTexts["First passage by the window."], rows = app.descendants(matching: .any).matching(identifier: "reader-mark")
+        app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
+        XCTAssertTrue(passage.waitForExistence(timeout: 10))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: passage.frame.midX, dy: passage.frame.midY)).press(forDuration: 1)
+        let add = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Add note")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Selected text must offer a note")
+        add.tap()
+        let note = app.textViews["highlight-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.typeText("Read this again"); app.buttons["Done"].firstMatch.tap()
+        readerControls(app).buttons["reader-bookmark"].tap()
+        XCTAssertTrue(app.buttons["Remove bookmark"].waitForExistence(timeout: 5))
+        try await serverKeeps(2)
+
+        connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
+        app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
+        XCTAssertTrue(passage.waitForExistence(timeout: 10))
+        openReaderTool("Contents", in: app); app.buttons["Second chapter"].tap()
+        XCTAssertTrue(app.staticTexts["Second passage beneath the stars."].waitForExistence(timeout: 10))
+        XCTAssertEqual(readerControls(app).buttons["reader-bookmark"].label, "Bookmark this page")
+        openReaderTool("Bookmarks & Highlights", in: app)
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 5), "A device that signs in must get what was marked on another")
+        let noted = rows.matching(NSPredicate(format: "label CONTAINS %@", "Read this again")).firstMatch
+        XCTAssertTrue(noted.exists)
+        noted.tap()
+        XCTAssertTrue(passage.waitForExistence(timeout: 5), "A mark must lead to its passage")
+
+        readerControls(app).buttons["reader-bookmark"].tap()
+        XCTAssertTrue(app.buttons["Bookmark this page"].waitForExistence(timeout: 5))
+        openReaderTool("Bookmarks & Highlights", in: app)
+        noted.swipeLeft(); app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Nothing marked yet"].waitForExistence(timeout: 5))
+        try await serverKeeps(0)
+    }
+    private func serverKeeps(_ count: Int) async throws {
+        var kept: Int?
+        for _ in 0..<80 {
+            kept = try await fixtureRequests().last { $0.annotations != nil }?.annotations
+            if kept == count { return }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertEqual(kept, count, "The server must keep what was marked")
+    }
     func testRestoredEPUBPassagePublishesCorrectedPercentage() async throws {
         try await FixtureControl.configure("epub-reader")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)

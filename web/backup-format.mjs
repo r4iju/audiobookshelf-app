@@ -18,7 +18,7 @@ import { resolve } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 
-export const maximumSchemaVersion = 16;
+export const maximumSchemaVersion = 17;
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const backupManifestSchema = z.object({
   id: z.string().uuid(),

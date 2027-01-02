@@ -46,6 +46,8 @@ struct ReaderSpot { let title: String; let detail: String }
     /// Around the close button, and around the controls at the bottom.
     private(set) var head = EdgeInsets()
     private(set) var bar = EdgeInsets()
+    /// A bookmark's ribbon hangs from the top edge, beside a camera in the corner.
+    private(set) var ribbon = EdgeInsets()
     /// The half of a propped-up phone that lies on the table and holds the controls.
     private(set) var deck: CGRect?
 
@@ -64,6 +66,8 @@ struct ReaderSpot { let title: String; let detail: String }
             if insets.leading + insets.trailing > 0, let camera = display.reservedRegions(kind: .occlusion).map(\.frame).min(by: { $0.width * $0.height < $1.width * $1.height }) {
                 if camera.maxY < size.height * 0.2 {
                     sides = (0, 0); head.top = max(insets.top, camera.midY - 22); bar.leading = 16; bar.trailing = 16; text.top = max(text.top, camera.maxY + 10)
+                    let clear = min(camera.maxX, size.width - camera.minX) + 10
+                    if insets.trailing > insets.leading { ribbon.trailing = clear } else { ribbon.leading = clear }
                 } else if camera.minY > size.height * 0.8 {
                     sides = (0, 0); bar.bottom = max(insets.bottom, size.height - camera.midY - 22); head.leading = 16; head.trailing = 16; text.bottom = max(text.bottom, size.height - camera.minY + 10)
                 }
@@ -106,6 +110,11 @@ struct ReaderStage<Canvas: View>: View {
     /// Names the spot under the scrubber while it moves.
     let preview: (Double) -> ReaderSpot
     var goBack: () -> Void = {}
+    /// Whether the page on show is bookmarked, and the button that changes that.
+    let bookmarked: Bool
+    let bookmark: () -> Void
+    /// Draws the ribbon here, for a page that cannot carry its own.
+    var ribbon = true
     let tools: [ReaderTool]
     @ViewBuilder let canvas: (StageFrame) -> Canvas
     @State private var scrubbing: Double?
@@ -128,7 +137,7 @@ struct ReaderStage<Canvas: View>: View {
                         self.deck(frame).frame(width: deck.width, height: deck.height).offset(x: deck.minX, y: deck.minY)
                     } else { floating(frame) }
                 }
-            }.background(palette.pageColor).ignoresSafeArea(.container)
+            }.background(palette.pageColor).ignoresSafeArea()
         }.readerTint(palette)
             .ignoresSafeArea(.keyboard)
             .statusBar(hidden: true)
@@ -149,7 +158,13 @@ struct ReaderStage<Canvas: View>: View {
                 ZStack { if slow { ProgressView(opening).foregroundColor(palette.secondaryColor).transition(.opacity) } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.pageColor)
                     .onAppear { slow = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { withAnimation { slow = true } } }
-            } else { turners }
+            } else {
+                if ribbon, bookmarked, !showing {
+                    ReaderRibbon().frame(height: max(24, min(54, frame.text.top - 8))).padding(.trailing, max(frame.ribbon.trailing, frame.text.trailing + 22))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).transition(.opacity)
+                }
+                turners
+            }
         }
     }
 
@@ -181,7 +196,7 @@ struct ReaderStage<Canvas: View>: View {
             }
             if showing {
                 if menu { Color.black.opacity(0.001).onTapGesture { withAnimation(motion) { menu = false } }.accessibilityHidden(true) }
-                close.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                HStack(spacing: 10) { bookmarkButton; close }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .padding(.top, frame.head.top).padding(.leading, frame.head.leading).padding(.trailing, frame.head.trailing).transition(.opacity)
                 VStack(spacing: 10) {
                     Spacer(minLength: frame.head.top + 54)
@@ -199,6 +214,10 @@ struct ReaderStage<Canvas: View>: View {
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).animation(motion, value: showing)
     }
+    private var bookmarkButton: some View {
+        Button(action: bookmark) { ReaderSymbol(bookmarked ? "bookmark.fill" : "bookmark").foregroundColor(bookmarked ? ReaderPalette.color(HighlightColor.underline.ink(dark: palette.dark)) : .primary) }
+            .readerGlass(palette).disabled(!ready).accessibilityLabel(l10n(bookmarked ? "Remove bookmark" : "Bookmark this page")).accessibilityIdentifier("reader-bookmark")
+    }
     private var close: some View {
         Button { presentation.wrappedValue.dismiss() } label: { ReaderSymbol("xmark") }.foregroundColor(.primary).readerGlass(palette).accessibilityLabel(l10n("Close reader"))
     }
@@ -212,11 +231,11 @@ struct ReaderStage<Canvas: View>: View {
             ForEach(tools) { tool in
                 Button { withAnimation(motion) { menu = false }; tool.action() } label: {
                     HStack(spacing: 6) {
-                        Text(tool.title)
-                        if !tool.detail.isEmpty { Text("· " + tool.detail).foregroundColor(palette.secondaryColor).monospacedDigit() }
-                        Spacer(minLength: 16)
+                        Text(tool.title).minimumScaleFactor(0.75)
+                        if !tool.detail.isEmpty { Text("· " + tool.detail).foregroundColor(palette.secondaryColor).monospacedDigit().fixedSize() }
+                        Spacer(minLength: 8)
                         Image(systemName: tool.symbol).font(.system(size: 18, weight: .medium)).frame(width: 28).accessibilityHidden(true)
-                    }.foregroundColor(.primary).lineLimit(1).padding(.leading, 20).padding(.trailing, 14).frame(width: large ? 300 : 264).frame(minHeight: 50).contentShape(Rectangle())
+                    }.foregroundColor(.primary).lineLimit(1).padding(.leading, 20).padding(.trailing, 14).frame(width: large ? 300 : 288).frame(minHeight: 50).contentShape(Rectangle())
                 }.readerGlass(palette).accessibilityLabel(tool.title).accessibilityValue(tool.detail)
             }
         }
@@ -288,6 +307,8 @@ struct ReaderStage<Canvas: View>: View {
                 deckButton("chevron.backward", l10n("Previous page")) { turn(false) }.disabled(!ready || place.atStart)
                 ForEach(tools) { tool in Spacer(minLength: 4); deckButton(tool.symbol, tool.title, action: tool.action).disabled(!ready) }
                 Spacer(minLength: 4)
+                deckButton(bookmarked ? "bookmark.fill" : "bookmark", l10n(bookmarked ? "Remove bookmark" : "Bookmark this page"), action: bookmark).disabled(!ready)
+                Spacer(minLength: 4)
                 deckButton("xmark", l10n("Close reader")) { presentation.wrappedValue.dismiss() }
                 Spacer(minLength: 4)
                 deckButton("chevron.forward", l10n("Next page")) { turn(true) }.disabled(!ready || place.atEnd)
@@ -332,11 +353,11 @@ extension View {
     @ViewBuilder func readerTint(_ palette: ReaderPalette) -> some View {
         if #available(iOS 15, *) { tint(palette.accentColor).accentColor(palette.accentColor) } else { accentColor(palette.accentColor) }
     }
-    fileprivate func readerGlass(_ palette: ReaderPalette) -> some View {
+    func readerGlass(_ palette: ReaderPalette) -> some View {
         nativeFloatingControl(background: palette.controlColor, tint: palette.controlColor.opacity(0.8)).shadow(color: Color.black.opacity(palette.dark ? 0.4 : 0.12), radius: 12, y: 3)
     }
     /// Controls over a page, like the system's bars, hold text only up to a size that fits them.
-    @ViewBuilder fileprivate func readerBarText() -> some View {
+    @ViewBuilder func readerBarText() -> some View {
         if #available(iOS 15, *) { dynamicTypeSize(...DynamicTypeSize.xxxLarge) } else { self }
     }
 }

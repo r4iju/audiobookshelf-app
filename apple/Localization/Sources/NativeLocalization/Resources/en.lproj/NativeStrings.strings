@@ -18,11 +18,13 @@
 "Active timer" = "Active timer";
 "Add 5 minutes" = "Add 5 minutes";
 "Add a bookmark here" = "Add a bookmark here";
+"Add note" = "Add note";
 "Add podcast" = "Add podcast";
 "Add selected episodes to server" = "Add selected episodes to server";
 "Add server" = "Add server";
 "Add to your library" = "Add to your library";
 "Additions" = "Additions";
+"All" = "All";
 "All books" = "All books";
 "All episodes" = "All episodes";
 "All podcasts" = "All podcasts";
@@ -59,10 +61,14 @@
 "Back {0} seconds" = "Back {0} seconds";
 "Backward interval" = "Backward interval";
 "Banner" = "Banner";
+"Blue" = "Blue";
 "Bold text" = "Bold text";
 "Book progress" = "Book progress";
 "Book {0}" = "Book {0}";
+"Bookmark" = "Bookmark";
+"Bookmark this page" = "Bookmark this page";
 "Bookmarks" = "Bookmarks";
+"Bookmarks & Highlights" = "Bookmarks & Highlights";
 "Books" = "Books";
 "Books, podcasts, authors, series…" = "Books, podcasts, authors, series…";
 "Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project." = "Bookshelf began in an independently maintained Audiobookshelf fork. This native Apple client is independently implemented and connects to compatible servers. It is not affiliated with or endorsed by the Audiobookshelf project.";
@@ -117,6 +123,7 @@
 "Continuous" = "Continuous";
 "Continuous scrolling" = "Continuous scrolling";
 "Copied" = "Copied";
+"Copy" = "Copy";
 "Copy feed URL" = "Copy feed URL";
 "Copy report" = "Copy report";
 "Could not start from the beginning: {0}" = "Could not start from the beginning: {0}";
@@ -174,6 +181,7 @@
 "Edit" = "Edit";
 "Edit bookmark" = "Edit bookmark";
 "Edit collection" = "Edit collection";
+"Edit note" = "Edit note";
 "Edit playlist" = "Edit playlist";
 "Edit {0}" = "Edit {0}";
 "Enable seeking with system playback controls" = "Enable seeking with system playback controls";
@@ -222,10 +230,12 @@
 "Genres" = "Genres";
 "Go to note" = "Go to note";
 "Go to page" = "Go to page";
+"Green" = "Green";
 "Group actions" = "Group actions";
 "Haptic feedback" = "Haptic feedback";
 "Has ebook" = "Has ebook";
 "Has supplementary ebook" = "Has supplementary ebook";
+"Highlight" = "Highlight";
 "Highlights" = "Highlights";
 "Idle" = "Idle";
 "Import data" = "Import data";
@@ -329,6 +339,7 @@
 "Not started" = "Not started";
 "Note" = "Note";
 "Nothing in this book matches “{0}”." = "Nothing in this book matches “{0}”.";
+"Nothing marked yet" = "Nothing marked yet";
 "Nothing to continue yet. Choose a library above to start listening." = "Nothing to continue yet. Choose a library above to start listening.";
 "Now Playing" = "Now Playing";
 "Now listening" = "Now listening";
@@ -368,6 +379,7 @@
 "Pause playlist" = "Pause playlist";
 "Paused" = "Paused";
 "People" = "People";
+"Pink" = "Pink";
 "Play" = "Play";
 "Play again" = "Play again";
 "Play collection" = "Play collection";
@@ -405,6 +417,7 @@
 "Published date" = "Published date";
 "Published year" = "Published year";
 "Publisher" = "Publisher";
+"Purple" = "Purple";
 "Queued" = "Queued";
 "Queueing on your server…" = "Queueing on your server…";
 "RSS feed" = "RSS feed";
@@ -431,7 +444,9 @@
 "Refresh" = "Refresh";
 "Refresh downloads" = "Refresh downloads";
 "Remove" = "Remove";
+"Remove bookmark" = "Remove bookmark";
 "Remove download" = "Remove download";
+"Remove highlight" = "Remove highlight";
 "Remove {0}" = "Remove {0}";
 "Repair and retry import" = "Repair and retry import";
 "Repeated {0} times" = "Repeated {0} times";
@@ -467,6 +482,7 @@
 "Save progress again" = "Save progress again";
 "Saved account" = "Saved account";
 "Saved connections" = "Saved connections";
+"Saved highlights could not be restored: {0}" = "Saved highlights could not be restored: {0}";
 "Saved import" = "Saved import";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Saved listening data could not be read or updated. Keep the app's data for recovery and try again.";
 "Saved listening is waiting to sync: {0}" = "Saved listening is waiting to sync: {0}";
@@ -489,6 +505,7 @@
 "Seeking…" = "Seeking…";
 "Select a device" = "Select a device";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Select text to highlight it or add a note, or use the bookmark button to mark a page.";
 "Selected" = "Selected";
 "Selected episodes are downloaded to your server. Save them from your library to listen offline on this device." = "Selected episodes are downloaded to your server. Save them from your library to listen offline on this device.";
 "Send ebook to device" = "Send ebook to device";
@@ -508,10 +525,12 @@
 "Server totals with top authors and narrators." = "Server totals with top authors and narrators.";
 "Server {0}, signed in as {1}" = "Server {0}, signed in as {1}";
 "Settings" = "Settings";
+"Share" = "Share";
 "Share Image" = "Share Image";
 "Share My Year" = "Share My Year";
 "Share Server Year" = "Share Server Year";
 "Share Server {0}" = "Share Server {0}";
+"Share all" = "Share all";
 "Share report" = "Share report";
 "Share year in review" = "Share year in review";
 "Share {0}" = "Share {0}";
@@ -668,6 +687,7 @@
 "Two pages" = "Two pages";
 "Unable to save the server login in Keychain ({0})." = "Unable to save the server login in Keychain ({0}).";
 "Unavailable title" = "Unavailable title";
+"Underline" = "Underline";
 "Unknown author" = "Unknown author";
 "Unknown month" = "Unknown month";
 "Unlock player" = "Unlock player";
@@ -675,6 +695,7 @@
 "Up to {0} of additional space" = "Up to {0} of additional space";
 "Use an HTTPS feed address for compatibility with podcast players." = "Use an HTTPS feed address for compatibility with podcast players.";
 "Use cellular data?" = "Use cellular data?";
+"Use the bookmark button to mark a page." = "Use the bookmark button to mark a page.";
 "Use volume buttons to navigate during playback" = "Use volume buttons to navigate during playback";
 "Username" = "Username";
 "Utilities" = "Utilities";
@@ -688,9 +709,11 @@
 "Word spacing" = "Word spacing";
 "Working on your import…" = "Working on your import…";
 "Year in review" = "Year in review";
+"Yellow" = "Yellow";
 "Yes" = "Yes";
 "Your account is not allowed to do this on the server." = "Your account is not allowed to do this on the server.";
 "Your books. Your server.\nListen wherever the day takes you." = "Your books. Your server.\nListen wherever the day takes you.";
+"Your highlight could not be saved: {0}" = "Your highlight could not be saved: {0}";
 "Your libraries" = "Your libraries";
 "Your listening" = "Your listening";
 "Your place is saved on this device. It syncs when listening stops." = "Your place is saved on this device. It syncs when listening stops.";
@@ -722,6 +745,7 @@
 "minute listening" = "minute listening";
 "minutes" = "minutes";
 "minutes listening" = "minutes listening";
+"reader::Highlights" = "Highlights";
 "sec" = "sec";
 "session" = "session";
 "sessions" = "sessions";

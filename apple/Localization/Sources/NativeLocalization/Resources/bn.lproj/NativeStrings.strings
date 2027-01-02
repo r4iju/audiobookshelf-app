@@ -14,10 +14,12 @@
 "Accounts" = "অ্যাকাউন্ট";
 "Active timer" = "চালু টাইমার";
 "Add 5 minutes" = "5 মিনিট যোগ করুন";
+"Add note" = "নোট যোগ করুন";
 "Add podcast" = "পডকাস্ট যোগ করুন";
 "Add selected episodes to server" = "নির্বাচিত পর্বগুলো সার্ভারে যোগ করুন";
 "Add to your library" = "আপনার লাইব্রেরিতে যোগ করুন";
 "Additions" = "নতুন সংযোজন";
+"All" = "সব";
 "All books" = "সব বই";
 "All episodes" = "সব পর্ব";
 "All podcasts" = "সব পডকাস্ট";
@@ -45,8 +47,13 @@
 "Back to {0}" = "{0}-এ ফিরে যান";
 "Back {0} seconds" = "{0} সেকেন্ড পিছনে যান";
 "Banner" = "ব্যানার";
+"Blue" = "নীল";
 "Book progress" = "বইয়ের অগ্রগতি";
 "Book {0}" = "বই {0}";
+"Bookmark" = "বুকমার্ক";
+"Bookmark this page" = "এই পৃষ্ঠা বুকমার্ক করুন";
+"Bookmarks" = "বুকমার্ক";
+"Bookmarks & Highlights" = "বুকমার্ক ও হাইলাইট";
 "Books, podcasts, authors, series…" = "বই, পডকাস্ট, লেখক, সিরিজ…";
 "Brightness" = "উজ্জ্বলতা";
 "Browser sign-in was canceled. Your saved account is retained." = "ব্রাউজারে সাইন ইন বাতিল হয়েছে। আপনার সংরক্ষিত অ্যাকাউন্ট রাখা হয়েছে।";
@@ -75,6 +82,7 @@
 "Continue reading" = "পড়া চালিয়ে যান";
 "Continuous" = "একটানা";
 "Copied" = "কপি করা হয়েছে";
+"Copy" = "কপি করুন";
 "Copy feed URL" = "ফিড URL কপি করুন";
 "Copy report" = "রিপোর্ট কপি করুন";
 "Could not start from the beginning: {0}" = "শুরু থেকে চালানো যায়নি: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "সম্পাদনা করুন";
 "Edit bookmark" = "বুকমার্ক সম্পাদনা করুন";
 "Edit collection" = "সংগ্রহ সম্পাদনা করুন";
+"Edit note" = "নোট সম্পাদনা করুন";
 "Edit playlist" = "প্লেলিস্ট সম্পাদনা করুন";
 "Edit {0}" = "{0} সম্পাদনা করুন";
 "Enabled" = "চালু";
@@ -135,7 +144,9 @@
 "Format" = "ফরম্যাট";
 "Forward {0} seconds" = "{0} সেকেন্ড সামনে যান";
 "Go to page" = "পৃষ্ঠায় যান";
+"Green" = "সবুজ";
 "Group actions" = "গ্রুপের কাজ";
+"Highlight" = "হাইলাইট করুন";
 "Highlights" = "হাইলাইটস";
 "Idle" = "নিষ্ক্রিয়";
 "Import data" = "ডেটা ইমপোর্ট করুন";
@@ -195,6 +206,7 @@
 "Not now" = "এখন নয়";
 "Not selected" = "নির্বাচিত নয়";
 "Note" = "নোট";
+"Nothing marked yet" = "এখনও কিছু চিহ্নিত করা হয়নি";
 "Nothing to continue yet. Choose a library above to start listening." = "চালিয়ে যাওয়ার মতো এখনও কিছু নেই। শোনা শুরু করতে উপরে একটি লাইব্রেরি বেছে নিন।";
 "Now Playing" = "এখন চলছে";
 "Now listening" = "এখন শুনছেন";
@@ -223,6 +235,7 @@
 "Pause playlist" = "প্লেলিস্ট বিরতি দিন";
 "Paused" = "বিরতিতে";
 "People" = "ব্যক্তি";
+"Pink" = "গোলাপি";
 "Play again" = "আবার চালান";
 "Play collection" = "সংগ্রহ চালান";
 "Play offline" = "অফলাইনে চালান";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "প্লেব্যাক ও শোনার সিঙ্ক শেষ হলে অগ্রগতি বাতিল করা যাবে। আবার চেষ্টা করুন।";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "অগ্রগতি রাখা হয়েছে। এই আইটেমের অগ্রগতির আগের একটি সংরক্ষণের কোনো উত্তর আসেনি, এবং সার্ভার এখনও এটি প্রয়োগ করতে পারে, ফলে বাতিল করার পরও অগ্রগতি ফিরে আসতে পারে। এখানে রিস্টার্টের অনুরোধ করুন, Audiobookshelf সার্ভার রিস্টার্ট করুন, নিশ্চিত করুন, তারপর আবার বাতিল করুন।";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "অগ্রগতি রাখা হয়েছে। এই আইটেমের অগ্রগতির আগের একটি সংরক্ষণের কোনো উত্তর আসেনি, এবং সার্ভার এখনও এটি প্রয়োগ করতে পারে, ফলে অগ্রগতি ফিরে আসতে পারে। সার্ভার রিস্টার্টের নির্দেশনা পেতে আবার চেষ্টা করুন।";
+"Purple" = "বেগুনি";
 "Queued" = "সারিতে আছে";
 "Queueing on your server…" = "আপনার সার্ভারে সারিতে যোগ করা হচ্ছে…";
 "Read" = "পড়ুন";
@@ -262,6 +276,8 @@
 "Recently added" = "সম্প্রতি যোগ করা";
 "Refresh" = "রিফ্রেশ করুন";
 "Refresh downloads" = "ডাউনলোড রিফ্রেশ করুন";
+"Remove bookmark" = "বুকমার্ক সরান";
+"Remove highlight" = "হাইলাইট সরান";
 "Remove {0}" = "{0} সরান";
 "Repair and retry import" = "মেরামত করে আবার ইমপোর্ট করুন";
 "Repeated {0} times" = "{0} বার পুনরাবৃত্তি হয়েছে";
@@ -291,6 +307,7 @@
 "Save progress again" = "আবার অগ্রগতি সংরক্ষণ করুন";
 "Saved account" = "সংরক্ষিত অ্যাকাউন্ট";
 "Saved connections" = "সংরক্ষিত সংযোগ";
+"Saved highlights could not be restored: {0}" = "সংরক্ষিত হাইলাইট পুনরুদ্ধার করা যায়নি: {0}";
 "Saved import" = "সংরক্ষিত ইমপোর্ট";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "সংরক্ষিত শোনার ডেটা পড়া বা আপডেট করা যায়নি। পুনরুদ্ধারের জন্য অ্যাপের ডেটা রেখে দিন এবং আবার চেষ্টা করুন।";
 "Saved listening is waiting to sync: {0}" = "সংরক্ষিত শোনার তথ্য সিঙ্কের অপেক্ষায় আছে: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "নিরাপদ সাইন ইন প্রস্তুত করা যায়নি। আবার চেষ্টা করুন।";
 "Seeking…" = "অবস্থান খোঁজা হচ্ছে…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "কম সংখ্যক ফিড পর্ব বেছে নিয়ে আবার চেষ্টা করুন। সার্ভার 5 MB-এর চেয়ে ছোট অনুরোধ গ্রহণ করে।";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "হাইলাইট করতে বা নোট যোগ করতে লেখা নির্বাচন করুন, অথবা পৃষ্ঠা চিহ্নিত করতে বুকমার্ক বোতাম ব্যবহার করুন।";
 "Selected" = "নির্বাচিত";
 "Send saved listening now" = "সংরক্ষিত শোনার তথ্য এখনই পাঠান";
 "Sending to {0}…" = "{0}-এ পাঠানো হচ্ছে…";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "শীর্ষ লেখক ও ঘরানা সহ সার্ভারের মোট হিসাব।";
 "Server totals with top authors and narrators." = "শীর্ষ লেখক ও কথক সহ সার্ভারের মোট হিসাব।";
 "Server {0}, signed in as {1}" = "সার্ভার {0}, {1} হিসেবে সাইন ইন করা";
+"Share" = "শেয়ার করুন";
 "Share Image" = "ছবি শেয়ার করুন";
 "Share My Year" = "আমার বছর শেয়ার করুন";
 "Share Server Year" = "সার্ভারের বছর শেয়ার করুন";
 "Share Server {0}" = "সার্ভারের {0} সাল শেয়ার করুন";
+"Share all" = "সব শেয়ার করুন";
 "Share report" = "রিপোর্ট শেয়ার করুন";
 "Share year in review" = "বছরের পর্যালোচনা শেয়ার করুন";
 "Share {0}" = "{0} সাল শেয়ার করুন";
@@ -458,18 +478,22 @@
 "Two pages" = "দুই পৃষ্ঠা";
 "Unable to save the server login in Keychain ({0})." = "সার্ভারের লগইন কীচেইনে সংরক্ষণ করা যায়নি ({0})।";
 "Unavailable title" = "অনুপলব্ধ আইটেম";
+"Underline" = "আন্ডারলাইন";
 "Unknown author" = "অজানা লেখক";
 "Unknown month" = "অজানা মাস";
 "Unreadable" = "পড়া যায় না";
 "Up to {0} of additional space" = "সর্বোচ্চ {0} অতিরিক্ত জায়গা";
 "Use cellular data?" = "সেলুলার ডেটা ব্যবহার করবেন?";
+"Use the bookmark button to mark a page." = "পৃষ্ঠা চিহ্নিত করতে বুকমার্ক বোতাম ব্যবহার করুন।";
 "Version" = "সংস্করণ";
 "While listening" = "শোনার সময়";
 "Wi-Fi only" = "শুধু Wi-Fi";
 "Word spacing" = "শব্দের ব্যবধান";
 "Working on your import…" = "আপনার ইমপোর্ট প্রক্রিয়া করা হচ্ছে…";
+"Yellow" = "হলুদ";
 "Your account is not allowed to do this on the server." = "সার্ভারে এটি করার অনুমতি আপনার অ্যাকাউন্টের নেই।";
 "Your books. Your server.\nListen wherever the day takes you." = "আপনার বই। আপনার সার্ভার।\nদিন আপনাকে যেখানেই নিয়ে যাক, শুনুন।";
+"Your highlight could not be saved: {0}" = "আপনার হাইলাইট সংরক্ষণ করা যায়নি: {0}";
 "Your previous app and its original files stay available." = "আপনার আগের অ্যাপ ও এর মূল ফাইলগুলো উপলব্ধ থাকবে।";
 "Your saved progress will change when this book is marked finished." = "এই বইটি সমাপ্ত হিসাবে চিহ্নিত করলে আপনার সংরক্ষিত অগ্রগতি পরিবর্তিত হবে।";
 "Your session expired. Please sign in again." = "আপনার সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার সাইন ইন করুন।";
@@ -491,6 +515,7 @@
 "hours listening" = "ঘণ্টা শোনা";
 "minute" = "মিনিট";
 "minute listening" = "মিনিট শোনা";
+"reader::Highlights" = "হাইলাইট";
 "session" = "শোনার সেশন";
 "sessions" = "শোনার সেশন";
 "supplementary PDF" = "পরিপূরক PDF";

@@ -14,10 +14,12 @@
 "Accounts" = "Account";
 "Active timer" = "Temporizzatore attivo";
 "Add 5 minutes" = "Aggiungi 5 minuti";
+"Add note" = "Aggiungi nota";
 "Add podcast" = "Aggiungi podcast";
 "Add selected episodes to server" = "Aggiungi gli episodi selezionati al server";
 "Add to your library" = "Aggiungi alla tua biblioteca";
 "Additions" = "Aggiunte";
+"All" = "Tutto";
 "All books" = "Tutti i libri";
 "All episodes" = "Tutti gli episodi";
 "All podcasts" = "Tutti i podcast";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Torna a {0}";
 "Back {0} seconds" = "Indietro di {0} secondi";
 "Banner" = "Banner";
+"Blue" = "Blu";
 "Book progress" = "Progressi del libro";
 "Book {0}" = "Libro {0}";
+"Bookmark" = "Segnalibro";
+"Bookmark this page" = "Aggiungi un segnalibro a questa pagina";
+"Bookmarks" = "Segnalibri";
+"Bookmarks & Highlights" = "Segnalibri ed evidenziazioni";
 "Books, podcasts, authors, series…" = "Libri, podcast, autori, serie…";
 "Brightness" = "Luminosità";
 "Browser sign-in was canceled. Your saved account is retained." = "L’accesso dal browser è stato annullato. Il tuo account salvato viene conservato.";
@@ -75,6 +82,7 @@
 "Continue reading" = "Continua a leggere";
 "Continuous" = "Continuo";
 "Copied" = "Copiato";
+"Copy" = "Copia";
 "Copy feed URL" = "Copia URL del flusso";
 "Copy report" = "Copia rapporto";
 "Could not start from the beginning: {0}" = "Impossibile ricominciare dall’inizio: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "Modifica";
 "Edit bookmark" = "Modifica segnalibro";
 "Edit collection" = "Modifica raccolta";
+"Edit note" = "Modifica nota";
 "Edit playlist" = "Modifica playlist";
 "Edit {0}" = "Modifica {0}";
 "Enabled" = "Attivo";
@@ -135,7 +144,9 @@
 "Format" = "Formato";
 "Forward {0} seconds" = "Avanti di {0} secondi";
 "Go to page" = "Vai alla pagina";
+"Green" = "Verde";
 "Group actions" = "Azioni del gruppo";
+"Highlight" = "Evidenzia";
 "Highlights" = "In evidenza";
 "Idle" = "Inattivo";
 "Import data" = "Importa dati";
@@ -195,6 +206,7 @@
 "Not now" = "Non ora";
 "Not selected" = "Non selezionato";
 "Note" = "Nota";
+"Nothing marked yet" = "Ancora nulla di contrassegnato";
 "Nothing to continue yet. Choose a library above to start listening." = "Ancora niente da continuare. Scegli una biblioteca qui sopra per iniziare ad ascoltare.";
 "Now Playing" = "In riproduzione";
 "Now listening" = "In ascolto";
@@ -223,6 +235,7 @@
 "Pause playlist" = "Metti in pausa la playlist";
 "Paused" = "In pausa";
 "People" = "Persone";
+"Pink" = "Rosa";
 "Play again" = "Riascolta";
 "Play collection" = "Riproduci raccolta";
 "Play offline" = "Riproduci offline";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "I progressi potranno essere eliminati al termine della riproduzione e della sincronizzazione. Riprova.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "I progressi sono stati conservati. Un salvataggio precedente dei progressi di questo titolo non ha ricevuto risposta e il server potrebbe ancora applicarlo, facendo tornare i progressi dopo l’eliminazione. Richiedi qui un riavvio, riavvia il server Audiobookshelf, confermalo e poi elimina di nuovo.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "I progressi sono stati conservati. Un salvataggio precedente dei progressi di questo titolo non ha ricevuto risposta e il server potrebbe ancora applicarlo, facendo tornare i progressi. Riprova per essere guidato nel riavvio del server.";
+"Purple" = "Viola";
 "Queued" = "In coda";
 "Queueing on your server…" = "Messa in coda sul server…";
 "Read" = "Leggi";
@@ -262,6 +276,8 @@
 "Recently added" = "Aggiunti di recente";
 "Refresh" = "Aggiorna";
 "Refresh downloads" = "Aggiorna scaricamenti";
+"Remove bookmark" = "Rimuovi segnalibro";
+"Remove highlight" = "Rimuovi evidenziazione";
 "Remove {0}" = "Rimuovi {0}";
 "Repair and retry import" = "Ripara e riprova l’importazione";
 "Repeated {0} times" = "Ripetuto {0} volte";
@@ -291,6 +307,7 @@
 "Save progress again" = "Salva di nuovo i progressi";
 "Saved account" = "Account salvato";
 "Saved connections" = "Connessioni salvate";
+"Saved highlights could not be restored: {0}" = "Impossibile ripristinare le evidenziazioni salvate: {0}";
 "Saved import" = "Importazione salvata";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Impossibile leggere o aggiornare i dati di ascolto salvati. Conserva i dati dell’app per il recupero e riprova.";
 "Saved listening is waiting to sync: {0}" = "L’ascolto salvato è in attesa di sincronizzazione: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "Impossibile preparare l’accesso sicuro. Riprova.";
 "Seeking…" = "Spostamento…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Seleziona meno episodi del flusso e riprova. Il server accetta richieste inferiori a 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Seleziona del testo per evidenziarlo o aggiungere una nota, oppure usa il pulsante del segnalibro per contrassegnare una pagina.";
 "Selected" = "Selezionato";
 "Send saved listening now" = "Invia ora l’ascolto salvato";
 "Sending to {0}…" = "Invio a {0}…";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "Totali del server con gli autori e i generi principali.";
 "Server totals with top authors and narrators." = "Totali del server con gli autori e i narratori principali.";
 "Server {0}, signed in as {1}" = "Server {0}, accesso effettuato come {1}";
+"Share" = "Condividi";
 "Share Image" = "Condividi immagine";
 "Share My Year" = "Condividi il mio anno";
 "Share Server Year" = "Condividi l’anno del server";
 "Share Server {0}" = "Condividi il {0} del server";
+"Share all" = "Condividi tutto";
 "Share report" = "Condividi rapporto";
 "Share year in review" = "Condividi l’anno in rassegna";
 "Share {0}" = "Condividi il {0}";
@@ -458,18 +478,22 @@
 "Two pages" = "Due pagine";
 "Unable to save the server login in Keychain ({0})." = "Impossibile salvare l’accesso al server nel portachiavi ({0}).";
 "Unavailable title" = "Titolo non disponibile";
+"Underline" = "Sottolineatura";
 "Unknown author" = "Autore sconosciuto";
 "Unknown month" = "Mese sconosciuto";
 "Unreadable" = "Illeggibile";
 "Up to {0} of additional space" = "Fino a {0} di spazio aggiuntivo";
 "Use cellular data?" = "Usare i dati cellulare?";
+"Use the bookmark button to mark a page." = "Usa il pulsante del segnalibro per contrassegnare una pagina.";
 "Version" = "Versione";
 "While listening" = "Durante l’ascolto";
 "Wi-Fi only" = "Solo Wi-Fi";
 "Word spacing" = "Spaziatura parole";
 "Working on your import…" = "Importazione in corso…";
+"Yellow" = "Giallo";
 "Your account is not allowed to do this on the server." = "Il tuo account non è autorizzato a farlo sul server.";
 "Your books. Your server.\nListen wherever the day takes you." = "I tuoi libri. Il tuo server.\nAscolta ovunque ti porti la giornata.";
+"Your highlight could not be saved: {0}" = "Impossibile salvare l’evidenziazione: {0}";
 "Your previous app and its original files stay available." = "L’app precedente e i suoi file originali restano disponibili.";
 "Your saved progress will change when this book is marked finished." = "I progressi salvati cambieranno quando questo libro verrà segnato come finito.";
 "Your session expired. Please sign in again." = "La sessione è scaduta. Accedi di nuovo.";
@@ -491,6 +515,7 @@
 "hours listening" = "ore di ascolto";
 "minute" = "minuto";
 "minute listening" = "minuto di ascolto";
+"reader::Highlights" = "Evidenziazioni";
 "session" = "sessione";
 "sessions" = "sessioni";
 "supplementary PDF" = "PDF supplementare";

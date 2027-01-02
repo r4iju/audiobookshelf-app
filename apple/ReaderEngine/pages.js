@@ -133,6 +133,12 @@ export class Leaf {
     return Math.min(this.columns - 1, Math.max(0, Math.floor(column)));
   }
   pageOf(anchor) { return Math.floor(this.columnOf(anchor) / this.plan.count); }
+  /** How much of the chapter comes before a passage, down to its line. */
+  shareOf(anchor) {
+    if (this.plan.scrolling) return this.offsetOf(anchor) / Math.max(1, this.height);
+    const box = firstBox(anchor), {width, height} = this.plan, down = box ? this.vertical ? 1 - box.right / width : box.top / height : 0;
+    return (this.columnOf(anchor) + Math.min(0.99, Math.max(0, down))) / this.columns;
+  }
   turnTo(page) {
     this.page = page;
     const at = page * this.size;
@@ -226,6 +232,7 @@ export class Pages extends EventTarget {
   /** Whether work that can wait should. */
   get busy() { return this.#touching || !!this.#held; }
   open(index) { return this.#dressed(this.#leaves.get(index)); }
+  get leaves() { return this.#leaves.values(); }
   #dress(leaf) {
     leaf.stale = false;
     leaf.style(this.#css); leaf.layout({...this.makePlan(leaf.vertical), fit: this.fit});

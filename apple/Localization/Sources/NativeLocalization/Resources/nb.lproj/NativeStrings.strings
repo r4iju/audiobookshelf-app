@@ -14,10 +14,12 @@
 "Accounts" = "Kontoer";
 "Active timer" = "Aktivt tidsur";
 "Add 5 minutes" = "Legg til 5 minutter";
+"Add note" = "Legg til notat";
 "Add podcast" = "Legg til podcast";
 "Add selected episodes to server" = "Legg til valgte episoder på tjeneren";
 "Add to your library" = "Legg til i biblioteket ditt";
 "Additions" = "Tillegg";
+"All" = "Alle";
 "All books" = "Alle bøker";
 "All episodes" = "Alle episoder";
 "All podcasts" = "Alle podcaster";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Tilbake til {0}";
 "Back {0} seconds" = "{0} sekunder tilbake";
 "Banner" = "Banner";
+"Blue" = "Blå";
 "Book progress" = "Bokens fremdrift";
 "Book {0}" = "Bok {0}";
+"Bookmark" = "Bokmerke";
+"Bookmark this page" = "Sett bokmerke på denne siden";
+"Bookmarks" = "Bokmerker";
+"Bookmarks & Highlights" = "Bokmerker og uthevinger";
 "Books, podcasts, authors, series…" = "Bøker, podcaster, forfattere, serier …";
 "Brightness" = "Lysstyrke";
 "Browser sign-in was canceled. Your saved account is retained." = "Pålogging i nettleseren ble avbrutt. Den lagrede kontoen din beholdes.";
@@ -75,6 +82,7 @@
 "Continue reading" = "Fortsett å lese";
 "Continuous" = "Sammenhengende";
 "Copied" = "Kopiert";
+"Copy" = "Kopier";
 "Copy feed URL" = "Kopier feed-URL";
 "Copy report" = "Kopier rapport";
 "Could not start from the beginning: {0}" = "Kunne ikke starte fra begynnelsen: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "Rediger";
 "Edit bookmark" = "Rediger bokmerke";
 "Edit collection" = "Rediger samling";
+"Edit note" = "Rediger notat";
 "Edit playlist" = "Rediger spilleliste";
 "Edit {0}" = "Rediger {0}";
 "Enabled" = "På";
@@ -135,7 +144,9 @@
 "Format" = "Format";
 "Forward {0} seconds" = "{0} sekunder fremover";
 "Go to page" = "Gå til side";
+"Green" = "Grønn";
 "Group actions" = "Gruppehandlinger";
+"Highlight" = "Uthev";
 "Highlights" = "Høydepunkter";
 "Idle" = "Inaktiv";
 "Import data" = "Importer data";
@@ -195,6 +206,7 @@
 "Not now" = "Ikke nå";
 "Not selected" = "Ikke valgt";
 "Note" = "Notat";
+"Nothing marked yet" = "Ingenting er merket ennå";
 "Nothing to continue yet. Choose a library above to start listening." = "Ingenting å fortsette med ennå. Velg et bibliotek ovenfor for å begynne å lytte.";
 "Now Playing" = "Spilles nå";
 "Now listening" = "Lytter nå";
@@ -223,6 +235,7 @@
 "Pause playlist" = "Sett spilleliste på pause";
 "Paused" = "På pause";
 "People" = "Personer";
+"Pink" = "Rosa";
 "Play again" = "Spill av igjen";
 "Play collection" = "Spill av samling";
 "Play offline" = "Spill av frakoblet";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "Fremdriften kan forkastes når avspilling og synkronisering av lytting er ferdig. Prøv på nytt.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "Fremdriften ble beholdt. En tidligere lagring av fremdriften for denne tittelen fikk ikke svar, og tjeneren kan fortsatt bruke den, noe som ville bringe fremdriften tilbake etter at den er forkastet. Be om en omstart her, start Audiobookshelf-tjeneren på nytt, bekreft det, og forkast deretter på nytt.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Fremdriften ble beholdt. En tidligere lagring av fremdriften for denne tittelen fikk ikke svar, og tjeneren kan fortsatt bruke den, noe som ville bringe fremdriften tilbake. Prøv på nytt for å bli veiledet gjennom en omstart av tjeneren.";
+"Purple" = "Lilla";
 "Queued" = "I kø";
 "Queueing on your server…" = "Legger i kø på tjeneren din …";
 "Read" = "Les";
@@ -262,6 +276,8 @@
 "Recently added" = "Nylig lagt til";
 "Refresh" = "Oppdater";
 "Refresh downloads" = "Oppdater nedlastinger";
+"Remove bookmark" = "Fjern bokmerke";
+"Remove highlight" = "Fjern utheving";
 "Remove {0}" = "Fjern {0}";
 "Repair and retry import" = "Reparer og prøv importen på nytt";
 "Repeated {0} times" = "Gjentatt {0} ganger";
@@ -291,6 +307,7 @@
 "Save progress again" = "Lagre fremdrift på nytt";
 "Saved account" = "Lagret konto";
 "Saved connections" = "Lagrede tilkoblinger";
+"Saved highlights could not be restored: {0}" = "Lagrede uthevinger kunne ikke gjenopprettes: {0}";
 "Saved import" = "Lagret import";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Lagrede lyttedata kunne ikke leses eller oppdateres. Behold appens data for gjenoppretting, og prøv på nytt.";
 "Saved listening is waiting to sync: {0}" = "Lagret lytting venter på synkronisering: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "Sikker pålogging kunne ikke klargjøres. Prøv på nytt.";
 "Seeking…" = "Spoler …";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Velg færre episoder fra feeden, og prøv på nytt. Tjeneren godtar forespørsler som er mindre enn 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Marker tekst for å utheve den eller legge til et notat, eller bruk bokmerkeknappen til å merke en side.";
 "Selected" = "Valgt";
 "Send saved listening now" = "Send lagret lytting nå";
 "Sending to {0}…" = "Sender til {0} …";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "Tjenertall med toppforfattere og toppsjangere.";
 "Server totals with top authors and narrators." = "Tjenertall med toppforfattere og toppfortellere.";
 "Server {0}, signed in as {1}" = "Tjener {0}, pålogget som {1}";
+"Share" = "Del";
 "Share Image" = "Del bilde";
 "Share My Year" = "Del mitt år";
 "Share Server Year" = "Del tjenerens år";
 "Share Server {0}" = "Del tjenerens {0}";
+"Share all" = "Del alle";
 "Share report" = "Del rapport";
 "Share year in review" = "Del årsoppsummeringen";
 "Share {0}" = "Del {0}";
@@ -458,18 +478,22 @@
 "Two pages" = "To sider";
 "Unable to save the server login in Keychain ({0})." = "Kan ikke lagre tjenerpåloggingen i nøkkelringen ({0}).";
 "Unavailable title" = "Utilgjengelig tittel";
+"Underline" = "Understreking";
 "Unknown author" = "Ukjent forfatter";
 "Unknown month" = "Ukjent måned";
 "Unreadable" = "Uleselig";
 "Up to {0} of additional space" = "Opptil {0} ekstra plass";
 "Use cellular data?" = "Vil du bruke mobildata?";
+"Use the bookmark button to mark a page." = "Bruk bokmerkeknappen til å merke en side.";
 "Version" = "Versjon";
 "While listening" = "Under lytting";
 "Wi-Fi only" = "Bare wifi";
 "Word spacing" = "Ordavstand";
 "Working on your import…" = "Jobber med importen din …";
+"Yellow" = "Gul";
 "Your account is not allowed to do this on the server." = "Kontoen din har ikke tillatelse til å gjøre dette på tjeneren.";
 "Your books. Your server.\nListen wherever the day takes you." = "Dine bøker. Din tjener.\nLytt hvor enn dagen tar deg.";
+"Your highlight could not be saved: {0}" = "Uthevingen kunne ikke lagres: {0}";
 "Your previous app and its original files stay available." = "Den forrige appen din og de opprinnelige filene forblir tilgjengelige.";
 "Your saved progress will change when this book is marked finished." = "Den lagrede fremdriften din endres når denne boken markeres som fullført.";
 "Your session expired. Please sign in again." = "Økten din er utløpt. Logg på igjen.";
@@ -491,6 +515,7 @@
 "hours listening" = "timer lytting";
 "minute" = "minutt";
 "minute listening" = "minutt lytting";
+"reader::Highlights" = "Uthevinger";
 "session" = "økt";
 "sessions" = "økter";
 "supplementary PDF" = "supplerende PDF";

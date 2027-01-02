@@ -77,14 +77,14 @@ struct ReadingSource: Identifiable {
     private func asset(_ name: String, _ type: String) -> Data? {
         Bundle.main.url(forResource: name, withExtension: type, subdirectory: "ReaderAssets").flatMap { try? Data(contentsOf: $0) }
     }
-    func makeWebView(_ handler: WKScriptMessageHandler) -> WKWebView {
+    func makeWebView(_ handler: WKScriptMessageHandler) -> ReaderWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         // An iPad ignores the reader's font size in its desktop mode.
         configuration.defaultWebpagePreferences.preferredContentMode = .mobile
         configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
         configuration.userContentController.add(handler, name: "reader")
-        let web = WKWebView(frame: .zero, configuration: configuration)
+        let web = ReaderWebView(frame: .zero, configuration: configuration)
         web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.backgroundColor = .clear
         web.scrollView.isScrollEnabled = false; web.scrollView.contentInsetAdjustmentBehavior = .never
         // A keyboard over a sheet scrolls the page behind it, which would leave the text out of view.
@@ -96,6 +96,22 @@ struct ReadingSource: Identifiable {
         #endif
         return web
     }
+}
+
+final class ReaderWebView: WKWebView {
+    /// Turns the selected text into a highlight, and opens its note when asked to.
+    var highlight: ((Bool) -> Void)?
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        if #available(iOS 16, *), hasText { builder.addHighlighting(highlight) }
+    }
+    /// A picture can be held too, but there is nothing in it to copy or highlight.
+    private var hasText: Bool { super.canPerformAction(#selector(copy(_:)), withSender: nil) }
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        LegacySelectionMenu.owns(action) ? highlight != nil && hasText : super.canPerformAction(action, withSender: sender)
+    }
+    @objc func highlightSelection(_ sender: Any?) { highlight?(false) }
+    @objc func noteSelection(_ sender: Any?) { highlight?(true) }
 }
 
 /// Keeps the screen awake and turns pages with the volume buttons while a reader is in front.
@@ -159,7 +175,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     fileprivate static func take() -> ReaderShell { defer { spare = nil }; return spare ?? ReaderShell() }
 
     fileprivate let files = ReaderFiles()
-    fileprivate private(set) lazy var web: WKWebView = {
+    fileprivate private(set) lazy var web: ReaderWebView = {
         let web = files.makeWebView(WeakMessages(self))
         web.navigationDelegate = self
         return web
@@ -196,17 +212,22 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     @Published private(set) var searched = ""
     /// Whether the book can run down the screen instead of turning; upright and fixed pages cannot.
     @Published private(set) var scrolls = true
+    /// Whether every page is a finished drawing, which has no lines to lay a highlight behind.
+    @Published private(set) var drawings = false
     @Published private(set) var paired = false
     @Published var note: Note?
     @Published var picture: Picture?
-    @Published var controls = true
+    @Published var controls = true { didSet { if ready, controls != oldValue { call("setControls", controls) } } }
+    /// The bookmarks on the page that is open.
+    @Published private(set) var bookmarks: [String] = []
     let source: ReadingSource
+    let marks: ReaderMarks
     let hardware = ReaderHardware()
     private let api: APIClient
     private let store: ReadingStore
     private let shell = ReaderShell.take()
     private var files: ReaderFiles { shell.files }
-    private(set) lazy var web: WKWebView = {
+    private(set) lazy var web: ReaderWebView = {
         let web = shell.web
         shell.reader = self
         web.accessibilityIdentifier = source.ebook.format + "-document"
@@ -225,26 +246,43 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
     private var searchID = 0
     private var style: Style?
     private var pending: Opening?
-    private struct Opening: Encodable { let format: String; let location: String?; let style: Style; let counted: [PageCounts.Count] }
+    private struct Opening: Encodable { let format: String; let location: String?; let style: Style; let counted: [PageCounts.Count]; let marks: [Mark] }
+    private struct Mark: Encodable, Hashable { let id: String, kind: String, place: String, color: String, note: Bool }
+    private var drawn: Set<Mark> = []
+    private var changes: Set<AnyCancellable> = []
     struct Style: Encodable, Equatable {
-        struct Insets: Encodable, Equatable { let top: Double, bottom: Double, left: Double, right: Double }
-        let page: String, foreground: String, secondary: String, link: String, highlight: String, dark: Bool, override: Bool, font: String
+        struct Insets: Encodable, Equatable {
+            let top: Double, bottom: Double, left: Double, right: Double
+            init(_ edges: EdgeInsets, flipped: Bool) {
+                top = edges.top; bottom = edges.bottom
+                left = flipped ? edges.trailing : edges.leading; right = flipped ? edges.leading : edges.trailing
+            }
+        }
+        let page: String, foreground: String, secondary: String, link: String, dark: Bool, override: Bool, font: String
         let scale: Double, spacing: Double, stroke: Double, letters: Double, words: Double, margin: Double
-        let justified: Bool, spread: String, flow: String, locale: String, insets: Insets
-        init(_ preferences: ReaderPreferences, palette: ReaderPalette, edges: EdgeInsets, language: NativeLanguage) {
+        let justified: Bool, spread: String, flow: String, locale: String, insets: Insets, ribbon: Insets, marks: [String: Highlight]
+        struct Highlight: Encodable, Equatable { let fill: String, ink: String }
+        init(_ preferences: ReaderPreferences, palette: ReaderPalette, frame: StageFrame, language: NativeLanguage) {
             page = ReaderPalette.css(palette.page); foreground = ReaderPalette.css(palette.text); secondary = ReaderPalette.css(palette.secondary)
             link = ReaderPalette.css(palette.accent); dark = palette.dark; override = palette.overrides
-            highlight = palette.dark ? "#b98a2f" : "#ffd84d"
+            var colors = Dictionary(uniqueKeysWithValues: HighlightColor.allCases.map { ($0.rawValue, Highlight(fill: ReaderPalette.css(palette.washed($0.fill(dark: palette.dark))), ink: ReaderPalette.css($0.ink(dark: palette.dark)))) })
+            colors["found"] = Highlight(fill: ReaderPalette.css(palette.washed(palette.dark ? 0x8a4700 : 0xffb95c)), ink: palette.dark ? "#ffa94d" : "#d97700")
+            marks = colors
             font = preferences.readerFont.css; scale = preferences.scale; spacing = preferences.spacing; stroke = preferences.stroke
             letters = preferences.letters; words = preferences.words
             margin = preferences.margins == "narrow" ? 5 : preferences.margins == "wide" ? 12 : 8
             justified = preferences.justified; spread = preferences.spread; flow = preferences.pageMotion == .scroll ? "scroll" : "paged"
             locale = language.locale.identifier
-            let flipped = language.isRightToLeft
-            insets = .init(top: edges.top, bottom: edges.bottom, left: flipped ? edges.trailing : edges.leading, right: flipped ? edges.leading : edges.trailing)
+            insets = .init(frame.text, flipped: language.isRightToLeft); ribbon = .init(frame.ribbon, flipped: language.isRightToLeft)
         }
     }
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) { self.source = source; self.api = api; self.store = store }
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
+        self.source = source; self.api = api; self.store = store
+        marks = ReaderMarks(source: source, api: api, store: annotations)
+        super.init()
+        marks.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &changes)
+        marks.$all.sink { [weak self] in self?.draw($0) }.store(in: &changes)
+    }
 
     func open(_ style: Style) {
         self.style = style
@@ -253,6 +291,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         hardware.attach(to: web) { [weak self] forward in if self?.ready == true { self?.controls = false; self?.turn(forward) } }
         let id = UUID(); generation = id
         error = nil
+        marks.open()
         shell.load()
         task = Task {
             defer { if generation == id { task = nil } }
@@ -261,7 +300,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
                 guard generation == id, let style = self.style else { throw CancellationError() }
                 files.book = data
                 counts = PageCounts(book: source.itemID + "/" + source.ebook.ino + "/" + String(data.count))
-                pending = Opening(format: source.ebook.format, location: saved.flatMap { $0.location.isEmpty ? nil : $0.location }, style: style, counted: counts?.known ?? [])
+                pending = Opening(format: source.ebook.format, location: saved.flatMap { $0.location.isEmpty ? nil : $0.location }, style: style, counted: counts?.known ?? [], marks: listed(marks.all))
                 openPending()
             } catch { if generation == id { opening = false; if !(error is CancellationError) { self.error = error.localizedDescription } } }
         }
@@ -278,7 +317,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         if ready { call("setStyle", style) }
     }
     func close() {
-        hardware.detach()
+        hardware.detach(); marks.close(); web.highlight = nil; LegacySelectionMenu.show(false)
         generation = UUID(); task?.cancel(); task = nil; opening = false
         web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
         web.stopLoading(); web.navigationDelegate = nil; files.book = nil
@@ -301,6 +340,38 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
             web.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { continuation.resume(returning: try? $0.get()) }
         }
     }
+
+    private func listed(_ all: [BookAnnotation]) -> [Mark] {
+        let list = all.map { Mark(id: $0.id, kind: $0.kind.rawValue, place: $0.location, color: $0.color, note: !$0.note.isEmpty) }
+        drawn = Set(list)
+        return list
+    }
+    private func draw(_ all: [BookAnnotation]) {
+        let before = drawn, list = listed(all)
+        if ready, drawn != before { call("setMarks", list) } else if !ready { drawn = before }
+    }
+    private func highlight(_ note: Bool) {
+        Task {
+            guard let passage = passage(await ask("return reader.highlight()", [:])) else { return }
+            let mark = marks.highlight(passage)
+            controls = false
+            if note { marks.editing = mark } else { show(mark.id, await ask("return reader.boxOf(id)", ["id": mark.id])) }
+        }
+    }
+    private func show(_ id: String, _ box: Any?) {
+        guard let box = box as? [String: Double], let x = box["x"], let y = box["y"], let width = box["width"], let height = box["height"] else { return }
+        controls = false
+        marks.shown = .init(id: id, box: CGRect(x: x, y: y, width: width, height: height))
+    }
+    private func passage(_ value: Any?) -> ReaderMarks.Passage? {
+        guard let value = value as? [String: Any], let place = value["place"] as? String, place.hasPrefix("epubcfi(") else { return nil }
+        return .init(location: place, text: value["text"] as? String ?? "", chapter: value["chapter"] as? String ?? "", fraction: value["fraction"] as? Double ?? self.place.fraction, over: value["over"] as? [String] ?? [])
+    }
+    func bookmark() {
+        guard bookmarks.isEmpty else { marks.remove(bookmarks: bookmarks); return }
+        Task { if let page = passage(await ask("return reader.page()", [:])) { marks.bookmark(page) } }
+    }
+    func go(to mark: BookAnnotation) { controls = false; jump("goToMark(place, fraction)", ["place": mark.location, "fraction": mark.fraction]) }
     private var places: [Int: String] = [:]
     /// The controls would cover a match near the foot of the page.
     func go(to match: ReaderMatch) { controls = false; if let place = places[match.id] { jump("goToResult(place)", ["place": place]) } }
@@ -337,13 +408,19 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
             label()
             place.rightToLeft = value["rightToLeft"] as? Bool ?? false
             scrolls = value["scrolls"] as? Bool ?? false
+            drawings = value["highlights"] as? Bool != true
+            web.highlight = drawings ? nil : { [weak self] in self?.highlight($0) }
+            LegacySelectionMenu.show(web.highlight != nil)
         }
         if let warned = value["warning"] as? Bool {
             locationWarning = warned ? NativeStrings.current("The saved location is not understood by this reader. It is kept until you choose a new passage.") : nil
         }
         if let moved = value["place"] as? [String: Any] { arrived(moved) }
-        if value["ready"] != nil { ready = true; opening = false; error = nil; restarts = 0; if let style { call("setStyle", style) } }
+        if value["ready"] != nil { ready = true; opening = false; error = nil; restarts = 0; if let style { call("setStyle", style) }; draw(marks.all); call("setControls", controls) }
         if let tapped = value["tapped"] as? String { touched(tapped) }
+        if let mark = value["mark"] as? [String: Any], let id = mark["id"] as? String { show(id, mark["box"]) }
+        if let order = value["order"] as? [String] { marks.rank(order) }
+        if let here = value["bookmarks"] as? [String], here != bookmarks { bookmarks = here }
         if let selecting = value["selecting"] as? Bool { turner.selecting = selecting }
         if let href = value["follow"] as? String { follow(href) }
         if let counted = value["counted"] as? [String: Any] { counts?.add(counted) }
@@ -401,6 +478,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         next.back = back < 0 ? nil : backPage > 0 ? String(backPage) : self.page(at: back).map(String.init) ?? ReaderText.percent(back)
         place = next
         guard let location = moved["location"] as? String, validLocation(location) else { return }
+        marks.shown = nil
         do { try source.save(location, fraction: fraction, api: api, store: store); savingError = nil }
         catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
     }
@@ -464,22 +542,22 @@ private struct ScrollEdges: View {
 }
 
 struct BookReader: View {
-    private enum Panel: String, Identifiable { case contents, search, settings; var id: String { rawValue } }
+    private enum Panel: String, Identifiable { case contents, search, marks, settings; var id: String { rawValue } }
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.shelfAppearance) private var appearance
     @StateObject private var reading: BookReading
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @State private var panel: Panel?
     @State private var query = ""
-    /// What the text keeps clear of, known once the page is on the display.
-    @State private var edges: EdgeInsets?
+    /// Where things go, known once the page is on the display.
+    @State private var frame: StageFrame?
     private let store: ReadingStore
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) {
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
         self.store = store
-        _reading = StateObject(wrappedValue: BookReading(source: source, api: api, store: store))
+        _reading = StateObject(wrappedValue: BookReading(source: source, api: api, store: store, annotations: annotations))
     }
     private var palette: ReaderPalette { preferences.value.palette(appearance) }
-    private var style: BookReading.Style? { edges.map { .init(preferences.value, palette: palette, edges: $0, language: l10n.language) } }
+    private var style: BookReading.Style? { frame.map { .init(preferences.value, palette: palette, frame: $0, language: l10n.language) } }
     private var look: PageTurner.Look {
         let motion = preferences.value.pageMotion
         return .init(motion: motion == .scroll && !reading.scrolls ? .slide : motion, page: palette.page, dark: palette.dark, rightToLeft: reading.place.rightToLeft, paired: reading.paired)
@@ -488,27 +566,32 @@ struct BookReader: View {
         ReaderStage(
             store: store, title: reading.source.title, palette: palette, controls: $reading.controls, ready: reading.ready,
             opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: { if let style { reading.open(style) } },
-            place: reading.place, warning: reading.locationWarning, savingError: reading.savingError,
+            place: reading.place, warning: reading.locationWarning, savingError: reading.savingError ?? reading.marks.error,
             turn: reading.turn, seek: reading.seek, preview: reading.describe, goBack: reading.goBack,
+            bookmarked: !reading.bookmarks.isEmpty, bookmark: reading.bookmark, ribbon: look.motion == .scroll || reading.drawings,
             tools: [
                 .init(title: l10n("Contents"), symbol: "list.bullet", detail: ReaderText.percent(reading.place.fraction)) { panel = .contents },
                 .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
+                .init(title: l10n("Bookmarks & Highlights"), symbol: "highlighter", detail: reading.marks.all.isEmpty ? "" : String(reading.marks.all.count)) { panel = .marks },
                 .init(title: l10n("Themes & Settings"), symbol: "textformat.size") { panel = .settings },
             ]
         ) { frame in
-            BookCanvas(turner: reading.turner).onAppear { edges = frame.text }.onChange(of: frame.text) { edges = $0 }
+            BookCanvas(turner: reading.turner).onAppear { self.frame = frame }.onChange(of: frame) { self.frame = $0 }
                 .overlay(Group { if look.motion == .scroll { ScrollEdges(color: palette.pageColor, frame: frame) } })
+                .overlay(HighlightControls(marks: reading.marks, palette: palette, clear: frame.text))
         }
             .sheet(item: $panel) { panel in
                 switch panel {
                 case .contents: ReaderContentsSheet(chapters: reading.chapters, current: reading.chapter) { reading.go(to: $0) }
                 case .search: ReaderSearchSheet(query: $query, results: reading.results, searching: reading.searching, searched: reading.searched, search: reading.search) { reading.go(to: $0) }
+                case .marks: ReaderMarksSheet(marks: reading.marks, place: { reading.describe($0.fraction).detail }) { reading.go(to: $0) }
                 case .settings: ReaderThemeSheet(scrolls: reading.scrolls)
                 }
             }
             .background(EmptyView().sheet(item: $reading.note) { note in NoteSheet(note: note.text) { reading.follow(note) } })
             .background(EmptyView().fullScreenCover(item: $reading.picture) { PictureViewer(image: $0.image, caption: $0.caption).nativeLocalization() })
-            .readerHardware(reading.hardware, covered: panel != nil || reading.note != nil || reading.picture != nil)
+            .readerMarkSheets(reading.marks)
+            .readerHardware(reading.hardware, covered: panel != nil || reading.note != nil || reading.picture != nil || reading.marks.busy)
             .onChange(of: panel) { if $0 == .settings { reading.controls = false } }
             .onAppear { reading.look(look) }
             .onChange(of: look) { reading.look($0) }
@@ -539,12 +622,13 @@ struct EbookReader: View {
     let source: ReadingSource
     let api: APIClient
     let store: ReadingStore
+    @EnvironmentObject private var annotations: AnnotationStore
     var body: some View {
         Group {
             switch source.ebook.format {
-            case "pdf": PDFReader(source: source, api: api, store: store)
-            case "cbz", "cbr": ComicReader(source: source, api: api, store: store)
-            default: BookReader(source: source, api: api, store: store)
+            case "pdf": PDFReader(source: source, api: api, store: store, annotations: annotations)
+            case "cbz", "cbr": ComicReader(source: source, api: api, store: store, annotations: annotations)
+            default: BookReader(source: source, api: api, store: store, annotations: annotations)
             }
         }.nativeLocalization()
     }

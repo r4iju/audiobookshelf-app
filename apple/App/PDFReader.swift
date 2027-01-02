@@ -1,11 +1,23 @@
 import SwiftUI
 import PDFKit
+import Combine
 
 @MainActor private final class RestoringPDFView: PDFView {
     var restorePage: PDFPage?
     var restored: (() -> Void)?
     var resized: (() -> Void)?
     private var laidOut = CGSize.zero
+    /// Turns the selected text into a highlight, and opens its note when asked to.
+    var highlight: ((Bool) -> Void)?
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        if #available(iOS 16, *), currentSelection != nil { builder.addHighlighting(highlight) }
+    }
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        LegacySelectionMenu.owns(action) ? highlight != nil && currentSelection != nil : super.canPerformAction(action, withSender: sender)
+    }
+    @objc func highlightSelection(_ sender: Any?) { highlight?(false) }
+    @objc func noteSelection(_ sender: Any?) { highlight?(true) }
     /// The stage already keeps the page clear of the display's edges.
     override var safeAreaInsets: UIEdgeInsets { .zero }
     override func layoutSubviews() {
@@ -59,6 +71,10 @@ private final class MarginTap: UIGestureRecognizer {
     private var unknownLocation = false
     private weak var view: RestoringPDFView?
     let source: ReadingSource
+    let marks: ReaderMarks
+    private var changes: Set<AnyCancellable> = []
+    /// What lies over the pages for each highlight.
+    private var drawn: [String: (mark: BookAnnotation, pieces: [PDFAnnotation])] = [:]
     let hardware = ReaderHardware()
     private let api: APIClient
     private let store: ReadingStore
@@ -70,10 +86,17 @@ private final class MarginTap: UIGestureRecognizer {
     private var opening: Task<Void, Never>?
     private var openingID = UUID()
     var displayedRotation: Int { document?.page(at: page - 1)?.rotation ?? rotation }
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) { self.source = source; self.api = api; self.store = store }
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
+        self.source = source; self.api = api; self.store = store
+        marks = ReaderMarks(source: source, api: api, store: annotations)
+        super.init()
+        marks.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &changes)
+        marks.$all.sink { [weak self] in self?.draw($0) }.store(in: &changes)
+    }
     func open() {
         guard document == nil, opening == nil else { return }
         let id = UUID(); openingID = id; error = nil
+        marks.open()
         opening = Task {
             await load(id: id)
             if openingID == id { opening = nil }
@@ -81,7 +104,7 @@ private final class MarginTap: UIGestureRecognizer {
     }
     func close() {
         openingID = UUID(); opening?.cancel(); opening = nil; find?.cancel()
-        hardware.detach()
+        hardware.detach(); marks.close(); view?.highlight = nil; LegacySelectionMenu.show(false)
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil; view = nil
     }
@@ -102,6 +125,7 @@ private final class MarginTap: UIGestureRecognizer {
             chapters = Self.outline(document)
             guard openingID == id else { return }
             self.document = document
+            draw(marks.all)
             error = nil
         } catch { if openingID == id, !(error is CancellationError) { self.error = error.localizedDescription } }
     }
@@ -129,6 +153,8 @@ private final class MarginTap: UIGestureRecognizer {
         restoring = true
         view.document = document
         view.resized = { [weak self] in self?.configureDisplay() }
+        view.highlight = { [weak self] in self?.highlight($0) }
+        LegacySelectionMenu.show(true)
         let margin = MarginTap(); margin.delegate = self; margin.tapped = { [weak self] in self?.tapped(at: $0) }
         view.addGestureRecognizer(margin)
         let single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:))); single.delegate = self
@@ -197,7 +223,7 @@ private final class MarginTap: UIGestureRecognizer {
         arrived(next, current)
     }
     private func arrived(_ number: Int, _ current: PDFPage) {
-        page = number
+        page = number; marks.shown = nil
         if let origin = back, abs(origin - number) < 2 { back = nil }
         view?.accessibilityValue = current.string
         save()
@@ -246,6 +272,95 @@ private final class MarginTap: UIGestureRecognizer {
         view?.highlightedSelections = [selection]
     }
 
+    // MARK: Highlights and bookmarks
+
+    /// The page a mark is on and, for a passage, which of its letters.
+    static func place(_ mark: BookAnnotation) -> (page: Int, letters: NSRange?)? {
+        let parts = mark.location.split(separator: ":", maxSplits: 1)
+        guard let page = parts.first.flatMap({ Int($0) }) else { return nil }
+        let ends = parts.count == 2 ? parts[1].split(separator: "-").compactMap { Int($0) } : []
+        return (page, ends.count == 2 && ends[0] >= 0 && ends[1] > ends[0] ? NSRange(location: ends[0], length: ends[1] - ends[0]) : nil)
+    }
+    private static func tidy(_ text: String) -> String { text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The passage on its page. A file that was replaced can have its letters elsewhere, so the words decide.
+    private func selection(_ mark: BookAnnotation) -> (page: PDFPage, selection: PDFSelection)? {
+        guard let (number, letters) = Self.place(mark), let letters, let page = document?.page(at: number - 1), let text = page.string as NSString? else { return nil }
+        if NSMaxRange(letters) <= text.length, mark.text.isEmpty || Self.tidy(text.substring(with: letters)).hasPrefix(String(mark.text.prefix(200))) { return page.selection(for: letters).map { (page, $0) } }
+        let found = text.range(of: mark.text)
+        return found.location == NSNotFound ? nil : page.selection(for: found).map { (page, $0) }
+    }
+    private func draw(_ all: [BookAnnotation]) {
+        guard document != nil else { return }
+        let wanted = Dictionary(all.filter { $0.kind == .highlight }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for (id, old) in drawn where wanted[id] != old.mark {
+            old.pieces.forEach { $0.page?.removeAnnotation($0) }
+            drawn[id] = nil
+        }
+        for (id, mark) in wanted where drawn[id] == nil {
+            guard let (page, selection) = selection(mark) else { continue }
+            let color = HighlightColor.of(mark), ink = UIColor(hex: color.ink(dark: false))
+            var pieces = selection.selectionsByLine().map { line -> PDFAnnotation in
+                let piece = PDFAnnotation(bounds: line.bounds(for: page), forType: color == .underline ? .underline : .highlight, withProperties: nil)
+                piece.color = color == .underline ? ink : UIColor(hex: color.fill(dark: false))
+                return piece
+            }
+            if !mark.note.isEmpty, let first = selection.selectionsByLine().first?.bounds(for: page) {
+                let sheet = page.bounds(for: .cropBox), flag = PDFAnnotation(bounds: CGRect(x: min(sheet.maxX - 14, max(first.maxX + 6, sheet.maxX - 30)), y: first.midY - 5, width: 10, height: 10), forType: .square, withProperties: nil)
+                flag.color = ink; flag.interiorColor = ink
+                pieces.append(flag)
+            }
+            for piece in pieces { piece.userName = id; piece.shouldPrint = false; page.addAnnotation(piece) }
+            drawn[id] = (mark, pieces)
+        }
+    }
+    /// One highlight to a page, since each page has its own letters.
+    private func highlight(_ note: Bool) {
+        guard let view, let document, let selection = view.currentSelection else { return }
+        view.clearSelection()
+        var made: BookAnnotation?
+        for page in selection.pages {
+            let number = document.index(for: page) + 1, text = (page.string ?? "") as NSString
+            let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }.filter { $0.location != NSNotFound && $0.length > 0 && NSMaxRange($0) <= text.length }
+            guard var whole = ranges.first else { continue }
+            ranges.dropFirst().forEach { whole = NSUnionRange(whole, $0) }
+            let over = marks.highlights.filter { mark in Self.place(mark).map { $0.page == number && $0.letters.map { NSIntersectionRange($0, whole).length > 0 } == true } ?? false }
+            over.compactMap { Self.place($0)?.letters }.forEach { whole = NSUnionRange(whole, $0) }
+            let words = Self.tidy(text.substring(with: whole))
+            guard !words.isEmpty else { continue }
+            made = marks.highlight(.init(location: "\(number):\(whole.location)-\(NSMaxRange(whole))", text: words, chapter: chapter(at: number)?.title ?? "",
+                                         fraction: (Double(number - 1) + Double(whole.location) / Double(max(text.length, 1))) / Double(max(count, 1)), over: over.map(\.id)))
+        }
+        guard let made else { return }
+        controls = false
+        if note { marks.editing = made } else { show(made) }
+    }
+    private func show(_ mark: BookAnnotation) {
+        guard let view, let (page, selection) = selection(mark) else { return }
+        controls = false
+        marks.shown = .init(id: mark.id, box: view.convert(selection.bounds(for: page), from: page).intersection(view.bounds))
+    }
+    private func mark(at point: CGPoint) -> BookAnnotation? {
+        guard let view, let page = view.page(for: point, nearest: false) else { return nil }
+        let spot = view.convert(point, to: page)
+        return page.annotations.last { piece in drawn[piece.userName ?? ""] != nil && piece.bounds.insetBy(dx: piece.type == "Square" ? -12 : -2, dy: piece.type == "Square" ? -12 : -2).contains(spot) }
+            .flatMap { drawn[$0.userName ?? ""]?.mark }
+    }
+    /// Either page of a pair can hold the bookmark.
+    var bookmarks: [String] {
+        let first = paired && page > 1 ? page - page % 2 : page, last = paired && page > 1 ? first + 1 : page
+        return marks.all.filter { $0.kind == .bookmark && Self.place($0).map { (first...last).contains($0.page) } == true }.map(\.id)
+    }
+    func bookmark() {
+        let here = bookmarks
+        guard here.isEmpty else { marks.remove(bookmarks: here); return }
+        marks.bookmark(.init(location: String(page), text: String(Self.tidy(document?.page(at: page - 1)?.string ?? "").prefix(160)), chapter: chapter?.title ?? "", fraction: Double(page - 1) / Double(max(count, 1))))
+    }
+    func go(to mark: BookAnnotation) {
+        guard let place = Self.place(mark) else { return }
+        jump(to: place.page); controls = false
+        if continuous, let (_, selection) = selection(mark) { view?.go(to: selection) }
+    }
+
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
         guard paired, let view, view.scaleFactor <= view.scaleFactorForSizeToFit * 1.05 else { return }
         controls = false; turn(gesture.direction == .left)
@@ -255,6 +370,7 @@ private final class MarginTap: UIGestureRecognizer {
         guard let view else { return }
         let across = point.x / max(view.bounds.width, 1)
         if view.areaOfInterest(for: point).contains(.linkArea) { return }
+        if view.currentSelection == nil, let mark = mark(at: point) { show(mark); return }
         guard turns(at: across) else { controls.toggle(); return }
         // PDFKit would zoom at the second of two quick taps.
         for case let tap as UITapGestureRecognizer in view.gestureRecognizers ?? [] where tap.numberOfTapsRequired == 2 { tap.isEnabled = false; tap.isEnabled = true }
@@ -301,7 +417,7 @@ private extension PDFDocument {
 }
 
 struct PDFReader: View {
-    private enum Panel: String, Identifiable { case contents, search, settings; var id: String { rawValue } }
+    private enum Panel: String, Identifiable { case contents, search, marks, settings; var id: String { rawValue } }
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.shelfAppearance) private var appearance
     @StateObject private var reading: PDFReading
@@ -310,10 +426,11 @@ struct PDFReader: View {
     @State private var query = ""
     @State private var panel: Panel?
     private let store: ReadingStore
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) {
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
         self.store = store
-        _reading = StateObject(wrappedValue: PDFReading(source: source, api: api, store: store))
+        _reading = StateObject(wrappedValue: PDFReading(source: source, api: api, store: store, annotations: annotations))
     }
+    private var palette: ReaderPalette { preferences.value.palette(appearance) }
     private var place: ReaderPlace {
         let text = reading.count == 0 ? "" : l10n("Page {0} of {1}", reading.page, reading.count)
         return ReaderPlace(fraction: reading.count > 1 ? Double(reading.page - 1) / Double(reading.count - 1) : 0, chapter: reading.chapter?.title ?? "", position: text, pageLabel: text,
@@ -322,17 +439,19 @@ struct PDFReader: View {
     private func page(at fraction: Double) -> Int { Int((fraction * Double(max(reading.count - 1, 0))).rounded()) + 1 }
     var body: some View {
         ReaderStage(
-            store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.document != nil,
+            store: store, title: reading.source.title, palette: palette, controls: $reading.controls, ready: reading.document != nil,
             opening: l10n("Opening PDF…"), error: reading.error, retry: reading.open,
-            place: place, warning: reading.locationWarning, savingError: reading.savingError,
+            place: place, warning: reading.locationWarning, savingError: reading.savingError ?? reading.marks.error,
             turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: reading.chapter(at: page(at: $0))?.title ?? "", detail: l10n("Page {0} of {1}", page(at: $0), reading.count)) }, goBack: reading.goBack,
+            bookmarked: !reading.bookmarks.isEmpty, bookmark: reading.bookmark,
             tools: [
                 .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
                 .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
+                .init(title: l10n("Bookmarks & Highlights"), symbol: "highlighter", detail: reading.marks.all.isEmpty ? "" : String(reading.marks.all.count)) { panel = .marks },
                 .init(title: l10n("Page actions"), symbol: "slider.horizontal.3") { panel = .settings },
             ]
         ) { frame in
-            if reading.document != nil { NativePDFCanvas(reading: reading).padding(frame.picture) } else { Color.clear }
+            if reading.document != nil { NativePDFCanvas(reading: reading).overlay(HighlightControls(marks: reading.marks, palette: palette, clear: EdgeInsets())).padding(frame.picture) } else { Color.clear }
         }
             .sheet(item: $panel) { panel in
                 switch panel {
@@ -342,10 +461,12 @@ struct PDFReader: View {
                                             PageThumbnails(count: document.pageCount, page: reading.page - 1, ratio: document.ratio, picture: document.thumbnail) { reading.jump(to: $0 + 1) }
                                         }) { chapter in if let page = chapter.label.flatMap(Int.init) { reading.jump(to: page) } }
                 case .search: ReaderSearchSheet(query: $query, results: reading.results, searching: reading.searching, searched: reading.searched, search: reading.search) { reading.go(to: $0) }
+                case .marks: ReaderMarksSheet(marks: reading.marks, place: { PDFReading.place($0).map { l10n("Page {0} of {1}", $0.page, reading.count) } ?? "" }) { reading.go(to: $0) }
                 case .settings: ReaderSettingsSheet(title: l10n("Page actions"), content: .pages) { actions }
                 }
             }
-            .readerHardware(reading.hardware, covered: panel != nil)
+            .readerMarkSheets(reading.marks)
+            .readerHardware(reading.hardware, covered: panel != nil || reading.marks.busy)
             .onChange(of: preferences.value.spread) { _ in reading.rearrange() }
             .onAppear { reading.open() }
             .onDisappear { reading.close() }

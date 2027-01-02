@@ -21,6 +21,12 @@ final class RealtimeChangeTests: XCTestCase {
         XCTAssertNil(change("init", #"{"userId":"user-b"}"#))
     }
 
+    func testAnnotationEventsNameTheBookToTheirOwnerOnly() {
+        guard case .annotations(let itemID)? = change("item_annotations_updated", #"{"userId":"user-a","libraryItemId":"book-3"}"#) else { return XCTFail("Annotations were not recognised") }
+        XCTAssertEqual(itemID, "book-3")
+        XCTAssertNil(change("item_annotations_updated", #"{"userId":"user-b","libraryItemId":"book-3"}"#))
+    }
+
     func testUserUpdatesForTheOwnerRequestAProgressRefresh() {
         guard case .user? = change("user_updated", #"{"id":"user-a","username":"qa","mediaProgress":[]}"#) else { return XCTFail("Owner update was not recognised") }
     }

@@ -126,6 +126,8 @@ Every format shares one frame (`App/ReaderStage.swift`): the page fills the disp
 
 On a folding phone the controls avoid the camera, two pages meet at the fold, and with the display propped half open the controls move to the lower half. Rebuild the bundle with `bash apple/scripts/bundle-reader-engine.sh` after changing anything in `ReaderEngine`, then update its checksum in `App/ReaderAssets/VENDOR-PROVENANCE.txt`.
 
+Highlights, notes and page bookmarks belong to the account. `App/AnnotationStore.swift` keeps them on the device per server, user and file, works offline, and exchanges them with the server at `/api/me/item/:id/annotations` (`web/src/server/annotations.ts`). A mark carries the time it was last changed: the newer version wins, and a deleted mark stays known so that an older copy cannot bring it back. Against a server without that route the marks stay on the device. `ReaderEngine/marks.js` draws them, with the colours under the transparent page because WebKit does not blend over a frame.
+
 ## Reader expansion (October 3)
 
 MOBI and AZW3 use the browser’s pinned foliate-js MOBI/KF8 parser in the existing local WebKit host. Comics use bundled JSZip for CBZ and libarchive WASM for RAR-based CBR. Native SwiftUI controls provide contents/page lists, text search, typography, comic page/width fit, keep-awake and volume preferences. Original documents stay intact; no cloud conversion, runtime download or DRM removal occurs. ComicInfo metadata appears with the page list. Book scripts and external resource requests remain blocked.

@@ -1,3 +1,4 @@
+import { annotationChanges, annotationsFor, MAX_ANNOTATION_BODY, syncAnnotations } from "./annotations";
 import { bookmarkInput, bookmarkTime, changeBookmark, deleteBookmark } from "./bookmarks";
 import { editLibrary, editLibrarySchema, managedLibraries, removeLibrary } from "./catalog";
 import {
@@ -464,6 +465,15 @@ export async function api(request: Request) {
         sameOrigin(request);
         deleteBookmark(user, id, bookmarkTime.parse(Number(bookmarkRoute[2])));
         return json({ success: true });
+      }
+    }
+    const annotationRoute = path.match(/^\/api\/me\/item\/([^/]+)\/annotations$/);
+    if (annotationRoute) {
+      const id = z.string().parse(annotationRoute[1]);
+      if (request.method === "GET") return json(annotationsFor(user, id));
+      if (request.method === "POST") {
+        const input = annotationChanges.parse(await body(request, MAX_ANNOTATION_BODY));
+        return json(syncAnnotations(authenticate(token), id, input));
       }
     }
     const resetRoute = path.match(/^\/api\/me\/progress\/([^/]+)(?:\/([^/]+))?\/reset$/);

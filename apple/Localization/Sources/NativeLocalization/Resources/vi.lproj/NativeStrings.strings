@@ -14,10 +14,12 @@
 "Accounts" = "Tài khoản";
 "Active timer" = "Bộ đếm đang chạy";
 "Add 5 minutes" = "Thêm 5 phút";
+"Add note" = "Thêm ghi chú";
 "Add podcast" = "Thêm podcast";
 "Add selected episodes to server" = "Thêm các tập đã chọn vào máy chủ";
 "Add to your library" = "Thêm vào thư viện của bạn";
 "Additions" = "Mục mới thêm";
+"All" = "Tất cả";
 "All books" = "Tất cả sách";
 "All episodes" = "Tất cả các tập";
 "All podcasts" = "Tất cả podcast";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Quay lại {0}";
 "Back {0} seconds" = "Lùi lại {0} giây";
 "Banner" = "Biểu ngữ";
+"Blue" = "Xanh dương";
 "Book progress" = "Tiến độ sách";
 "Book {0}" = "Sách {0}";
+"Bookmark" = "Dấu trang";
+"Bookmark this page" = "Đánh dấu trang này";
+"Bookmarks" = "Dấu trang";
+"Bookmarks & Highlights" = "Dấu trang và phần tô sáng";
 "Books, podcasts, authors, series…" = "Sách, podcast, tác giả, chuỗi…";
 "Brightness" = "Độ sáng";
 "Browser sign-in was canceled. Your saved account is retained." = "Đăng nhập qua trình duyệt đã bị hủy. Tài khoản đã lưu của bạn vẫn được giữ lại.";
@@ -76,6 +83,7 @@
 "Continue reading" = "Đọc tiếp";
 "Continuous" = "Liên tục";
 "Copied" = "Đã sao chép";
+"Copy" = "Sao chép";
 "Copy feed URL" = "Sao chép URL feed";
 "Copy report" = "Sao chép báo cáo";
 "Could not start from the beginning: {0}" = "Không thể bắt đầu lại từ đầu: {0}";
@@ -111,6 +119,7 @@
 "Edit" = "Sửa";
 "Edit bookmark" = "Sửa đánh dấu";
 "Edit collection" = "Sửa bộ sưu tập";
+"Edit note" = "Sửa ghi chú";
 "Edit playlist" = "Sửa danh sách phát";
 "Edit {0}" = "Sửa {0}";
 "Enabled" = "Bật";
@@ -141,7 +150,9 @@
 "Format" = "Định dạng";
 "Forward {0} seconds" = "Tiến tới {0} giây";
 "Go to page" = "Đi tới trang";
+"Green" = "Xanh lá";
 "Group actions" = "Thao tác nhóm";
+"Highlight" = "Tô sáng";
 "Highlights" = "Điểm nổi bật";
 "Idle" = "Không hoạt động";
 "Import data" = "Nhập dữ liệu";
@@ -205,6 +216,7 @@
 "Not now" = "Để sau";
 "Not selected" = "Chưa chọn";
 "Note" = "Ghi chú";
+"Nothing marked yet" = "Chưa đánh dấu gì";
 "Nothing to continue yet. Choose a library above to start listening." = "Chưa có gì để tiếp tục. Hãy chọn một thư viện ở trên để bắt đầu nghe.";
 "Now Playing" = "Đang phát";
 "Now listening" = "Đang nghe";
@@ -234,6 +246,7 @@
 "Pause playlist" = "Tạm dừng danh sách phát";
 "Paused" = "Đã tạm dừng";
 "People" = "Con người";
+"Pink" = "Hồng";
 "Play again" = "Phát lại";
 "Play collection" = "Phát bộ sưu tập";
 "Play offline" = "Phát ngoại tuyến";
@@ -256,6 +269,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "Chỉ có thể hủy bỏ tiến độ sau khi phát và đồng bộ dữ liệu nghe hoàn tất. Hãy thử lại.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "Tiến độ đã được giữ lại. Một lần lưu tiến độ trước đó của mục này không nhận được phản hồi, và máy chủ vẫn có thể áp dụng nó, khiến tiến độ quay lại sau khi bị hủy bỏ. Hãy yêu cầu khởi động lại tại đây, khởi động lại máy chủ Audiobookshelf, xác nhận, rồi hủy bỏ lại.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Tiến độ đã được giữ lại. Một lần lưu tiến độ trước đó của mục này không nhận được phản hồi, và máy chủ vẫn có thể áp dụng nó, khiến tiến độ quay lại. Hãy thử lại để được hướng dẫn khởi động lại máy chủ.";
+"Purple" = "Tím";
 "Queued" = "Trong hàng đợi";
 "Queueing on your server…" = "Đang xếp hàng trên máy chủ của bạn…";
 "RSS feed" = "Feed RSS";
@@ -275,6 +289,8 @@
 "Recently added" = "Mới thêm gần đây";
 "Refresh" = "Làm mới";
 "Refresh downloads" = "Làm mới tải xuống";
+"Remove bookmark" = "Xóa dấu trang";
+"Remove highlight" = "Xóa phần tô sáng";
 "Remove {0}" = "Gỡ {0}";
 "Repair and retry import" = "Sửa chữa và thử nhập lại";
 "Repeated {0} times" = "Lặp lại {0} lần";
@@ -305,6 +321,7 @@
 "Save progress again" = "Lưu lại tiến độ";
 "Saved account" = "Tài khoản đã lưu";
 "Saved connections" = "Kết nối đã lưu";
+"Saved highlights could not be restored: {0}" = "Không thể khôi phục phần tô sáng đã lưu: {0}";
 "Saved import" = "Lần nhập đã lưu";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Không thể đọc hoặc cập nhật dữ liệu nghe đã lưu. Hãy giữ lại dữ liệu của ứng dụng để khôi phục và thử lại.";
 "Saved listening is waiting to sync: {0}" = "Dữ liệu nghe đã lưu đang chờ đồng bộ: {0}";
@@ -321,6 +338,7 @@
 "Secure sign-in could not be prepared. Try again." = "Không thể chuẩn bị đăng nhập an toàn. Hãy thử lại.";
 "Seeking…" = "Đang tua…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Hãy chọn ít tập trong feed hơn và thử lại. Máy chủ chỉ chấp nhận yêu cầu nhỏ hơn 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Chọn văn bản để tô sáng hoặc thêm ghi chú, hoặc dùng nút dấu trang để đánh dấu một trang.";
 "Selected" = "Đã chọn";
 "Send saved listening now" = "Gửi dữ liệu nghe đã lưu ngay";
 "Sending to {0}…" = "Đang gửi đến {0}…";
@@ -333,10 +351,12 @@
 "Server totals with top authors and genres." = "Tổng số của máy chủ kèm các tác giả và thể loại hàng đầu.";
 "Server totals with top authors and narrators." = "Tổng số của máy chủ kèm các tác giả và người đọc hàng đầu.";
 "Server {0}, signed in as {1}" = "Máy chủ {0}, đã đăng nhập là {1}";
+"Share" = "Chia sẻ";
 "Share Image" = "Chia sẻ hình ảnh";
 "Share My Year" = "Chia sẻ năm của tôi";
 "Share Server Year" = "Chia sẻ năm của máy chủ";
 "Share Server {0}" = "Chia sẻ năm {0} của máy chủ";
+"Share all" = "Chia sẻ tất cả";
 "Share report" = "Chia sẻ báo cáo";
 "Share year in review" = "Chia sẻ tổng kết năm";
 "Share {0}" = "Chia sẻ năm {0}";
@@ -473,19 +493,23 @@
 "Two pages" = "Hai trang";
 "Unable to save the server login in Keychain ({0})." = "Không thể lưu thông tin đăng nhập máy chủ vào Chuỗi khóa ({0}).";
 "Unavailable title" = "Mục không khả dụng";
+"Underline" = "Gạch chân";
 "Unknown author" = "Tác giả không xác định";
 "Unknown month" = "Tháng không xác định";
 "Unreadable" = "Không đọc được";
 "Up to {0} of additional space" = "Tối đa {0} dung lượng bổ sung";
 "Use cellular data?" = "Dùng dữ liệu di động?";
+"Use the bookmark button to mark a page." = "Dùng nút dấu trang để đánh dấu một trang.";
 "Version" = "Phiên bản";
 "While listening" = "Khi đang nghe";
 "Wi-Fi only" = "Chỉ Wi-Fi";
 "Word spacing" = "Khoảng cách từ";
 "Working on your import…" = "Đang xử lý lần nhập của bạn…";
 "Year in review" = "Tổng kết năm";
+"Yellow" = "Vàng";
 "Your account is not allowed to do this on the server." = "Tài khoản của bạn không được phép thực hiện thao tác này trên máy chủ.";
 "Your books. Your server.\nListen wherever the day takes you." = "Sách của bạn. Máy chủ của bạn.\nNghe ở bất cứ đâu trong ngày.";
+"Your highlight could not be saved: {0}" = "Không thể lưu phần tô sáng: {0}";
 "Your previous app and its original files stay available." = "Ứng dụng trước và các tệp gốc của nó vẫn khả dụng.";
 "Your saved progress will change when this book is marked finished." = "Tiến độ đã lưu của bạn sẽ thay đổi khi sách này được đánh dấu là hoàn thành.";
 "Your session expired. Please sign in again." = "Phiên của bạn đã hết hạn. Vui lòng đăng nhập lại.";
@@ -507,6 +531,7 @@
 "hours listening" = "giờ nghe";
 "minute" = "phút";
 "minute listening" = "phút nghe";
+"reader::Highlights" = "Phần tô sáng";
 "session" = "phiên nghe";
 "sessions" = "phiên nghe";
 "supplementary PDF" = "PDF bổ sung";

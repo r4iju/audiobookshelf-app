@@ -95,6 +95,12 @@ export function attachRealtime(server, isReady, path = "/socket.io") {
         }
       }
     }
+    if (change?.annotations) {
+      const { userId, itemId } = change.annotations;
+      for (const [socket, state] of clients)
+        if (state.token && state.snapshot?.user.id === userId)
+          socket.emit("item_annotations_updated", { userId, libraryItemId: itemId });
+    }
     if (change?.catalog) catalogDirty = true;
     if (change?.lists) listsDirty = true;
     if (change?.userId) usersDirty.add(change.userId);

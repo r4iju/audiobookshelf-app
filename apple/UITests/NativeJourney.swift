@@ -135,6 +135,8 @@ import XCTest
         let page: String?
         let ebookLocation: String?
         let applied: Bool?
+        /// How many highlights and bookmarks the server had after it.
+        let annotations: Int?
     }
     struct ProgressObservation: Decodable {
         let path: String
