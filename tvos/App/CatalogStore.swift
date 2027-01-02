@@ -20,6 +20,11 @@ struct HomeShelf: Identifiable {
     let items: [LibraryItem]
 }
 
+extension LibraryItem {
+    /// A shelf can hold several episodes of one podcast, each of them an entry of its own.
+    var shelfID: String { recentEpisode.map { id + ":" + $0.id } ?? id }
+}
+
 /// Account, libraries, home shelves, listening progress and artwork shared by every TV tab.
 @MainActor final class CatalogStore: ObservableObject {
     let api: APIClient

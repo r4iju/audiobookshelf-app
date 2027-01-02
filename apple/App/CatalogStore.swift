@@ -31,7 +31,7 @@ enum CatalogSort: String, CaseIterable {
     }
 }
 
-@MainActor final class CatalogStore: ObservableObject {
+@MainActor final class CatalogStore: ObservableObject, Identifiable {
     struct Catalog {
         var items: [LibraryItem]
         var total: Int
@@ -50,9 +50,15 @@ enum CatalogSort: String, CaseIterable {
         case content(Catalog)
         case failed(String)
     }
-    @Published private(set) var state: State = .loading
+    @Published private(set) var state: State = .loading {
+        didSet { if case .content(let content) = state { latest = content } }
+    }
+    /// What the library last held. It stays while a new order or filter loads, so Home is not emptied by browsing.
+    private(set) var latest: Catalog?
     let api: APIClient
-    let library: Library
+    /// The library's id, which outlives a rename.
+    nonisolated let id: String
+    @Published private(set) var library: Library
     /// Whether the library holds only ebooks, so nothing in it is listened to.
     var reads: Bool { LibraryKinds.shared.reads(library) }
     @Published private(set) var filter: String?
@@ -72,16 +78,31 @@ enum CatalogSort: String, CaseIterable {
     private var changeSequence = 0
     private var requestsInFlight = 0
     private let covers = NSCache<NSString, UIImage>()
+    private var opened = false
+    /// A page of one author, genre or the like, which has no shelves of its own.
+    private let filteredPage: Bool
 
     init(api: APIClient, library: Library, filter: String? = nil) {
         self.api = api
         self.library = library
+        id = library.id
         self.filter = filter
+        filteredPage = filter != nil
         covers.countLimit = 150
         covers.totalCostLimit = 64 * 1024 * 1024
     }
 
+    /// Follows a rename or a change of kind on the server.
+    func update(_ latest: Library) { if latest != library { library = latest } }
+
+    /// Loads the library the first time any screen needs it.
+    func open() async {
+        guard !opened else { return }
+        await reload()
+    }
+
     func reload() async {
+        opened = true
         let request = UUID()
         generation = request
         owner = api.signIn?.account
@@ -186,13 +207,25 @@ enum CatalogSort: String, CaseIterable {
         }
     }
 
+    /// Brings the shelves up to date, with `account` as just read from the server.
+    func refreshShelves(for account: CurrentUser) async {
+        guard case .content(let before) = state, before.user.id == account.id, let owner, owner == api.signIn?.account else { return }
+        let request = generation
+        let since = beginRequest(); defer { endRequest() }
+        guard let shelves = try? await api.personalized(libraryID: library.id), generation == request, owner == api.signIn?.account,
+              case .content(var content) = state else { return }
+        content.user = account
+        fill(&content, from: shelves, since: since)
+        state = .content(content)
+    }
+
     /// Whether `event` belongs to this catalog: received by the current sign-in of the account the catalog was loaded for.
     /// Screens opened from the catalog check it before acting on a change and again before publishing what they fetched.
     func owns(_ event: NativeRealtime.Event) -> Bool { event.isCurrent(on: api) && event.account == owner }
 
     /// Applies a change another client made to this catalog's account, keeping the visible catalog in place.
     func receive(_ event: NativeRealtime.Event) {
-        guard owns(event) else { return }
+        guard opened, owns(event) else { return }
         switch event.change {
         case .authenticated: refresh(items: true, for: event)
         case .progress, .user: refresh(items: filter?.hasPrefix("progress.") == true, for: event)
@@ -275,7 +308,7 @@ enum CatalogSort: String, CaseIterable {
     }
 
     private func fill(_ content: inout Catalog, from shelves: [PersonalizedShelf], since sequence: Int) {
-        guard filter == nil else { return }
+        guard !filteredPage else { return }
         func shelf(_ ids: String...) -> [LibraryItem] {
             var seen = Set<String>()
             let items = ids.flatMap { id in shelves.filter { $0.id == id }.flatMap(\.entities) }

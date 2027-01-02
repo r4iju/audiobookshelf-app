@@ -128,7 +128,7 @@ import UIKit
         app.terminate()
         app.launchArguments = ["-previewTheme", appearance]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10))
         open("Settings")
         try audit("settings", appearance: appearance)
 

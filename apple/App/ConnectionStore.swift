@@ -5,11 +5,10 @@ import Combine
     enum Screen {
         case connection(String?)
         case loading
-        case libraries([Library])
-        case shelf(Library)
+        case ready
     }
     @Published private(set) var screen: Screen = .connection(nil)
-    /// The libraries of the opened account, for switching between them.
+    /// The libraries of the opened account.
     @Published private(set) var libraries: [Library] = [] { didSet { LibraryKinds.shared.declare(libraries) } }
     @Published var server: String
     @Published var username: String
@@ -71,12 +70,6 @@ import Combine
         }
     }
 
-    func openLibrariesForSelection() async {
-        do { try vault.selectLibrary(nil) }
-        catch { managementError = Self.recovery(for: error); return }
-        await openLibraries()
-    }
-
     func connectWithOpenID() async {
         let request = UUID()
         let address = server
@@ -109,9 +102,7 @@ import Combine
             let libraries = try await api.libraries()
             guard request == generation else { return }
             self.libraries = libraries
-            if let id = try vault.activeConnection()?.libraryID, let library = libraries.first(where: { $0.id == id }) {
-                screen = .shelf(library)
-            } else { screen = .libraries(libraries) }
+            screen = .ready
         } catch {
             guard request == generation else { return }
             screen = .connection(Self.recovery(for: error))
@@ -124,18 +115,12 @@ import Combine
         libraryRefresh = refresh
         guard let latest = try? await api.libraries(), request == generation, refresh == libraryRefresh else { return }
         libraries = latest
-        switch screen {
-        case .shelf(let open):
-            guard let current = latest.first(where: { $0.id == open.id }) else { screen = .libraries(latest); return }
-            if current != open { screen = .shelf(current) }
-        case .libraries: screen = .libraries(latest)
-        default: break
-        }
     }
 
-    func select(_ library: Library) {
-        do { try vault.selectLibrary(library.id); screen = .shelf(library) }
-        catch { managementError = Self.recovery(for: error) }
+    /// The library to show first in Library: the one browsed last by this account on this device.
+    var browsedLibrary: String? {
+        get { try? vault.activeConnection()?.libraryID }
+        set { try? vault.selectLibrary(newValue) }
     }
 
     var currentConnectionID: String? {

@@ -78,6 +78,10 @@ def make_server(port=18765, prefix='/abs', scenario='baseline', auth_mode='moder
         'metadata': {'title': f'Stories for Tomorrow {i + 1:02}', 'authorName': 'Audiobookshelf QA', 'authors': [{'id': 'author', 'name': 'Audiobookshelf QA'}],
                      'narrators': ['QA Narrator'], 'genres': ['Fiction' if i % 2 == 0 else 'Mystery'], 'description': '<p>Synthetic two-file audio. No live library data.</p>'},
         'duration': 20, 'numTracks': 2, 'chapters': chapters, 'tracks': [{'contentUrl': f'/api/items/book-{i}/file/{j}', 'startOffset': 0 if j == 0 else 8, 'duration': 8 if j == 0 else 12, 'mimeType': 'audio/wav'} for j in range(2)]}} for i in range(61)]
+    # `ebook-library` puts a library of ebooks before the audiobooks.
+    ebooks = [{'id': f'ebook-{i}', 'mediaType': 'book', 'addedAt': 2000 - i, 'media': {
+        'metadata': {'title': f'Letters from Tomorrow {i + 1:02}', 'authorName': 'Bookshelf QA', 'authors': [{'id': 'letters-author', 'name': 'Bookshelf QA'}]},
+        'numTracks': 0, 'ebookFormat': 'epub', 'ebookFile': {'ino': 'epub', 'ebookFormat': 'epub', 'metadata': {'filename': 'letters.epub', 'ext': '.epub'}}}} for i in range(40)]
     user = {'id': '00000000-0000-4000-8000-000000000001', 'username': 'qa', 'type': 'user',
             'permissions': {'download': True, 'update': True, 'delete': False, 'upload': False},
             'mediaProgress': [], 'bookmarks': [], 'settings': {}}
@@ -351,9 +355,26 @@ def make_server(port=18765, prefix='/abs', scenario='baseline', auth_mode='moder
                 return self.respond(503, {})
             if path == '/api/libraries':
                 libraries = [{'id': 'books', 'name': 'Audiobooks', 'mediaType': 'book'}, {'id': 'podcasts', 'name': 'Podcasts', 'mediaType': 'podcast', 'folders': [{'id': 'podcast-folder', 'fullPath': '/fixtures/podcasts'}]}]
+                if configuration['mode'] in ('ebook-library', 'ebook-library-outage'):
+                    libraries.insert(0, {'id': 'ebooks', 'name': 'Ebooks', 'mediaType': 'book', 'mediaKinds': ['ebook']})
                 if configuration['mode'] == 'many-libraries':
                     libraries += [{'id': f'archive-{i}', 'name': f'Archive {i:02}', 'mediaType': 'book'} for i in range(1, 11)]
                 return self.respond(200, {'libraries': libraries})
+            shelf = re.fullmatch(r'/api/libraries/ebooks/(items|personalized|filterdata|search)', path or '')
+            if shelf and configuration['mode'] in ('ebook-library', 'ebook-library-outage'):
+                if configuration['mode'] == 'ebook-library-outage': return self.respond(503, {})
+                endpoint = shelf[1]
+                if endpoint == 'filterdata': return self.respond(200, {'genres': [], 'narrators': [], 'authors': []})
+                if endpoint == 'search':
+                    matches = [entry for entry in ebooks if query.get('q', [''])[0].lower() in entry['media']['metadata']['title'].lower()]
+                    return self.respond(200, {'book': [{'libraryItem': entry} for entry in matches[:int(query.get('limit', ['12'])[0])]], 'authors': [], 'series': [], 'tags': []})
+                if endpoint == 'personalized':
+                    reading = [entry for entry in ebooks if self.progress.get((entry['id'], None), {}).get('ebookProgress', 0) > 0]
+                    return self.respond(200, [{'id': 'continue-reading', 'type': 'book', 'entities': reading}, {'id': 'recently-added', 'type': 'book', 'entities': ebooks[:10]}])
+                listed = ebooks[::-1] if query.get('desc') == ['1'] else ebooks
+                return self.respond(200, {'results': listed, 'total': len(listed)})
+            if re.fullmatch(r'/api/items/ebook-\d+', path or ''):
+                return self.respond(200, next((entry for entry in ebooks if path.endswith('/' + entry['id'])), {}))
             archive = re.fullmatch(r'/api/libraries/archive-(\d+)/(items|personalized|filterdata|search)', path or '')
             if archive and configuration['mode'] == 'many-libraries':
                 number, endpoint = archive.groups()
@@ -549,7 +570,7 @@ def make_server(port=18765, prefix='/abs', scenario='baseline', auth_mode='moder
                 return self.respond(200, {'released': len(released)})
             if path == '/__fixture__/configure':
                 mode = data.get('mode')
-                if mode not in ('baseline', 'empty', 'catalog-error', 'page-error', 'page-outage', 'edge-metadata', 'slow-audio', 'slow-session', 'slow-close', 'broken-audio', 'no-audio', 'offline-progress', 'lost-ack', 'newer-remote', 'openid', 'openid-invalid-state', 'openid-invalid-provider-state', 'podcast-admin', 'podcast-slow-detail', 'offline-library', 'remote-rewind', 'download-error-page', 'download-partial-ebook', 'pdf-ebook-only', 'pdf-reader', 'pdf-remote', 'pdf-rotated', 'pdf-invalid', 'pdf-long', 'pdf-audio', 'pdf-delayed', 'pdf-lost-ack', 'pdf-double-failure', 'pdf-supplementary', 'epub-reader', 'epub-invalid', 'epub-long', 'epub-styled', 'epub-zero-percentage', 'group-forbidden', 'group-partial-failure', 'group-remote-finish', 'podcast-download-failure', 'podcast-held-download-failure', 'podcast-retry-delayed-failure', 'large-cover-art', 'many-libraries', 'long-audio', 'held-sync'):
+                if mode not in ('baseline', 'empty', 'catalog-error', 'page-error', 'page-outage', 'edge-metadata', 'slow-audio', 'slow-session', 'slow-close', 'broken-audio', 'no-audio', 'offline-progress', 'lost-ack', 'newer-remote', 'openid', 'openid-invalid-state', 'openid-invalid-provider-state', 'podcast-admin', 'podcast-slow-detail', 'offline-library', 'remote-rewind', 'download-error-page', 'download-partial-ebook', 'pdf-ebook-only', 'pdf-reader', 'pdf-remote', 'pdf-rotated', 'pdf-invalid', 'pdf-long', 'pdf-audio', 'pdf-delayed', 'pdf-lost-ack', 'pdf-double-failure', 'pdf-supplementary', 'epub-reader', 'epub-invalid', 'epub-long', 'epub-styled', 'epub-zero-percentage', 'group-forbidden', 'group-partial-failure', 'group-remote-finish', 'podcast-download-failure', 'podcast-held-download-failure', 'podcast-retry-delayed-failure', 'large-cover-art', 'many-libraries', 'long-audio', 'held-sync', 'ebook-library', 'ebook-library-outage'):
                     return self.respond(400, {})
                 configuration.update(mode=mode, failed=False, reading_attempts=0, reading_rejected=False)
                 tokens.update(renewals=0, revoked=set(), refresh_delay=0)
@@ -626,6 +647,11 @@ def make_server(port=18765, prefix='/abs', scenario='baseline', auth_mode='moder
                         position = 6 if account['username'] == 'qa' else 2
                         progress_by_user[account['id']][('book-0', None)].update(currentTime=position, duration=book_duration, progress=position / book_duration, isFinished=False, lastUpdate=0)
                         account['mediaProgress'] = list(progress_by_user[account['id']].values())
+                if mode in ('ebook-library', 'ebook-library-outage'):
+                    progress[('ebook-0', None)] = {'libraryItemId': 'ebook-0', 'episodeId': None, 'currentTime': 0, 'progress': 0, 'isFinished': False, 'ebookLocation': '2', 'ebookProgress': 0.23, 'lastUpdate': time.time() * 1000}
+                else:
+                    progress.pop(('ebook-0', None), None)
+                user['mediaProgress'] = list(progress.values())
                 if mode == 'group-remote-finish':
                     progress[('book-2', None)] = {'libraryItemId': 'book-2', 'episodeId': None, 'currentTime': 20, 'duration': 20, 'progress': 1, 'isFinished': True, 'lastUpdate': time.time() * 1000}
                     user['mediaProgress'] = list(progress.values())

@@ -51,10 +51,4 @@ import SwiftUI
         if library.mediaType == "podcast" { return "mic" }
         return reads(library) ? "book" : "headphones"
     }
-
-    func summary(_ library: Library) -> String {
-        if library.mediaType == "podcast" { return "Podcasts" }
-        if reads(library) { return "Ebooks" }
-        return kinds(library) == ["audio"] ? "Audiobooks" : "Audiobooks & reading"
-    }
 }

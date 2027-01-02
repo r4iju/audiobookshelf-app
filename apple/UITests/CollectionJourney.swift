@@ -33,7 +33,7 @@ import XCTest
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
         if podcast {
-            app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+            openLibrary("Podcasts", in: app)
         }
         let item = podcast ? "podcast" : "book-2"
         app.buttons["book-\(item)"].tap()
@@ -71,7 +71,7 @@ import XCTest
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
-        app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+        openLibrary("Podcasts", in: app)
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-podcasts"].waitForExistence(timeout: 5))
         app.buttons["group-playlist-podcasts"].tap()
@@ -116,6 +116,7 @@ import XCTest
         app.buttons["group-\(created.id)"].tap(); app.buttons["Edit playlist"].tap()
         app.buttons["move-up-book-2:"].tap(); app.buttons["Save group"].tap()
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-\(created.id)"].waitForExistence(timeout: 5))
         app.buttons["group-\(created.id)"].tap(); app.buttons["Play playlist"].tap()

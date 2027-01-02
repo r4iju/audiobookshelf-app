@@ -42,6 +42,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         app.buttons["mini-player"].tap()
@@ -140,6 +141,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         app.buttons["mini-player"].tap()
@@ -165,6 +167,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         app.buttons["mini-player"].tap()
@@ -191,6 +194,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         app.buttons["mini-player"].tap()

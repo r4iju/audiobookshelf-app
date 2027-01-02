@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "无法播放音频。请检查服务器连接，然后重新打开此项目以重试。";
 "Audio could not be prepared at this position. Check the server connection and try again." = "无法在此位置准备音频。请检查服务器连接后重试。";
 "Audio volume: {0}%" = "音量：{0}%";
-"Audiobooks" = "有声书";
-"Audiobooks & reading" = "有声书与阅读";
 "Audiobookshelf server {0} in review" = "Audiobookshelf 服务器 {0} 年度回顾";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "可用的文件和未解决的记录会继续保存，包括此 App 暂时无法打开的格式。";
 "Available offline" = "可离线使用";
@@ -64,12 +62,10 @@
 "Change library" = "更改媒体库";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "无法完成更改。部分成员更改可能已保存。{0}";
 "Chapter progress" = "章节进度";
-"Choose a library to get started." = "选择一个媒体库以开始使用。";
 "Choose export" = "选择导出文件";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "请选择完整的导出包或包含 archive.json 的文件夹。未完成的导出无法导入。";
 "Choose the feedback for playback controls and library actions." = "选择播放控制和媒体库操作的反馈方式。";
 "Choose titles" = "选择项目";
-"Choosing a library" = "正在选择媒体库";
 "Clear" = "清除";
 "Clear events?" = "要清除日志吗？";
 "Close reader" = "关闭阅读器";
@@ -79,6 +75,7 @@
 "Connect to your library" = "连接到你的媒体库";
 "Connection" = "连接";
 "Contacting your server…" = "正在联系你的服务器…";
+"Continue" = "继续";
 "Continue reading" = "继续阅读";
 "Continuous" = "连续";
 "Copied" = "已拷贝";
@@ -138,16 +135,19 @@
 "Filters" = "筛选条件";
 "Find your next listen." = "寻找你下一部想听的作品。";
 "Find your next read." = "寻找下一本好书。";
+"Finished" = "已完成";
 "Fit page" = "适合整页";
 "Fit width" = "适合宽度";
 "For example, {0}" = "例如：{0}";
 "Format" = "格式";
 "Forward {0} seconds" = "快进 {0} 秒";
+"From your library" = "来自你的媒体库";
 "Go to page" = "前往页面";
 "Green" = "绿色";
 "Group actions" = "分组操作";
 "Highlight" = "高亮";
 "Highlights" = "精彩回顾";
+"Home" = "首页";
 "Idle" = "空闲";
 "Import data" = "导入数据";
 "Import needs {0}; {1} is available. Free space and retry." = "导入需要 {0}，当前可用 {1}。请释放空间后重试。";
@@ -162,6 +162,7 @@
 "Larger text" = "放大文字";
 "Last page in chapter" = "本章最后一页";
 "Letter spacing" = "字间距";
+"Library" = "媒体库";
 "Listen on the big screen" = "在大屏幕上收听";
 "Listening" = "收听";
 "Listening could not be saved on this device: {0}" = "无法在此设备上保存收听记录：{0}";
@@ -262,7 +263,6 @@
 "Queued" = "已排队";
 "Queueing on your server…" = "正在服务器上排队…";
 "Read" = "阅读";
-"Read Now" = "立即阅读";
 "Read {0}" = "阅读 {0}";
 "Reading" = "阅读";
 "Reading could not be saved on this device: {0}" = "无法在此设备上保存阅读进度：{0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "正在存储更改…";
 "Saving your progress…" = "正在存储你的进度…";
 "Scroll" = "滚动";
+"Search all your libraries." = "搜索你的所有媒体库。";
 "Search podcasts" = "搜索播客";
 "Search this book" = "在本书中搜索";
 "Searching your library…" = "正在搜索你的媒体库…";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "本章还剩 {0} 页";
 "{0} podcast minutes" = "{0} 分钟播客";
 "{0} podcasts" = "{0} 个播客";
+"{0} remaining" = "剩余 {0}";
 "{0} seconds" = "{0} 秒";
 "{0} server year in review" = "服务器 {0} 年度回顾";
 "{0} title finished" = "已听完 {0} 个项目";

@@ -12,6 +12,25 @@ import XCTest
         return cell.exists ? cell : app.buttons[name].firstMatch
     }
 
+    /// Opens Library, and one library in it when named. The app starts on Home.
+    func openLibrary(_ name: String? = nil, in app: XCUIApplication) {
+        let tab = mainDestination("Library", in: app)
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        tab.tap()
+        guard let name else { return }
+        let segment = app.segmentedControls.buttons[name], menu = app.buttons["library-menu"]
+        XCTAssertTrue(segment.waitForExistence(timeout: 10) || menu.exists)
+        if segment.exists { segment.tap() } else { menu.tap(); app.buttons[name].firstMatch.tap() }
+    }
+
+    /// iPad's bar moves the tools that do not fit into a menu of its own.
+    func openLibraryTool(_ name: String, in app: XCUIApplication) {
+        let tool = app.buttons[name].firstMatch, more = app.buttons["TopOverflowBarButtonItem"]
+        XCTAssertTrue(tool.waitForExistence(timeout: 5) || more.exists)
+        if !tool.exists { more.tap() }
+        tool.tap()
+    }
+
     func librarySearchField(_ app: XCUIApplication) -> XCUIElement {
         let field = app.searchFields["library-search"]
         return field.exists ? field : app.searchFields.firstMatch
@@ -86,14 +105,14 @@ import XCTest
         password.typeText("qa")
         dismissConnectionKeyboard(app)
         app.buttons["connect"].tap()
-        XCTAssertTrue(app.buttons["library-books"].waitForExistence(timeout: 10), app.staticTexts["connection-error"].exists ? app.staticTexts["connection-error"].firstMatch.label : app.debugDescription)
-        app.buttons["library-books"].tap()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10), app.staticTexts["connection-error"].exists ? app.staticTexts["connection-error"].firstMatch.label : app.debugDescription)
+        openLibrary(in: app)
         guard verifyRestoration else { return }
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10))
+        openLibrary(in: app)
         XCTAssertFalse(app.secureTextFields["password"].exists)
     }
 

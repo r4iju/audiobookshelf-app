@@ -64,6 +64,10 @@ struct BookDetails: View {
         self.item = item; self.catalog = catalog; self.progress = progress; self.episode = episode
     }
 
+    init(entry: ShelfEntry) {
+        self.init(item: entry.item, catalog: entry.catalog, progress: entry.progress, episode: entry.item.recentEpisode)
+    }
+
     private func details(table: FoldSplit?) -> some View {
         ShelfList {
             Section {

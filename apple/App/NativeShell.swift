@@ -2,20 +2,20 @@ import SwiftUI
 
 /// Navigation owns its selection independently of the playback and account stores.
 private enum ShellDestination: String, CaseIterable, Identifiable {
-    case listenNow, library, downloads, search, settings
+    case home, library, downloads, search, settings
     var id: String { rawValue }
-    func title(reads: Bool) -> String {
+    var title: String {
         switch self {
-        case .listenNow: return reads ? "Read Now" : "Listen Now"
+        case .home: return "Home"
         case .library: return "Library"
         case .downloads: return "Downloads"
         case .search: return "Search"
         case .settings: return "Settings"
         }
     }
-    func symbol(reads: Bool) -> String {
+    var symbol: String {
         switch self {
-        case .listenNow: return reads ? "book" : "headphones"
+        case .home: return "house"
         case .library: return "books.vertical"
         case .downloads: return "arrow.down.circle"
         case .search: return "magnifyingglass"
@@ -24,38 +24,31 @@ private enum ShellDestination: String, CaseIterable, Identifiable {
     }
 }
 
+/// Home and Search cover every library of the account. Library shows one at a time.
 struct NativeShell: View {
     @EnvironmentObject private var connection: ConnectionStore
-    let library: Library
-    var body: some View { NativeShellNavigation(api: connection.api, library: library) }
-}
-
-private struct NativeShellNavigation: View {
-    @EnvironmentObject private var connection: ConnectionStore
+    @EnvironmentObject private var realtime: NativeRealtime
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @ObservedObject private var kinds = LibraryKinds.shared
-    @State private var selected = ShellDestination.library
-    @State private var beforeSearch = ShellDestination.library
-    let api: APIClient
-    let library: Library
+    @State private var selected = ShellDestination.home
+    @State private var beforeSearch = ShellDestination.home
+    @StateObject private var catalogs: LibraryCatalogs
     @StateObject private var search: LibrarySearchStore
 
-    init(api: APIClient, library: Library) {
-        self.api = api
-        self.library = library
-        _search = StateObject(wrappedValue: LibrarySearchStore(catalog: CatalogStore(api: api, library: library)))
+    init(catalogs: @autoclosure @escaping () -> LibraryCatalogs) {
+        _catalogs = StateObject(wrappedValue: catalogs())
+        _search = StateObject(wrappedValue: LibrarySearchStore())
     }
 
-    private var reads: Bool { kinds.reads(library) }
-
     var body: some View {
-        shell.onReceive(connection.$screen) { screen in
-            if case .shelf(let selectedLibrary) = screen {
-                search.select(catalog: CatalogStore(api: api, library: selectedLibrary))
+        shell
+            .onReceive(connection.$libraries) { libraries in
+                catalogs.update(libraries)
+                Task { await catalogs.open() }
             }
-        }
+            .onReceive(catalogs.$browsedID.dropFirst()) { connection.browsedLibrary = $0 }
+            .onReceive(realtime.events) { catalogs.receive($0) }
     }
 
     @ViewBuilder private var shell: some View {
@@ -73,7 +66,7 @@ private struct NativeShellNavigation: View {
             PlaybackContainer(content: NavigationSplitView {
                 List {
                     ForEach(ShellDestination.allCases) { item in
-                        Button { selected = item } label: { Label(l10n(item.title(reads: reads)), systemImage: item.symbol(reads: reads)) }
+                        Button { selected = item } label: { Label(l10n(item.title), systemImage: item.symbol) }
                     }
                 }.listStyle(SidebarListStyle()).navigationTitle("Bookshelf")
             } detail: {
@@ -114,7 +107,7 @@ private struct NativeShellNavigation: View {
 
     @available(iOS 18, *) private var modernTabs: some View {
         TabView(selection: $selected) {
-            Tab(l10n(reads ? "Read Now" : "Listen Now"), systemImage: reads ? "book" : "headphones", value: .listenNow) { destination(.listenNow) }
+            Tab(l10n("Home"), systemImage: "house", value: .home) { destination(.home) }
             Tab(l10n("Library"), systemImage: "books.vertical", value: .library) { destination(.library) }
             Tab(l10n("Downloads"), systemImage: "arrow.down.circle", value: .downloads) { destination(.downloads) }
             Tab(l10n("Settings"), systemImage: "gearshape", value: .settings) { destination(.settings) }
@@ -127,7 +120,7 @@ private struct NativeShellNavigation: View {
     private var legacyTabs: some View {
         TabView(selection: $selected) {
             ForEach(ShellDestination.allCases) { item in
-                destination(item).tabItem { Label(l10n(item.title(reads: reads)), systemImage: item.symbol(reads: reads)) }.tag(item)
+                destination(item).tabItem { Label(l10n(item.title), systemImage: item.symbol) }.tag(item)
             }
         }
     }
@@ -141,13 +134,13 @@ private struct NativeShellNavigation: View {
         #if ABS_SDK_26
         if usesInlineSearch {
             NativeNavigation {
-                LibrarySearch(search: search, presentation: .inline {
+                LibrarySearch(catalogs: catalogs, search: search, presentation: .inline {
                     search.query = ""
                     selected = beforeSearch
-                }).id(library.id)
+                })
             }
-        } else if #available(iOS 26, *) {
-            NativeNavigation { LibrarySearch(search: search, presentation: .tab).id(library.id) }
+        } else if #available(iOS 26, *), UIDevice.current.userInterfaceIdiom == .phone {
+            NativeNavigation { LibrarySearch(catalogs: catalogs, search: search, presentation: .tab) }
                 .searchable(text: $search.query, isPresented: $search.presented, prompt: Text(l10n("Search")).foregroundColor(ShelfStyle.secondaryText))
                 .onSubmit(of: .search, search.submit)
         } else { legacySearchDestination }
@@ -157,7 +150,7 @@ private struct NativeShellNavigation: View {
     }
 
     private var legacySearchDestination: some View {
-        NativeNavigation { LibrarySearch(search: search).id(library.id) }
+        NativeNavigation { LibrarySearch(catalogs: catalogs, search: search) }
     }
 
     private func destination(_ item: ShellDestination) -> some View {
@@ -167,9 +160,14 @@ private struct NativeShellNavigation: View {
     @ViewBuilder private func destinationContent(_ item: ShellDestination) -> some View {
         switch item {
         case .library:
-            NativeNavigation { CatalogShelf(api: api, library: library) }.id(library.id)
-        case .listenNow:
-            NativeNavigation { CatalogShelf(api: api, library: library, listenNow: true) }.id(library.id)
+            NativeNavigation { LibraryBrowser(catalogs: catalogs) }
+        case .home:
+            NativeNavigation {
+                HomeView(catalogs: catalogs) { catalog in
+                    catalogs.browse(catalog.id)
+                    selected = .library
+                }
+            }
         case .downloads: DownloadsView(openLibrary: { selected = .library })
         case .search:
             searchDestination

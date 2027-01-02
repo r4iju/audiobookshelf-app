@@ -15,14 +15,14 @@ Ship reviewed Apple source and private device candidates only after both functio
 ## User Stories
 
 1. As an iPhone listener, I want main destinations visible in native navigation, so that I can browse without hunting through an account menu.
-2. As a listener, I want Listen Now to show my continuing books and podcast episodes, so that I can resume quickly.
-3. As a listener, I want Library to make the selected library clear, so that I know which catalog I am browsing.
+2. As a listener, I want Home to show the audiobooks, ebooks and podcast episodes I am in, from all my libraries, so that I can resume quickly.
+3. As a listener, I want Library to show my libraries side by side, each keeping its place, so that I know which catalog I am browsing.
 4. As a listener, I want to change libraries through a clear library control, so that I can move between books and podcasts.
 5. As a listener, I want collections and playlists reachable from Library, so that saved groupings feel part of my library.
 6. As a listener, I want Downloads to be a main destination, so that offline listening remains easy to find.
 7. As a listener without a server connection, I want saved downloads to remain accessible, so that navigation does not strand my offline media.
 8. As a listener, I want Search to use familiar system search interactions, so that typing, clearing, submitting and returning behave as expected.
-9. As a listener, I want search scope to show the current library, so that results are understandable.
+9. As a listener, I want Search to cover all my libraries and group what it finds by library, so that results are understandable.
 10. As a listener, I want search results grouped by books, episodes, authors and series, so that I can scan them easily.
 11. As a listener, I want sorting, filtering and layout controls grouped by purpose, so that toolbars stay clear.
 12. As a listener, I want cover grids and list rows to share consistent metadata hierarchy, so that I recognize the same title across screens.
@@ -65,9 +65,9 @@ Ship reviewed Apple source and private device candidates only after both functio
 ## Implementation Decisions
 
 - Scope is the existing iPhone/iPad and Apple TV products. This is a presentation and navigation replacement; domain stores, media delivery, synchronization, persistence and compatible server contracts remain authoritative. No schema or server API changes are planned.
-- iPhone uses five stable native destinations: Listen Now, Library, Downloads, Search and Settings. Existing statistics/year in review and diagnostics are discoverable within appropriately labeled Settings groups. Account actions belong in Settings, with a contextual library chooser in Library. Collections and playlists are visible Library sections or destinations, not account-menu entries.
+- iPhone uses five stable native destinations: Home, Library, Downloads, Search and Settings. Existing statistics/year in review and diagnostics are discoverable within appropriately labeled Settings groups. Account actions belong in Settings. Collections and playlists are visible Library sections or destinations, not account-menu entries.
 - iPad presents those same destinations in a native adaptive sidebar and detail layout. Navigation state is owned by the app shell, separately from playback state. Switching destinations preserves relevant selections; resizing between sidebar and compact navigation preserves the current detail and returns to the same catalog position. Use availability-appropriate native tab/sidebar APIs rather than drawing a substitute tab bar.
-- Library and Search use the selected server library and expose that scope clearly. Downloads remains available through server failure and reauthentication. Saved account/server identity continues to delimit cached content; changing navigation does not mix accounts or invent new persistence keys for existing data.
+- Libraries are together where a title is picked up or looked for, and separate where they are browsed. Home and Search cover every library. Library shows one at a time, chosen at the top of the page, and each keeps its own order, filter and position. Signing in asks for no library. Downloads remains available through server failure and reauthentication. Saved account/server identity continues to delimit cached content; changing navigation does not mix accounts or invent new persistence keys for existing data.
 - Apple TV has a bounded native shell: Listen Now, Library, Search, Now Playing when applicable, and Settings. Library selection happens inside Library rather than creating one top-level tab per server library. Preserve any existing multi-library search scope, remote Play/Pause, Back and focus restoration. Do not introduce mobile-only offline features to TV.
 - Replace the fixed-height, manually embedded mobile search wrapper with system-managed search attached to its native destination. Preserve debounce, keyboard submission, clear/cancel, result pagination, localization and accessible identity. Search and result navigation must work through keyboard appearance, dismissal and destination changes.
 - Define a coherent hierarchy for cover grids, list rows, continue-listening items, detail headers, episode rows, forms and empty/error states. Use semantic text styles, system colors and platform spacing conventions. Content-specific grids remain custom where useful, with adaptive sizing and shared composition. Every remaining custom layout must serve a content or interaction need rather than reproduce system chrome.

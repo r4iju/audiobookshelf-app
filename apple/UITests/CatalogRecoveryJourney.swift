@@ -14,7 +14,7 @@ import XCTest
         let chapter = app.staticTexts["Opening"]
         for _ in 0..<5 where !chapter.exists { app.swipeUp() }
         XCTAssertTrue(chapter.exists)
-        app.navigationBars.buttons["Audiobooks"].tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Show list"].tap()
         XCTAssertTrue(app.buttons["book-book-0"].exists)
         let requests = try await fixtureRequests()
@@ -39,7 +39,7 @@ import XCTest
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs")
         // Reconfigure after relaunch so the request under test owns this failure.
         try await FixtureControl.configure("catalog-error")
-        app.buttons["Library actions"].tap()
+        openLibraryTool("Library actions", in: app)
         app.buttons["Refresh"].tap()
         let retry = app.buttons["Try again"]
         XCTAssertTrue(retry.waitForExistence(timeout: 5))

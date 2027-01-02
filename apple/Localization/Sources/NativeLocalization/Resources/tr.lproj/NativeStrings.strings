@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Ses oynatılamadı. Sunucu bağlantısını kontrol edin, sonra yeniden denemek için bu öğeyi tekrar açın.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Ses bu konumda hazırlanamadı. Sunucu bağlantısını kontrol edip yeniden deneyin.";
 "Audio volume: {0}%" = "Ses düzeyi: %{0}";
-"Audiobooks" = "Sesli kitaplar";
-"Audiobooks & reading" = "Sesli kitaplar ve okuma";
 "Audiobookshelf server {0} in review" = "Audiobookshelf sunucusu {0} yıl değerlendirmesi";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Bu uygulamanın henüz açamadığı biçimler dahil, mevcut dosyalar ve çözümlenmemiş kayıtlar kayıtlı kalır.";
 "Available offline" = "Çevrimdışı kullanılabilir";
@@ -64,12 +62,10 @@
 "Change library" = "Kütüphaneyi değiştir";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Değişiklikler tamamlanamadı. Bazı üyelik değişiklikleri zaten kaydedilmiş olabilir. {0}";
 "Chapter progress" = "Bölüm ilerlemesi";
-"Choose a library to get started." = "Başlamak için bir kütüphane seçin.";
 "Choose export" = "Dışa aktarmayı seç";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Tam dışa aktarma paketini veya archive.json dosyasını içeren klasörü seçin. Tamamlanmamış bir dışa aktarma içe aktarılamaz.";
 "Choose the feedback for playback controls and library actions." = "Oynatma denetimleri ve kütüphane işlemleri için geri bildirimi seçin.";
 "Choose titles" = "Başlıkları seç";
-"Choosing a library" = "Kütüphane seçiliyor";
 "Clear" = "Temizle";
 "Clear events?" = "Kayıtlar temizlensin mi?";
 "Close reader" = "Okuyucuyu kapat";
@@ -80,6 +76,7 @@
 "Connect to your library" = "Kütüphanenize bağlanın";
 "Connection" = "Bağlantı";
 "Contacting your server…" = "Sunucunuzla iletişim kuruluyor…";
+"Continue" = "Devam et";
 "Continue reading" = "Okumaya devam et";
 "Continuous" = "Sürekli";
 "Copied" = "Kopyalandı";
@@ -141,16 +138,19 @@
 "Filters" = "Filtreler";
 "Find your next listen." = "Sıradaki dinleyeceğinizi bulun.";
 "Find your next read." = "Sıradaki kitabını bul.";
+"Finished" = "Bitirildi";
 "Fit page" = "Sayfanın tamamı";
 "Fit width" = "Genişliğe sığdır";
 "For example, {0}" = "Örneğin, {0}";
 "Format" = "Biçim";
 "Forward {0} seconds" = "{0} saniye ileri";
+"From your library" = "Kütüphanenizden";
 "Go to page" = "Sayfaya git";
 "Green" = "Yeşil";
 "Group actions" = "Grup işlemleri";
 "Highlight" = "Vurgula";
 "Highlights" = "Öne çıkanlar";
+"Home" = "Ana Sayfa";
 "Idle" = "Boşta";
 "Import data" = "Verileri içe aktar";
 "Import needs {0}; {1} is available. Free space and retry." = "İçe aktarma için {0} gerekiyor; kullanılabilir alan {1}. Yer açıp yeniden deneyin.";
@@ -165,6 +165,7 @@
 "Larger text" = "Daha büyük metin";
 "Last page in chapter" = "Bölümün son sayfası";
 "Letter spacing" = "Harf aralığı";
+"Library" = "Kütüphane";
 "Listen on the big screen" = "Büyük ekranda dinleyin";
 "Listening" = "Dinleme";
 "Listening could not be saved on this device: {0}" = "Dinleme bu cihaza kaydedilemedi: {0}";
@@ -266,7 +267,6 @@
 "Queued" = "Sırada";
 "Queueing on your server…" = "Sunucunuzda sıraya alınıyor…";
 "Read" = "Oku";
-"Read Now" = "Şimdi oku";
 "Read {0}" = "Oku: {0}";
 "Reading" = "Okuma";
 "Reading could not be saved on this device: {0}" = "Okuma bu cihaza kaydedilemedi: {0}";
@@ -322,6 +322,7 @@
 "Saving changes…" = "Değişiklikler kaydediliyor…";
 "Saving your progress…" = "İlerlemeniz kaydediliyor…";
 "Scroll" = "Kaydırma";
+"Search all your libraries." = "Tüm kütüphanelerinizde arayın.";
 "Search podcasts" = "Podcast ara";
 "Search this book" = "Bu kitapta ara";
 "Searching your library…" = "Kütüphaneniz aranıyor…";
@@ -569,6 +570,7 @@
 "{0} pages left in chapter" = "Bölümde {0} sayfa kaldı";
 "{0} podcast minutes" = "{0} dakika podcast";
 "{0} podcasts" = "{0} podcast";
+"{0} remaining" = "{0} kaldı";
 "{0} seconds" = "{0} saniye";
 "{0} server year in review" = "{0} sunucu yıl değerlendirmesi";
 "{0} title finished" = "{0} başlık bitirildi";

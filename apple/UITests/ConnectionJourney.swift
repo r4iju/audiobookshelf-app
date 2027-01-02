@@ -29,7 +29,7 @@ import XCTest
         let error = app.staticTexts["connection-error"]
         XCTAssertTrue(error.waitForExistence(timeout: 10))
         XCTAssertTrue(error.label.contains("certificate") || error.label.contains("TLS"))
-        XCTAssertFalse(app.buttons["library-books"].exists)
+        XCTAssertFalse(app.navigationBars["Home"].exists)
     }
 
     func testBrowsePaginatedBooksAndExpandedMetadata() {
@@ -37,7 +37,6 @@ import XCTest
         let app = XCUIApplication()
         let firstBook = app.buttons["book-book-0"]
         XCTAssertTrue(firstBook.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Continue listening"].exists)
         capture("native-catalog")
         firstBook.tap()
         XCTAssertTrue(app.staticTexts["Narrated by QA Narrator"].waitForExistence(timeout: 10))
@@ -47,7 +46,7 @@ import XCTest
         XCTAssertTrue(opening.exists)
         XCTAssertTrue(next.exists)
         capture("native-book-details")
-        app.navigationBars.buttons["Audiobooks"].tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         let lastBook = app.buttons["book-book-60"]
         for _ in 0..<20 {
             if lastBook.exists { break }
@@ -59,14 +58,15 @@ import XCTest
     }
 
     @MainActor
-    func testContinueListeningIncludesBookOutsideFirstCatalogPage() async throws {
+    func testHomeContinuesABookOutsideTheFirstCatalogPage() async throws {
         let cursor = try await fixtureRequests().count
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs")
         let app = XCUIApplication()
+        mainDestination("Home", in: app).tap()
         let continuing = app.buttons["continue-book-60"]
         XCTAssertTrue(continuing.waitForExistence(timeout: 10))
         let requests = try await fixtureRequests()
-        XCTAssertFalse(requests.dropFirst(cursor).contains { $0.path == "/api/libraries/books/items" && $0.page == "1" }, "Continue Listening must not depend on eagerly fetching subsequent catalog pages")
+        XCTAssertFalse(requests.dropFirst(cursor).contains { $0.path == "/api/libraries/books/items" && $0.page == "1" }, "Home must not depend on eagerly fetching subsequent catalog pages")
         continuing.tap()
         XCTAssertTrue(app.staticTexts["Stories for Tomorrow 61"].firstMatch.waitForExistence(timeout: 10))
     }

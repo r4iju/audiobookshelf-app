@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Nepavyko paleisti garso. Patikrinkite ryšį su serveriu ir dar kartą atidarykite šį elementą.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Nepavyko paruošti garso šioje vietoje. Patikrinkite ryšį su serveriu ir bandykite dar kartą.";
 "Audio volume: {0}%" = "Garsumas: {0} %";
-"Audiobooks" = "Garso knygos";
-"Audiobooks & reading" = "Audioknygos ir skaitymas";
 "Audiobookshelf server {0} in review" = "Audiobookshelf serverio {0} m. apžvalga";
 "Automatic" = "Automatiškai";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Prieinami failai ir neišspręsti įrašai lieka išsaugoti, įskaitant formatus, kurių ši programa dar negali atidaryti.";
@@ -67,12 +65,10 @@
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Nepavyko užbaigti pakeitimų. Dalis sudėties pakeitimų jau gali būti išsaugota. {0}";
 "Chapter progress" = "Skyriaus progresas";
 "Chapter track" = "Skyriaus juosta";
-"Choose a library to get started." = "Pasirinkite biblioteką, kad pradėtumėte.";
 "Choose export" = "Pasirinkti eksportą";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Pasirinkite visą eksporto paketą arba aplanką su archive.json. Nebaigto eksporto importuoti negalima.";
 "Choose the feedback for playback controls and library actions." = "Pasirinkite atsaką grojimo valdikliams ir veiksmams bibliotekoje.";
 "Choose titles" = "Pasirinkti kūrinius";
-"Choosing a library" = "Renkamasi biblioteka";
 "Clear" = "Išvalyti";
 "Clear events?" = "Išvalyti įvykius?";
 "Close reader" = "Uždaryti skaityklę";
@@ -84,6 +80,7 @@
 "Connecting…" = "Jungiamasi…";
 "Connection" = "Ryšys";
 "Contacting your server…" = "Susisiekiama su serveriu…";
+"Continue" = "Tęsti";
 "Continue Series" = "Tęsti serijas";
 "Continue reading" = "Tęsti skaitymą";
 "Continuous" = "Ištisinis";
@@ -148,6 +145,7 @@
 "Filters" = "Filtrai";
 "Find your next listen." = "Raskite, ko klausytis toliau.";
 "Find your next read." = "Raskite kitą skaitinį.";
+"Finished" = "Baigta";
 "Fit page" = "Visas puslapis";
 "Fit width" = "Pagal plotį";
 "Font" = "Šriftas";
@@ -155,12 +153,14 @@
 "Format" = "Formatas";
 "Forward interval" = "Persukimo pirmyn intervalas";
 "Forward {0} seconds" = "Pirmyn {0} s";
+"From your library" = "Iš jūsų bibliotekos";
 "Go to page" = "Eiti į puslapį";
 "Green" = "Žalia";
 "Group actions" = "Grupės veiksmai";
 "Haptic feedback" = "Haptinis atsakas";
 "Highlight" = "Paryškinti";
 "Highlights" = "Svarbiausia";
+"Home" = "Pradžia";
 "Idle" = "Neaktyvus";
 "Import data" = "Importuoti duomenis";
 "Import needs {0}; {1} is available. Free space and retry." = "Importui reikia {0}, laisva {1}. Atlaisvinkite vietos ir bandykite dar kartą.";
@@ -176,6 +176,7 @@
 "Larger text" = "Didesnis tekstas";
 "Last page in chapter" = "Paskutinis skyriaus puslapis";
 "Letter spacing" = "Tarpai tarp raidžių";
+"Library" = "Biblioteka";
 "Listen on the big screen" = "Klausykitės dideliame ekrane";
 "Listening" = "Klausymas";
 "Listening could not be saved on this device: {0}" = "Nepavyko išsaugoti klausymo šiame įrenginyje: {0}";
@@ -289,7 +290,6 @@
 "Queueing on your server…" = "Įtraukiama į serverio eilę…";
 "Random" = "Atsitiktine tvarka";
 "Read" = "Skaityti";
-"Read Now" = "Skaityti dabar";
 "Read {0}" = "Skaityti {0}";
 "Reading" = "Skaitymas";
 "Reading could not be saved on this device: {0}" = "Nepavyko išsaugoti skaitymo šiame įrenginyje: {0}";
@@ -347,6 +347,7 @@
 "Saving your progress…" = "Išsaugomas progresas…";
 "Scale elapsed time by speed" = "Praėjusį laiką skaičiuoti pagal greitį";
 "Scroll" = "Slinkimas";
+"Search all your libraries." = "Ieškokite visose savo bibliotekose.";
 "Search podcasts" = "Ieškoti tinklalaidžių";
 "Search this book" = "Ieškoti šioje knygoje";
 "Searching your library…" = "Ieškoma bibliotekoje…";
@@ -607,6 +608,7 @@
 "{0} pages left in chapter" = "Skyriuje liko puslapių: {0}";
 "{0} podcast minutes" = "Tinklalaidės: {0} min.";
 "{0} podcasts" = "Tinklalaidžių: {0}";
+"{0} remaining" = "Liko {0}";
 "{0} seconds" = "{0} s";
 "{0} server year in review" = "Serverio {0} m. apžvalga";
 "{0} title finished" = "Baigtas {0} kūrinys";

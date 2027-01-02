@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Не удалось воспроизвести аудио. Проверьте подключение к серверу и откройте этот элемент заново, чтобы повторить попытку.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Не удалось подготовить аудио с этой позиции. Проверьте подключение к серверу и повторите попытку.";
 "Audio volume: {0}%" = "Громкость: {0} %";
-"Audiobooks" = "Аудиокниги";
-"Audiobooks & reading" = "Аудиокниги и чтение";
 "Audiobookshelf server {0} in review" = "Сервер Audiobookshelf: итоги {0} года";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Доступные файлы и неразобранные записи остаются сохраненными, включая форматы, которые это приложение пока не может открыть.";
 "Available offline" = "Доступно офлайн";
@@ -64,12 +62,10 @@
 "Change library" = "Сменить библиотеку";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Не удалось завершить изменения. Часть изменений состава может быть уже сохранена. {0}";
 "Chapter progress" = "Прогресс главы";
-"Choose a library to get started." = "Выберите библиотеку, чтобы начать.";
 "Choose export" = "Выбрать экспорт";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Выберите полный пакет экспорта или папку, содержащую archive.json. Незавершенный экспорт импортировать нельзя.";
 "Choose the feedback for playback controls and library actions." = "Выберите отклик для элементов управления воспроизведением и действий в библиотеке.";
 "Choose titles" = "Выбрать произведения";
-"Choosing a library" = "Выбор библиотеки";
 "Clear" = "Очистить";
 "Clear events?" = "Очистить журнал?";
 "Close reader" = "Закрыть читалку";
@@ -79,6 +75,7 @@
 "Connect to your library" = "Подключитесь к своей библиотеке";
 "Connection" = "Подключение";
 "Contacting your server…" = "Связь с сервером…";
+"Continue" = "Продолжить";
 "Continue reading" = "Продолжить чтение";
 "Continuous" = "Непрерывно";
 "Copied" = "Скопировано";
@@ -138,16 +135,19 @@
 "Filters" = "Фильтры";
 "Find your next listen." = "Найдите, что послушать дальше.";
 "Find your next read." = "Найдите следующую книгу.";
+"Finished" = "Завершено";
 "Fit page" = "Вся страница";
 "Fit width" = "По ширине";
 "For example, {0}" = "Например, {0}";
 "Format" = "Формат";
 "Forward {0} seconds" = "Вперед на {0} с";
+"From your library" = "Из вашей библиотеки";
 "Go to page" = "Перейти к странице";
 "Green" = "Зеленый";
 "Group actions" = "Действия с группой";
 "Highlight" = "Выделить";
 "Highlights" = "Главное";
+"Home" = "Главная";
 "Idle" = "Неактивно";
 "Import data" = "Импортировать данные";
 "Import needs {0}; {1} is available. Free space and retry." = "Для импорта нужно {0}, доступно {1}. Освободите место и повторите попытку.";
@@ -162,6 +162,7 @@
 "Larger text" = "Крупнее текст";
 "Last page in chapter" = "Последняя страница главы";
 "Letter spacing" = "Интервал между буквами";
+"Library" = "Библиотека";
 "Listen on the big screen" = "Слушайте на большом экране";
 "Listening" = "Прослушивание";
 "Listening could not be saved on this device: {0}" = "Не удалось сохранить прослушивание на этом устройстве: {0}";
@@ -262,7 +263,6 @@
 "Queued" = "В очереди";
 "Queueing on your server…" = "Постановка в очередь на сервере…";
 "Read" = "Читать";
-"Read Now" = "Читать сейчас";
 "Read {0}" = "Читать {0}";
 "Reading" = "Чтение";
 "Reading could not be saved on this device: {0}" = "Не удалось сохранить чтение на этом устройстве: {0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "Сохранение изменений…";
 "Saving your progress…" = "Сохранение прогресса…";
 "Scroll" = "Прокрутка";
+"Search all your libraries." = "Ищите во всех своих библиотеках.";
 "Search podcasts" = "Поиск подкастов";
 "Search this book" = "Поиск в этой книге";
 "Searching your library…" = "Поиск в библиотеке…";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "Осталось страниц в главе: {0}";
 "{0} podcast minutes" = "Подкасты: {0} мин";
 "{0} podcasts" = "Подкастов: {0}";
+"{0} remaining" = "Осталось {0}";
 "{0} seconds" = "{0} с";
 "{0} server year in review" = "Итоги сервера за {0} год";
 "{0} title finished" = "Завершено {0} произведение";

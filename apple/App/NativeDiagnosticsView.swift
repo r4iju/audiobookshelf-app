@@ -176,8 +176,7 @@ struct NativeDiagnosticsView: View {
         switch connection.screen {
         case .connection(let error): return error == nil ? l10n("Signed out") : l10n("Failed")
         case .loading: return l10n("Connecting")
-        case .libraries: return l10n("Choosing a library")
-        case .shelf(let library): return library.name + " (" + library.mediaType + ")"
+        case .ready: return connection.libraries.map { $0.name + " (" + $0.mediaType + ")" }.joined(separator: ", ")
         }
     }
     private var playbackState: String {

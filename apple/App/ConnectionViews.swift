@@ -37,8 +37,7 @@ struct ConnectionRoot: View {
                         }
                     }.navigationTitle(l10n("Connect")).navigationBarTitleDisplayMode(.inline)
                 })
-            case .libraries(let libraries): PlaybackContainer(content: LibraryChooser(libraries: libraries))
-            case .shelf(let library): NativeShell(library: library)
+            case .ready: NativeShell(catalogs: LibraryCatalogs(api: connection.api, libraries: connection.libraries, browsed: connection.browsedLibrary))
             }
         }.background(appearance.background.edgesIgnoringSafeArea(.all))
             .sheet(isPresented: $connection.savedConnectionsPresented) { SavedConnectionsView().environmentObject(connection) }
@@ -279,52 +278,6 @@ private extension View {
             self.scrollContentBackground(.hidden).background(color).scrollDismissesKeyboard(.interactively)
         } else {
             self
-        }
-    }
-}
-
-struct LibraryChooser: View {
-    @Environment(\.nativeStrings) private var l10n
-    @Environment(\.shelfAppearance) private var appearance
-    @EnvironmentObject private var downloads: NativeDownloads
-    @EnvironmentObject private var connection: ConnectionStore
-    let libraries: [Library]
-    var body: some View {
-        NativeNavigation {
-            ShelfList {
-                if !libraries.isEmpty {
-                    Text(l10n("Choose a library to get started.")).foregroundColor(ShelfStyle.secondaryText).listRowBackground(Color.clear)
-                }
-                Section {
-                    ForEach(libraries) { library in
-                        Button { NativeHaptic.impact("library"); connection.select(library) } label: {
-                            HStack(spacing: 18) {
-                                Image(systemName: LibraryKinds.shared.symbol(library))
-                                    .font(.title2).foregroundColor(ShelfStyle.accent).frame(width: 38)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(library.name).font(.headline).foregroundColor(.primary)
-                                    let kind = l10n(LibraryKinds.shared.summary(library))
-                                    if kind != library.name { Text(kind).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
-                                }
-                                Spacer(); Image(systemName: "chevron.right").foregroundColor(ShelfStyle.secondaryText)
-                            }.padding(.vertical, 10)
-                        }.accessibilityIdentifier("library-\(library.id)")
-                    }
-                    if libraries.isEmpty { Text(l10n("No libraries are available to this account. Ask your server administrator for access.")).foregroundColor(ShelfStyle.secondaryText) }
-                }
-                InlinePageContent { accountOptions }
-            }.overlay(FacingPage { accountOptions }, alignment: .trailing)
-                .navigationTitle(l10n("Your libraries")).navigationBarTitleDisplayMode(.inline)
-        }
-    }
-
-    @ViewBuilder private var accountOptions: some View {
-        Section(header: Text(l10n("Downloads")).foregroundColor(ShelfStyle.secondaryText)) {
-            Button(l10n("Open downloads")) { downloads.presented = true }
-        }
-        Section(header: Text(l10n("Account")).foregroundColor(ShelfStyle.secondaryText)) {
-            Button(l10n("Saved connections")) { connection.refreshSavedConnections(); connection.savedConnectionsPresented = true }
-            Button(l10n("Sign out")) { NativeHaptic.impact("sign-out"); connection.signOut() }
         }
     }
 }

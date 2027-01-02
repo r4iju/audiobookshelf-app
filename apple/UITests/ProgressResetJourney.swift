@@ -87,15 +87,16 @@ import XCTest
         app.buttons["Done"].tap()
 
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["continue-book-1"].waitForExistence(timeout: 10), "Other progress stays in Continue listening")
-        XCTAssertFalse(app.buttons["continue-book-0"].exists, "The reset book leaves Continue listening")
+        mainDestination("Home", in: app).tap()
+        XCTAssertTrue(app.buttons["continue-book-1"].waitForExistence(timeout: 10), "Other progress stays on Home")
+        XCTAssertFalse(app.buttons["continue-book-0"].exists, "The reset book leaves Continue on Home")
     }
 
     func testAConfirmedEpisodeResetRemovesOnlyThatEpisodesProgress() async throws {
         try await ResetFixture.configure(fail: nil)
         connectSelectAndRestore(serverURL: Self.fixture, verifyRestoration: false)
         let app = XCUIApplication()
-        app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+        openLibrary("Podcasts", in: app)
         XCTAssertTrue(app.buttons["book-podcast"].waitForExistence(timeout: 10))
         app.buttons["book-podcast"].tap()
         let evening = app.buttons["episode-episode"]

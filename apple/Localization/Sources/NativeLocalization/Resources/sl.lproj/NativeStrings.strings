@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Zvoka ni bilo mogoče predvajati. Preverite povezavo s strežnikom in nato znova odprite ta element.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Zvoka na tem mestu ni bilo mogoče pripraviti. Preverite povezavo s strežnikom in poskusite znova.";
 "Audio volume: {0}%" = "Glasnost: {0} %";
-"Audiobooks" = "Zvočne knjige";
-"Audiobooks & reading" = "Zvočne knjige in branje";
 "Audiobookshelf server {0} in review" = "Leto {0} na strežniku Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Razpoložljive datoteke in nerešeni zapisi ostanejo shranjeni, vključno z zapisi, ki jih ta aplikacija še ne zna odpreti.";
 "Available offline" = "Na voljo brez povezave";
@@ -64,12 +62,10 @@
 "Change library" = "Zamenjaj knjižnico";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Sprememb ni bilo mogoče dokončati. Nekatere spremembe vsebine so morda že shranjene. {0}";
 "Chapter progress" = "Napredek poglavja";
-"Choose a library to get started." = "Za začetek izberite knjižnico.";
 "Choose export" = "Izberi izvoz";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Izberite celoten paket izvoza ali mapo z datoteko archive.json. Nedokončanega izvoza ni mogoče uvoziti.";
 "Choose the feedback for playback controls and library actions." = "Izberite odziv za kontrolnike predvajanja in dejanja v knjižnici.";
 "Choose titles" = "Izberi naslove";
-"Choosing a library" = "Izbiranje knjižnice";
 "Clear" = "Počisti";
 "Clear events?" = "Počistim dogodke?";
 "Close reader" = "Zapri bralnik";
@@ -79,6 +75,7 @@
 "Connect to your library" = "Povežite se s svojo knjižnico";
 "Connection" = "Povezava";
 "Contacting your server…" = "Vzpostavljanje stika s strežnikom …";
+"Continue" = "Nadaljuj";
 "Continue reading" = "Nadaljuj branje";
 "Continuous" = "Neprekinjeno";
 "Copied" = "Kopirano";
@@ -138,16 +135,19 @@
 "Filters" = "Filtri";
 "Find your next listen." = "Poiščite kaj novega za poslušanje.";
 "Find your next read." = "Poiščite naslednje branje.";
+"Finished" = "Dokončano";
 "Fit page" = "Cela stran";
 "Fit width" = "Prilagodi širini";
 "For example, {0}" = "Na primer {0}";
 "Format" = "Oblika";
 "Forward {0} seconds" = "Naprej za {0} s";
+"From your library" = "Iz vaše knjižnice";
 "Go to page" = "Pojdi na stran";
 "Green" = "Zelena";
 "Group actions" = "Dejanja skupine";
 "Highlight" = "Poudari";
 "Highlights" = "Poudarki";
+"Home" = "Domov";
 "Idle" = "Nedejavno";
 "Import data" = "Uvozi podatke";
 "Import needs {0}; {1} is available. Free space and retry." = "Uvoz potrebuje {0}, na voljo je {1}. Sprostite prostor in poskusite znova.";
@@ -162,6 +162,7 @@
 "Larger text" = "Večje besedilo";
 "Last page in chapter" = "Zadnja stran poglavja";
 "Letter spacing" = "Razmik med črkami";
+"Library" = "Knjižnica";
 "Listen on the big screen" = "Poslušajte na velikem zaslonu";
 "Listening" = "Poslušanje";
 "Listening could not be saved on this device: {0}" = "Poslušanja ni bilo mogoče shraniti v tej napravi: {0}";
@@ -262,7 +263,6 @@
 "Queued" = "V čakalni vrsti";
 "Queueing on your server…" = "Dodajanje v čakalno vrsto na strežniku …";
 "Read" = "Beri";
-"Read Now" = "Beri zdaj";
 "Read {0}" = "Beri: {0}";
 "Reading" = "Branje";
 "Reading could not be saved on this device: {0}" = "Branja ni bilo mogoče shraniti v tej napravi: {0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "Shranjevanje sprememb …";
 "Saving your progress…" = "Shranjevanje napredka …";
 "Scroll" = "Drsenje";
+"Search all your libraries." = "Iščite po vseh svojih knjižnicah.";
 "Search podcasts" = "Išči podcaste";
 "Search this book" = "Išči v tej knjigi";
 "Searching your library…" = "Iskanje po knjižnici …";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "Preostale strani poglavja: {0}";
 "{0} podcast minutes" = "Podcasti: {0} min";
 "{0} podcasts" = "Podcasti: {0}";
+"{0} remaining" = "Preostalo: {0}";
 "{0} seconds" = "{0} s";
 "{0} server year in review" = "Pregled leta {0} na strežniku";
 "{0} title finished" = "{0} dokončan naslov";

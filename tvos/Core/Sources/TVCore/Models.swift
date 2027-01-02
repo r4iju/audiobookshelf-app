@@ -113,6 +113,7 @@ public struct LibraryItem: Decodable, Identifiable, Hashable {
     public let isInvalid: Bool?
     public let mediaType: String
     public let media: Media
+    public let addedAt: Double?
     public var recentEpisode: Episode?
     public let libraryFiles: [LibraryFile]?
     public var supplementaryEbooks: [LibraryFile] { (libraryFiles ?? []).filter { $0.ebook != nil && $0.ino != media.ebookFile?.ino } }
@@ -378,6 +379,11 @@ public struct PersonalizedShelf: Decodable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(String.self, forKey: .id)
         type = try values.decode(String.self, forKey: .type)
-        entities = type == "book" || type == "podcast" ? try values.decode([LibraryItem].self, forKey: .entities) : []
+        switch type {
+        case "book", "podcast": entities = try values.decode([LibraryItem].self, forKey: .entities)
+        // Each entry is a podcast with the episode as its `recentEpisode`, so one podcast can appear more than once.
+        case "episode": entities = (try? values.decode([LibraryItem].self, forKey: .entities)) ?? []
+        default: entities = []
+        }
     }
 }

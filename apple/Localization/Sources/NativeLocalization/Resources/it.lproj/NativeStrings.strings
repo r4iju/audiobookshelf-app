@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Impossibile riprodurre l’audio. Controlla la connessione al server, poi riapri questo elemento per riprovare.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Impossibile preparare l’audio in questa posizione. Controlla la connessione al server e riprova.";
 "Audio volume: {0}%" = "Volume audio: {0}%";
-"Audiobooks" = "Audiolibri";
-"Audiobooks & reading" = "Audiolibri e lettura";
 "Audiobookshelf server {0} in review" = "Server Audiobookshelf: il {0} in rassegna";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "I file disponibili e i record non risolti restano salvati, inclusi i formati che questa app non può ancora aprire.";
 "Available offline" = "Disponibile offline";
@@ -64,12 +62,10 @@
 "Change library" = "Cambia biblioteca";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Impossibile completare le modifiche. Alcune aggiunte o rimozioni di titoli potrebbero essere già salvate. {0}";
 "Chapter progress" = "Progressi del capitolo";
-"Choose a library to get started." = "Scegli una biblioteca per iniziare.";
 "Choose export" = "Scegli esportazione";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Scegli il pacchetto di esportazione completo o la cartella che contiene archive.json. Un’esportazione incompleta non può essere importata.";
 "Choose the feedback for playback controls and library actions." = "Scegli il feedback per i controlli di riproduzione e le azioni della biblioteca.";
 "Choose titles" = "Scegli titoli";
-"Choosing a library" = "Scelta della biblioteca";
 "Clear" = "Cancella";
 "Clear events?" = "Cancellare i registri?";
 "Close reader" = "Chiudi lettore";
@@ -79,6 +75,7 @@
 "Connect to your library" = "Connettiti alla tua biblioteca";
 "Connection" = "Connessione";
 "Contacting your server…" = "Contatto con il server…";
+"Continue" = "Continua";
 "Continue reading" = "Continua a leggere";
 "Continuous" = "Continuo";
 "Copied" = "Copiato";
@@ -138,16 +135,19 @@
 "Filters" = "Filtri";
 "Find your next listen." = "Trova il tuo prossimo ascolto.";
 "Find your next read." = "Trova la tua prossima lettura.";
+"Finished" = "Finiti";
 "Fit page" = "Pagina intera";
 "Fit width" = "Adatta alla larghezza";
 "For example, {0}" = "Ad esempio, {0}";
 "Format" = "Formato";
 "Forward {0} seconds" = "Avanti di {0} secondi";
+"From your library" = "Dalla tua biblioteca";
 "Go to page" = "Vai alla pagina";
 "Green" = "Verde";
 "Group actions" = "Azioni del gruppo";
 "Highlight" = "Evidenzia";
 "Highlights" = "In evidenza";
+"Home" = "Home";
 "Idle" = "Inattivo";
 "Import data" = "Importa dati";
 "Import needs {0}; {1} is available. Free space and retry." = "L’importazione richiede {0}; disponibili {1}. Libera spazio e riprova.";
@@ -162,6 +162,7 @@
 "Larger text" = "Testo più grande";
 "Last page in chapter" = "Ultima pagina del capitolo";
 "Letter spacing" = "Spaziatura lettere";
+"Library" = "Biblioteca";
 "Listen on the big screen" = "Ascolta sul grande schermo";
 "Listening" = "Ascolto";
 "Listening could not be saved on this device: {0}" = "Impossibile salvare l’ascolto su questo dispositivo: {0}";
@@ -262,7 +263,6 @@
 "Queued" = "In coda";
 "Queueing on your server…" = "Messa in coda sul server…";
 "Read" = "Leggi";
-"Read Now" = "Leggi ora";
 "Read {0}" = "Leggi {0}";
 "Reading" = "Lettura";
 "Reading could not be saved on this device: {0}" = "Impossibile salvare la lettura su questo dispositivo: {0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "Salvataggio modifiche…";
 "Saving your progress…" = "Salvataggio dei progressi…";
 "Scroll" = "Scorrimento";
+"Search all your libraries." = "Cerca in tutte le tue biblioteche.";
 "Search podcasts" = "Cerca podcast";
 "Search this book" = "Cerca in questo libro";
 "Searching your library…" = "Ricerca nella biblioteca…";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "{0} pagine alla fine del capitolo";
 "{0} podcast minutes" = "{0} minuti di podcast";
 "{0} podcasts" = "{0} podcast";
+"{0} remaining" = "{0} rimanenti";
 "{0} seconds" = "{0} secondi";
 "{0} server year in review" = "Il {0} del server in rassegna";
 "{0} title finished" = "{0} titolo finito";

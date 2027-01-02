@@ -78,24 +78,21 @@
     "Filename"
   ],
   "ShellDestination.title": [
-    "Read Now",
     "Listen Now",
+    "Home",
     "Library",
     "Downloads",
     "Search",
     "Settings"
   ],
-  "CatalogShelf shelves": [
-    "Continue listening",
-    "Continue reading",
+  "HomeShelves.newest": [
     "Recently added",
-    "Finished"
+    "From your library"
   ],
-  "LibraryKinds.summary": [
-    "Podcasts",
-    "Ebooks",
-    "Audiobooks",
-    "Audiobooks & reading"
+  "LibrarySearch.invitation": [
+    "Search all your libraries.",
+    "Find your next read.",
+    "Find your next listen."
   ],
   "BookDetails.publication": [
     "Format",

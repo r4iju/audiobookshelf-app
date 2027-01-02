@@ -89,7 +89,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10))
         try await Task.sleep(nanoseconds: 3_000_000_000)
         let after = try await observed()
         XCTAssertEqual(after.reports.count, seen.reports.count, "A delivered save must not be sent again")

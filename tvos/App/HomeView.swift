@@ -37,7 +37,7 @@ struct HomeView: View {
                             Text(title(shelf)).font(.title2.weight(.semibold))
                             ScrollView(.horizontal) {
                                 LazyHStack(spacing: 48) {
-                                    ForEach(shelf.items) { item in
+                                    ForEach(shelf.items, id: \.shelfID) { item in
                                         NavigationLink(value: Route.to(item)) { ItemTile(item: item) }
                                             .buttonStyle(.card)
                                             .buttonBorderShape(.roundedRectangle(radius: 24))
