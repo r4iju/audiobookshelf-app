@@ -64,7 +64,7 @@ import XCTest
         app.terminate()
         try await FixtureControl.configure("remote-rewind")
         app.launch()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 10))
         try await FixtureControl.configure("offline-library")
         app.terminate(); app.launch()
         app.buttons["Open downloads"].firstMatch.tap(); app.buttons["offline-book-0"].tap(); app.buttons["Play offline"].tap()

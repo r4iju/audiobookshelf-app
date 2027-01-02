@@ -43,8 +43,7 @@ struct CatalogFilterOptions: View {
         Task { do { data = try await catalog.api.filters(libraryID: catalog.library.id) } catch { self.error = ConnectionStore.recovery(for: error) } }
     }
     private var canAccessExplicitContent: Bool {
-        if case .content(let content) = catalog.state { return content.user.permissions.accessExplicitContent == true }
-        return false
+        catalog.user?.permissions.accessExplicitContent == true
     }
     private func select(_ filter: String?) { NativeHaptic.impact("filter"); presented = false; Task { await catalog.changeFilter(filter) } }
     private func option(_ title: String, group: String, value: String) -> some View {

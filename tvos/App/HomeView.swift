@@ -37,7 +37,7 @@ struct HomeView: View {
                             Text(title(shelf)).font(.title2.weight(.semibold))
                             ScrollView(.horizontal) {
                                 LazyHStack(spacing: 48) {
-                                    ForEach(shelf.items) { item in
+                                    ForEach(shelf.items, id: \.shelfID) { item in
                                         NavigationLink(value: Route.to(item)) { ItemTile(item: item) }
                                             .buttonStyle(.card)
                                             .buttonBorderShape(.roundedRectangle(radius: 24))
@@ -65,7 +65,7 @@ struct HomeView: View {
         case "continue-listening": name = l10n("Continue Listening")
         case "continue-series": name = l10n("Continue Series")
         case "recently-added": name = l10n("Recently Added")
-        case "listen-again": name = l10n("Listen Again")
+        case "listen-again", "recently-finished": name = l10n("Listen Again")
         case "discover": name = l10n("Discover")
         case "newest-episodes", "episodes-recently-added": name = l10n("Newest Episodes")
         default: name = shelf.shelfID.split(separator: "-").map { $0.capitalized }.joined(separator: " ")

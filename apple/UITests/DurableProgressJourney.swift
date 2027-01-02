@@ -37,6 +37,7 @@ import XCTest
         try await FixtureControl.configure("newer-remote")
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         // A separate HTTP consumer signs in and opens a stream after journal recovery.
         // Its position comes from the server, independently of the native player's UI state.
@@ -46,6 +47,7 @@ import XCTest
         XCTAssertTrue(observations.reports.contains { $0.path == "/api/session/local-all" && $0.currentTime >= 14 && $0.timeListened > 0 })
         app.terminate()
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         let afterRestart = try await fixtureObservations()
         XCTAssertEqual(afterRestart.reports.filter { $0.path == "/api/session/local-all" }.count,
@@ -137,6 +139,7 @@ import XCTest
         try await FixtureControl.configure("baseline")
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         let firstBook = app.buttons["book-book-0"]
         XCTAssertTrue(firstBook.waitForExistence(timeout: 10))
         firstBook.tap()

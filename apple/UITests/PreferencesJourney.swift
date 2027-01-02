@@ -217,7 +217,7 @@ import XCTest
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
-        app.buttons["Filter library"].tap(); app.buttons["Progress"].tap(); app.buttons["Not finished"].tap()
+        openLibraryTool("Filter library", in: app); app.buttons["Progress"].tap(); app.buttons["Not finished"].tap()
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 8))
         app.buttons["book-book-0"].tap(); app.buttons["Mark finished"].tap()
         app.alerts["Mark book finished?"].buttons["Mark finished"].tap()
@@ -246,13 +246,14 @@ import XCTest
         XCTAssertTrue(app.buttons["Mark unfinished"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["mini-pause-playback"].exists, "Close matching listening before explicit completion")
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap()
         XCTAssertTrue(app.buttons["Mark unfinished"].waitForExistence(timeout: 8))
         app.buttons["Mark unfinished"].tap()
         XCTAssertTrue(app.buttons["Mark finished"].waitForExistence(timeout: 8))
         let now = changes(try await fixtureRequests())
         XCTAssertEqual(now - earlier, 2)
-        app.terminate(); app.launch(); app.buttons["book-book-0"].tap()
+        app.terminate(); app.launch(); openLibrary(in: app); app.buttons["book-book-0"].tap()
         XCTAssertTrue(app.buttons["Mark finished"].waitForExistence(timeout: 8))
     }
     func testThemeAndHapticPreferencesPersistAndRemainAvailableAfterRelaunch() async throws {
@@ -310,13 +311,15 @@ import XCTest
         app.buttons["Show list"].tap()
         XCTAssertTrue(app.buttons["Show covers"].exists)
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["Show covers"].waitForExistence(timeout: 10), "The chosen list presentation must survive relaunch")
         guard app.buttons["Show covers"].exists else { return }
-        app.buttons["Change library"].tap()
-        app.buttons["library-podcasts"].tap()
+        openLibrary("Podcasts", in: app)
         XCTAssertTrue(app.buttons["Show covers"].waitForExistence(timeout: 10), "The device display preference must also apply to another library")
+        XCTAssertFalse(app.buttons["book-book-0"].exists, "The library behind must not be reachable")
         app.buttons["Show covers"].tap()
         app.terminate(); app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["Show list"].waitForExistence(timeout: 10))
     }
 }

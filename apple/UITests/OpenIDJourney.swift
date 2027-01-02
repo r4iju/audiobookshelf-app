@@ -41,6 +41,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
     }
 
@@ -62,7 +63,7 @@ import XCTest
         approve.tap()
         XCTAssertTrue(app.staticTexts["connection-error"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["connection-error"].label.contains("could not be verified"))
-        XCTAssertFalse(app.buttons["library-books"].exists)
+        XCTAssertFalse(app.navigationBars["Home"].exists)
         let callbacksAfter = try await fixtureRequests().filter { $0.path == "/auth/openid/callback" }.count
         XCTAssertEqual(callbacksAfter, callbacksBefore)
         app.terminate()
@@ -94,12 +95,13 @@ import XCTest
         XCTAssertTrue(approve.waitForExistence(timeout: 15), browser.debugDescription)
         guard approve.exists else { return }
         approve.tap()
-        XCTAssertTrue(app.buttons["library-books"].waitForExistence(timeout: 15))
-        app.buttons["library-books"].tap()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 15))
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
     }
 }

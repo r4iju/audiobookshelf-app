@@ -98,6 +98,7 @@ targets:
       - App/AnnotationStore.swift
       - App/ReadingStore.swift
       - App/CatalogStore.swift
+      - App/LibraryCatalogs.swift
       - App/LibraryKind.swift
       - App/WaitingWrites.swift
       - App/NativeRealtime.swift

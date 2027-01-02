@@ -27,10 +27,9 @@ import UIKit
         XCTAssertTrue(app.buttons["language-settings"].waitForExistence(timeout: 5))
         library.tap()
         XCTAssertTrue(app.buttons["play-book"].waitForExistence(timeout: 5), "Switching destinations retains the open Library detail")
-        app.navigationBars.buttons["Audiobooks"].tap()
-        app.buttons["Change library"].tap()
-        app.buttons["library-podcasts"].tap()
-        XCTAssertTrue(app.staticTexts["Podcasts"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["BackButton"].firstMatch.tap()
+        openLibrary("Podcasts", in: app)
+        XCTAssertTrue(app.buttons["book-podcast"].waitForExistence(timeout: 5))
         destination("Search", in: app).tap()
         let query = app.searchFields.firstMatch
         XCTAssertTrue(query.waitForExistence(timeout: 5), "Search uses the native system field")
@@ -39,10 +38,10 @@ import UIKit
         query.typeText("\n")
         XCTAssertTrue(app.buttons["search-episode-episode"].waitForExistence(timeout: 10))
         if app.buttons["Close"].exists { app.buttons["Close"].tap() }
-        destination("Listen Now", in: app).tap()
-        XCTAssertTrue(app.navigationBars["Listen Now"].waitForExistence(timeout: 5))
+        destination("Home", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 5))
         library.tap()
-        XCTAssertTrue(app.staticTexts["Podcasts"].firstMatch.exists, "The selected library remains shared across destinations: " + app.debugDescription)
+        XCTAssertTrue(app.buttons["book-podcast"].waitForExistence(timeout: 5), "Library keeps the library last looked at: " + app.debugDescription)
         capture("Native Library selected podcast")
     }
 }

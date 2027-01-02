@@ -91,7 +91,7 @@ import XCTest
         app.navigationBars.buttons.firstMatch.tap()
 
         app.terminate(); app.launchArguments = Self.english; app.launch()
-        XCTAssertTrue(destination("Jetzt hören", in: app).waitForExistence(timeout: 10), "Native destinations must follow the chosen language, not the device")
+        XCTAssertTrue(destination("Bibliothek", in: app).waitForExistence(timeout: 10), "Native destinations must follow the chosen language, not the device")
         open("Settings", in: app)
         revealSettingsRow("appearance-settings", in: app)
         app.buttons["appearance-settings"].tap()
@@ -107,7 +107,7 @@ import XCTest
     func testDeviceLanguageAppliesUntilAnExplicitChoiceIsSaved() async throws {
         try await Self.configure("baseline")
         let french = ["-AppleLanguages", "(fr-FR)", "-AppleLocale", "fr_FR"]
-        connectSelectAndRestore(serverURL: Self.server, verifyRestoration: false, arguments: french)
+        connect(serverURL: Self.server, arguments: french)
         let app = XCUIApplication()
         open("Settings", in: app)
         revealSettingsRow("language-settings", in: app)
@@ -271,9 +271,10 @@ import XCTest
         expectHaptic("layout", "medium", in: app)
         app.buttons["Sort library"].tap(); app.buttons["Title Z–A"].tap()
         expectHaptic("sort", "medium", in: app)
-        app.buttons["Filter library"].tap(); app.buttons["All titles"].tap()
+        openLibraryTool("Filter library", in: app); app.buttons["All titles"].tap()
         expectHaptic("filter", "medium", in: app)
-        // Title Z–A moved the first book to the end of the catalog; Continue listening still offers it.
+        // Title Z–A moved the first book to the end of the catalog; Home still offers it.
+        destination("Home", in: app).tap()
         app.buttons["continue-book-0"].tap(); app.buttons["play-book"].tap()
         expectHaptic("play", "medium", in: app)
         app.buttons["mini-player"].tap()

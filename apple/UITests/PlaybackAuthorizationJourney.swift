@@ -105,7 +105,7 @@ import XCTest
         password.typeText("qa")
         let requestsBeforeSignIn = try await observed().requests.count
         app.buttons["connect"].tap()
-        XCTAssertTrue(app.staticTexts["Audiobooks"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 15))
 
         // Signing in delivers the held listening at the stopped position and does not start playing by itself.
         try await Task.sleep(nanoseconds: 3_000_000_000)

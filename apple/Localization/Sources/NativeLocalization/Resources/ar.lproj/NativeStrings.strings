@@ -41,8 +41,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "تعذّر تشغيل الصوت. تحقق من الاتصال بالخادم، ثم أعد فتح هذا العنصر لإعادة المحاولة.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "تعذّر تجهيز الصوت عند هذا الموضع. تحقق من الاتصال بالخادم وحاول مرة أخرى.";
 "Audio volume: {0}%" = "مستوى الصوت: {0}٪";
-"Audiobooks" = "الكتب الصوتية";
-"Audiobooks & reading" = "الكتب الصوتية والقراءة";
 "Audiobookshelf server {0} in review" = "ملخص عام {0} لخادم Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "تبقى الملفات المتاحة والسجلات غير المحسومة محفوظة، بما في ذلك التنسيقات التي لا يستطيع هذا التطبيق فتحها بعد.";
 "Available offline" = "متاح دون اتصال";
@@ -66,12 +64,10 @@
 "Change library" = "تغيير المكتبة";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "تعذّر إكمال التغييرات. ربما تم حفظ بعض تغييرات العضوية بالفعل. {0}";
 "Chapter progress" = "تقدّم الفصل";
-"Choose a library to get started." = "اختر مكتبة للبدء.";
 "Choose export" = "اختيار ملف التصدير";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "اختر حزمة التصدير الكاملة أو المجلد الذي يحتوي على archive.json. لا يمكن استيراد تصدير غير مكتمل.";
 "Choose the feedback for playback controls and library actions." = "اختر نوع الاستجابة لعناصر التحكم في التشغيل وإجراءات المكتبة.";
 "Choose titles" = "اختيار العناوين";
-"Choosing a library" = "اختيار مكتبة";
 "Clear" = "مسح";
 "Clear events?" = "هل تريد مسح السجل؟";
 "Close reader" = "إغلاق القارئ";
@@ -83,6 +79,7 @@
 "Connect to your library" = "الاتصال بمكتبتك";
 "Connection" = "الاتصال";
 "Contacting your server…" = "جارٍ التواصل مع خادمك…";
+"Continue" = "متابعة";
 "Continue reading" = "متابعة القراءة";
 "Continuous" = "متواصل";
 "Continuous scrolling" = "التمرير المستمر";
@@ -152,16 +149,19 @@
 "Filters" = "الفلاتر";
 "Find your next listen." = "اعثر على ما ستستمع إليه تاليًا.";
 "Find your next read." = "اعثر على قراءتك التالية.";
+"Finished" = "منتهٍ";
 "Fit page" = "ملاءمة الصفحة كاملة";
 "Fit width" = "ملاءمة العرض";
 "For example, {0}" = "مثلًا، {0}";
 "Format" = "التنسيق";
 "Forward {0} seconds" = "التقدّم للأمام بالثواني: {0}";
+"From your library" = "من مكتبتك";
 "Go to page" = "الانتقال إلى صفحة";
 "Green" = "أخضر";
 "Group actions" = "إجراءات المجموعة";
 "Highlight" = "تمييز";
 "Highlights" = "أبرز اللحظات";
+"Home" = "الرئيسية";
 "Idle" = "خامل";
 "Import data" = "استيراد البيانات";
 "Import needs {0}; {1} is available. Free space and retry." = "يحتاج الاستيراد إلى {0}، والمتاح {1}. حرّر بعض المساحة وأعد المحاولة.";
@@ -176,6 +176,7 @@
 "Larger text" = "نص أكبر";
 "Last page in chapter" = "آخر صفحة في الفصل";
 "Letter spacing" = "تباعد الأحرف";
+"Library" = "المكتبة";
 "License" = "الترخيص";
 "Listen Now" = "استمع الآن";
 "Listen on the big screen" = "استمع على الشاشة الكبيرة";
@@ -286,7 +287,6 @@
 "Queued" = "في قائمة الانتظار";
 "Queueing on your server…" = "جارٍ الإضافة إلى قائمة الانتظار على خادمك…";
 "Read" = "قراءة";
-"Read Now" = "اقرأ الآن";
 "Read {0}" = "قراءة {0}";
 "Reading" = "القراءة";
 "Reading could not be saved on this device: {0}" = "تعذّر حفظ القراءة على هذا الجهاز: {0}";
@@ -345,6 +345,7 @@
 "Saving changes…" = "جارٍ حفظ التغييرات…";
 "Saving your progress…" = "جارٍ حفظ تقدّمك…";
 "Scroll" = "تمرير";
+"Search all your libraries." = "ابحث في جميع مكتباتك.";
 "Search podcasts" = "البحث عن بودكاست";
 "Search this book" = "ابحث في هذا الكتاب";
 "Searching your library…" = "جارٍ البحث في مكتبتك…";
@@ -597,6 +598,7 @@
 "{0} pages left in chapter" = "الصفحات المتبقية في الفصل: {0}";
 "{0} podcast minutes" = "دقائق البودكاست: {0}";
 "{0} podcasts" = "البودكاست: {0}";
+"{0} remaining" = "متبقٍ {0}";
 "{0} seconds" = "{0} ث";
 "{0} server year in review" = "ملخص عام {0} للخادم";
 "{0} title finished" = "{0} عنوان منتهٍ";

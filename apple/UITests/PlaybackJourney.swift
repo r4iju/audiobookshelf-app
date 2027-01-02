@@ -29,7 +29,7 @@ import XCTest
         app.buttons["book-book-0"].tap()
         app.buttons["play-book"].tap()
         XCTAssertTrue(app.buttons["mini-player"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons["Audiobooks"].tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         let nextBook = app.buttons["book-book-1"]
         if !nextBook.isHittable { app.scrollViews["catalog"].swipeUp() }
         XCTAssertTrue(nextBook.isHittable)
@@ -149,7 +149,7 @@ import XCTest
         guard play.exists else { return }
         play.tap()
         XCTAssertTrue(app.buttons["mini-player"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons["Audiobooks"].tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["mini-player"].tap()
         XCTAssertTrue(app.staticTexts["File 2 of 2"].waitForExistence(timeout: 12))
         app.buttons["pause-playback"].tap()

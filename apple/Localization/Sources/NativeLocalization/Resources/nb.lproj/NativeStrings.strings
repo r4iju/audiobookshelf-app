@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Lyden kunne ikke spilles av. Sjekk tilkoblingen til tjeneren, og åpne objektet på nytt for å prøve igjen.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Lyden kunne ikke klargjøres på denne posisjonen. Sjekk tilkoblingen til tjeneren, og prøv på nytt.";
 "Audio volume: {0}%" = "Lydvolum: {0} %";
-"Audiobooks" = "Lydbøker";
-"Audiobooks & reading" = "Lydbøker og lesing";
 "Audiobookshelf server {0} in review" = "Audiobookshelf-tjeneren: året {0} oppsummert";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Tilgjengelige filer og uavklarte oppføringer forblir lagret, også formater denne appen ikke kan åpne ennå.";
 "Available offline" = "Tilgjengelig frakoblet";
@@ -64,12 +62,10 @@
 "Change library" = "Bytt bibliotek";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Endringene kunne ikke fullføres. Noen endringer i innholdet kan allerede være lagret. {0}";
 "Chapter progress" = "Kapittelets fremdrift";
-"Choose a library to get started." = "Velg et bibliotek for å komme i gang.";
 "Choose export" = "Velg eksport";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Velg den komplette eksportpakken eller mappen som inneholder archive.json. En uferdig eksport kan ikke importeres.";
 "Choose the feedback for playback controls and library actions." = "Velg tilbakemeldingen for avspillingskontroller og bibliotekhandlinger.";
 "Choose titles" = "Velg titler";
-"Choosing a library" = "Velger bibliotek";
 "Clear" = "Tøm";
 "Clear events?" = "Vil du tømme hendelsene?";
 "Close reader" = "Lukk leseren";
@@ -79,6 +75,7 @@
 "Connect to your library" = "Koble til biblioteket ditt";
 "Connection" = "Tilkobling";
 "Contacting your server…" = "Kontakter tjeneren din …";
+"Continue" = "Fortsett";
 "Continue reading" = "Fortsett å lese";
 "Continuous" = "Sammenhengende";
 "Copied" = "Kopiert";
@@ -138,16 +135,19 @@
 "Filters" = "Filtre";
 "Find your next listen." = "Finn din neste lytteopplevelse.";
 "Find your next read." = "Finn din neste bok.";
+"Finished" = "Fullført";
 "Fit page" = "Hele siden";
 "Fit width" = "Tilpass bredden";
 "For example, {0}" = "For eksempel {0}";
 "Format" = "Format";
 "Forward {0} seconds" = "{0} sekunder fremover";
+"From your library" = "Fra biblioteket ditt";
 "Go to page" = "Gå til side";
 "Green" = "Grønn";
 "Group actions" = "Gruppehandlinger";
 "Highlight" = "Uthev";
 "Highlights" = "Høydepunkter";
+"Home" = "Hjem";
 "Idle" = "Inaktiv";
 "Import data" = "Importer data";
 "Import needs {0}; {1} is available. Free space and retry." = "Importen trenger {0}; {1} er tilgjengelig. Frigjør plass, og prøv på nytt.";
@@ -162,6 +162,7 @@
 "Larger text" = "Større tekst";
 "Last page in chapter" = "Siste side i kapittelet";
 "Letter spacing" = "Bokstavavstand";
+"Library" = "Bibliotek";
 "Listen on the big screen" = "Lytt på den store skjermen";
 "Listening" = "Lytting";
 "Listening could not be saved on this device: {0}" = "Lyttingen kunne ikke lagres på denne enheten: {0}";
@@ -262,7 +263,6 @@
 "Queued" = "I kø";
 "Queueing on your server…" = "Legger i kø på tjeneren din …";
 "Read" = "Les";
-"Read Now" = "Les nå";
 "Read {0}" = "Les {0}";
 "Reading" = "Lesing";
 "Reading could not be saved on this device: {0}" = "Lesingen kunne ikke lagres på denne enheten: {0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "Lagrer endringer …";
 "Saving your progress…" = "Lagrer fremdriften din …";
 "Scroll" = "Rull";
+"Search all your libraries." = "Søk i alle bibliotekene dine.";
 "Search podcasts" = "Søk etter podcaster";
 "Search this book" = "Søk i denne boken";
 "Searching your library…" = "Søker i biblioteket ditt …";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "{0} sider igjen i kapittelet";
 "{0} podcast minutes" = "{0} podcastminutter";
 "{0} podcasts" = "{0} podcaster";
+"{0} remaining" = "{0} igjen";
 "{0} seconds" = "{0} sekunder";
 "{0} server year in review" = "Tjenerens år {0} oppsummert";
 "{0} title finished" = "{0} tittel fullført";

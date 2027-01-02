@@ -7,7 +7,7 @@ import XCTest
         let app = XCUIApplication()
         app.buttons["book-book-2"].tap(); app.buttons["Download for offline"].tap()
         app.navigationBars.buttons["BackButton"].tap()
-        app.buttons["Downloads"].tap()
+        mainDestination("Downloads", in: app).tap()
         XCTAssertTrue(app.buttons["offline-book-2"].waitForExistence(timeout: 45))
         mainDestination("Library", in: app).tap()
         app.buttons["Collections"].tap()
@@ -33,7 +33,7 @@ import XCTest
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
         if podcast {
-            app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+            openLibrary("Podcasts", in: app)
         }
         let item = podcast ? "podcast" : "book-2"
         app.buttons["book-\(item)"].tap()
@@ -43,7 +43,7 @@ import XCTest
         }
         app.buttons["Download for offline"].tap(); app.navigationBars.buttons["BackButton"].tap()
         if podcast { app.navigationBars.buttons["BackButton"].tap() }
-        app.buttons["Downloads"].tap()
+        mainDestination("Downloads", in: app).tap()
         XCTAssertTrue(app.buttons["offline-\(item)"].waitForExistence(timeout: 45))
         mainDestination("Library", in: app).tap()
         app.buttons[podcast ? "Playlists" : "Collections"].tap()
@@ -71,7 +71,7 @@ import XCTest
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
-        app.buttons["Change library"].tap(); app.buttons["library-podcasts"].tap()
+        openLibrary("Podcasts", in: app)
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-podcasts"].waitForExistence(timeout: 5))
         app.buttons["group-playlist-podcasts"].tap()
@@ -116,6 +116,7 @@ import XCTest
         app.buttons["group-\(created.id)"].tap(); app.buttons["Edit playlist"].tap()
         app.buttons["move-up-book-2:"].tap(); app.buttons["Save group"].tap()
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-\(created.id)"].waitForExistence(timeout: 5))
         app.buttons["group-\(created.id)"].tap(); app.buttons["Play playlist"].tap()

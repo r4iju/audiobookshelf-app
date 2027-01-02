@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "A hang nem játszható le. Ellenőrizze a szerverkapcsolatot, majd nyissa meg újra az elemet az újrapróbáláshoz.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "A hangot nem sikerült előkészíteni ennél a pozíciónál. Ellenőrizze a szerverkapcsolatot, és próbálja újra.";
 "Audio volume: {0}%" = "Hangerő: {0}%";
-"Audiobooks" = "Hangoskönyvek";
-"Audiobooks & reading" = "Hangoskönyvek és olvasás";
 "Audiobookshelf server {0} in review" = "Az Audiobookshelf szerver {0}. évi visszatekintése";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Az elérhető fájlok és a feloldatlan bejegyzések mentve maradnak, beleértve azokat a formátumokat is, amelyeket az app még nem tud megnyitni.";
 "Available offline" = "Offline elérhető";
@@ -64,12 +62,10 @@
 "Change library" = "Könyvtár váltása";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "A módosításokat nem sikerült befejezni. A tagság egyes módosításai már mentve lehetnek. {0}";
 "Chapter progress" = "Fejezet haladása";
-"Choose a library to get started." = "A kezdéshez válasszon egy könyvtárat.";
 "Choose export" = "Export kiválasztása";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Válassza ki a teljes exportcsomagot vagy az archive.json fájlt tartalmazó mappát. Befejezetlen export nem importálható.";
 "Choose the feedback for playback controls and library actions." = "Válassza ki a visszajelzést a lejátszásvezérlőkhöz és a könyvtárműveletekhez.";
 "Choose titles" = "Címek kiválasztása";
-"Choosing a library" = "Könyvtár kiválasztása";
 "Clear" = "Törlés";
 "Clear events?" = "Törli a naplókat?";
 "Close reader" = "Olvasó bezárása";
@@ -79,6 +75,7 @@
 "Connect to your library" = "Csatlakozás a könyvtárához";
 "Connection" = "Kapcsolat";
 "Contacting your server…" = "Kapcsolódás a szerverhez…";
+"Continue" = "Folytatás";
 "Continue reading" = "Olvasás folytatása";
 "Continuous" = "Folyamatos";
 "Copied" = "Másolva";
@@ -138,16 +135,19 @@
 "Filters" = "Szűrők";
 "Find your next listen." = "Találja meg a következő hallgatnivalóját.";
 "Find your next read." = "Találja meg következő olvasmányát.";
+"Finished" = "Befejezett";
 "Fit page" = "Teljes oldal";
 "Fit width" = "Szélességhez igazítás";
 "For example, {0}" = "Például: {0}";
 "Format" = "Formátum";
 "Forward {0} seconds" = "Előreugrás {0} másodperccel";
+"From your library" = "A könyvtáradból";
 "Go to page" = "Ugrás oldalra";
 "Green" = "Zöld";
 "Group actions" = "Csoportműveletek";
 "Highlight" = "Kiemelés";
 "Highlights" = "Kiemelések";
+"Home" = "Kezdőlap";
 "Idle" = "Tétlen";
 "Import data" = "Adatok importálása";
 "Import needs {0}; {1} is available. Free space and retry." = "Az importáláshoz {0} szükséges; {1} érhető el. Szabadítson fel tárhelyet, és próbálja újra.";
@@ -162,6 +162,7 @@
 "Larger text" = "Nagyobb szöveg";
 "Last page in chapter" = "A fejezet utolsó oldala";
 "Letter spacing" = "Betűköz";
+"Library" = "Könyvtár";
 "Listen on the big screen" = "Hallgasson a nagy képernyőn";
 "Listening" = "Hallgatás";
 "Listening could not be saved on this device: {0}" = "A hallgatást nem sikerült menteni ezen az eszközön: {0}";
@@ -262,7 +263,6 @@
 "Queued" = "Sorban áll";
 "Queueing on your server…" = "Sorba állítás a szerveren…";
 "Read" = "Olvasás";
-"Read Now" = "Olvasás most";
 "Read {0}" = "{0} olvasása";
 "Reading" = "Olvasás";
 "Reading could not be saved on this device: {0}" = "Az olvasást nem sikerült menteni ezen az eszközön: {0}";
@@ -317,6 +317,7 @@
 "Saving changes…" = "Módosítások mentése…";
 "Saving your progress…" = "Haladás mentése…";
 "Scroll" = "Görgetés";
+"Search all your libraries." = "Keresés az összes könyvtárban.";
 "Search podcasts" = "Podcastok keresése";
 "Search this book" = "Keresés ebben a könyvben";
 "Searching your library…" = "Keresés a könyvtárban…";
@@ -563,6 +564,7 @@
 "{0} pages left in chapter" = "{0} oldal van hátra a fejezetből";
 "{0} podcast minutes" = "{0} podcastperc";
 "{0} podcasts" = "{0} podcast";
+"{0} remaining" = "{0} van hátra";
 "{0} seconds" = "{0} másodperc";
 "{0} server year in review" = "A szerver {0}. évi visszatekintése";
 "{0} title finished" = "{0} befejezett cím";

@@ -9,12 +9,13 @@ import XCTest
 
     func testProgressFromAnotherClientUpdatesTheOpenShelfAndBookDetails() async throws {
         let app = try await openBooks()
+        mainDestination("Home", in: app).tap()
         XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["continue-book-3"].exists)
         try await remote(["change": "progress", "itemId": "book-3", "currentTime": 10])
-        XCTAssertTrue(app.buttons["continue-book-3"].waitForExistence(timeout: 8), "Progress saved by another client must reach Continue Listening without a manual refresh")
+        XCTAssertTrue(app.buttons["continue-book-3"].waitForExistence(timeout: 8), "Progress saved by another client must reach Home without a manual refresh")
         try await remote(["change": "progress", "itemId": "book-0", "currentTime": 15])
-        XCTAssertTrue(text(app, containing: "75% listened").waitForExistence(timeout: 8), "An existing Continue Listening card must show the other client's position")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "continue-book-0", "5 sec remaining")).firstMatch.waitForExistence(timeout: 8), "A card on Home must show the other client's position")
         app.buttons["continue-book-3"].tap()
         XCTAssertTrue(text(app, containing: "50% complete").waitForExistence(timeout: 5))
         try await remote(["change": "progress", "itemId": "book-3", "currentTime": 16])
@@ -52,6 +53,7 @@ import XCTest
 
     func testReconnectionRefreshesChangesMissedWhileDisconnected() async throws {
         let app = try await openBooks()
+        mainDestination("Home", in: app).tap()
         XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 5))
         try await waitForRealtime(userID: ownerUserID)
         try await remote(["change": "silent-progress", "itemId": "book-5", "currentTime": 4])
@@ -69,8 +71,6 @@ import XCTest
         app.textFields["username"].tap(); app.textFields["username"].typeText("qa-other")
         app.secureTextFields["password"].tap(); app.secureTextFields["password"].typeText("qa")
         app.buttons["connect"].tap()
-        XCTAssertTrue(app.buttons["library-books"].waitForExistence(timeout: 10))
-        app.buttons["library-books"].tap()
         XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 10))
         try await waitForRealtime(userID: otherUserID)
         let open = try await realtimeConnections()
@@ -91,7 +91,6 @@ import XCTest
         app.textFields["username"].tap(); app.textFields["username"].typeText("qa")
         app.secureTextFields["password"].tap(); app.secureTextFields["password"].typeText("qa")
         app.buttons["connect"].tap()
-        if app.buttons["library-books"].waitForExistence(timeout: 5) { app.buttons["library-books"].tap() }
         XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 10))
         try await remote(["change": "progress", "itemId": "book-9", "currentTime": 10])
         XCTAssertTrue(app.buttons["continue-book-9"].waitForExistence(timeout: 8), "A new sign-in to the same account must keep receiving realtime changes")
@@ -118,18 +117,17 @@ import XCTest
     func testChangesBeforeTheFirstInitAppearOnceAuthenticated() async throws {
         try await hold(true)
         let app = try await openBooks()
-        XCTAssertTrue(app.buttons["continue-book-0"].waitForExistence(timeout: 10))
         app.buttons["Playlists"].tap()
         XCTAssertTrue(app.buttons["group-playlist-evening"].waitForExistence(timeout: 5))
-        try await remote(["change": "progress", "itemId": "book-5", "currentTime": 4])
+        try await remote(["change": "item-title", "itemId": "book-1", "title": "Renamed before the init"])
         try await remote(["change": "playlist-add", "name": "Shared from elsewhere"])
         try await Task.sleep(nanoseconds: 1_500_000_000)
         XCTAssertFalse(app.buttons["group-playlist-remote"].exists, "Server 2.30 sends these before the socket is authenticated, so they are lost")
         try await hold(false)
         try await waitForRealtime(userID: ownerUserID)
         XCTAssertTrue(app.buttons["group-playlist-remote"].waitForExistence(timeout: 8), "The first init must refresh the open playlists, since 2.30 does not replay earlier events")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["continue-book-5"].waitForExistence(timeout: 8), "The first init must refresh the catalog loaded before it")
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "book-book-1", "Renamed before the init")).firstMatch.waitForExistence(timeout: 8), "The first init must refresh the catalog loaded before it")
     }
 
     func testChangesBeforeTheFirstInitAppearOnTheOpenItem() async throws {
@@ -170,6 +168,7 @@ import XCTest
         app.terminate()
         app.launchArguments = []
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         var published = false
         for _ in 0..<40 where !published {

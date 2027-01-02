@@ -2,32 +2,68 @@ import SwiftUI
 import UIKit
 
 @MainActor final class LibrarySearchStore: ObservableObject {
-    enum State { case idle, loading, results(SearchResponse), failed(String) }
+    struct Answer: Identifiable {
+        let catalog: CatalogStore
+        let response: SearchResponse
+        var id: String { catalog.id }
+    }
+    struct Failure: Identifiable {
+        let catalog: CatalogStore
+        let message: String
+        var id: String { catalog.id }
+    }
+    enum State { case idle, loading, results([Answer], [Failure]), failed(String) }
     @Published private(set) var state: State = .idle
     @Published var presented = false
     @Published var query = "" { didSet { schedule() } }
+    /// The libraries to search. A search is repeated when one joins or leaves the account.
+    var catalogs: [CatalogStore] = [] {
+        didSet {
+            guard catalogs.map(ObjectIdentifier.init) != oldValue.map(ObjectIdentifier.init) else { return }
+            answered = nil
+            if !paused { submit() }
+        }
+    }
+    enum Matches: CaseIterable {
+        case titles, episodes, authors, series, narrators, tags
+        func count(in response: SearchResponse) -> Int {
+            switch self {
+            case .titles: return response.items.count
+            case .episodes: return response.episodes?.count ?? 0
+            case .authors: return response.authors?.count ?? 0
+            case .series: return response.series?.count ?? 0
+            case .narrators: return response.narrators?.count ?? 0
+            case .tags: return response.tags?.count ?? 0
+            }
+        }
+    }
     private var pending: Task<Void, Never>?
     private var generation = UUID()
-    private var limit = 12
-    @Published private(set) var catalog: CatalogStore
-    init(catalog: CatalogStore) { self.catalog = catalog }
+    private var limit = 0
+    private var paused = false
+    /// The query `state` answers.
+    private var answered: String?
+    private var text: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Several libraries share the screen, so each starts with fewer results.
+    private var step: Int { catalogs.count > 1 ? 6 : 12 }
 
-    func select(catalog: CatalogStore) {
-        guard self.catalog.library.id != catalog.library.id else { return }
-        cancelPending()
+    /// Leaves a search unfinished until `resume`.
+    func pause() {
+        paused = true
+        pending?.cancel()
         generation = UUID()
-        self.catalog = catalog
-        presented = false
-        query = ""
-        state = .idle
+        if case .loading = state { state = .idle }
     }
-    func cancelPending() { pending?.cancel() }
-    func submit() { pending?.cancel(); pending = Task { await search() } }
+    func resume() {
+        paused = false
+        if !text.isEmpty, answered != text { submit() }
+    }
+    func submit() { pending?.cancel(); pending = Task { if !Task.isCancelled { await search() } } }
     private func schedule() {
         pending?.cancel()
-        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            generation = UUID()
-            state = .idle
+        generation = UUID()
+        if text.isEmpty {
+            state = .idle; answered = nil
             return
         }
         pending = Task {
@@ -38,19 +74,38 @@ import UIKit
     }
 
     func search(more: Bool = false) async {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let request = UUID()
+        let text = text, request = UUID()
         generation = request
-        guard !text.isEmpty else { state = .idle; return }
-        limit = more ? limit + 12 : 12
+        answered = nil
+        guard !text.isEmpty, !catalogs.isEmpty else { state = .idle; return }
+        limit = more ? limit + step : step
         state = .loading
-        do {
-            let result = try await catalog.api.search(libraryID: catalog.library.id, query: text, limit: limit)
-            guard generation == request else { return }
-            state = .results(result)
-        } catch { if generation == request { state = .failed(ConnectionStore.recovery(for: error)) } }
+        let limit = limit, catalogs = catalogs
+        let found = await withTaskGroup(of: (Int, Result<SearchResponse, Error>).self) { group in
+            for (index, catalog) in catalogs.enumerated() {
+                group.addTask { @MainActor in
+                    do { return (index, .success(try await catalog.api.search(libraryID: catalog.id, query: text, limit: limit))) }
+                    catch { return (index, .failure(error)) }
+                }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+        guard generation == request else { return }
+        var answers: [Answer] = [], failures: [Failure] = []
+        for (index, catalog) in catalogs.enumerated() {
+            switch found[index] {
+            case .success(let response)?: if !response.isEmpty { answers.append(Answer(catalog: catalog, response: response)) }
+            case .failure(let error)?: failures.append(Failure(catalog: catalog, message: ConnectionStore.recovery(for: error)))
+            case nil: break
+            }
+        }
+        answered = text
+        if failures.count == catalogs.count { state = .failed(failures[0].message) }
+        else { state = .results(answers, failures) }
     }
-    func canShowMore(_ response: SearchResponse) -> Bool { response.items.count >= limit || (response.episodes ?? []).count >= limit }
+    func canShowMore(_ answers: [Answer]) -> Bool {
+        answers.contains { answer in Matches.allCases.contains { $0.count(in: answer.response) >= limit } }
+    }
 }
 
 struct LibrarySearch: View {
@@ -64,12 +119,16 @@ struct LibrarySearch: View {
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.bookFold) private var fold
+    @ObservedObject private var kinds = LibraryKinds.shared
+    @ObservedObject var catalogs: LibraryCatalogs
     @ObservedObject var search: LibrarySearchStore
     var presentation: Presentation = .navigation
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
         systemSearch.navigationTitle(l10n("Search")).navigationBarTitleDisplayMode(.inline)
-            .onDisappear(perform: search.cancelPending)
+            .onReceive(catalogs.$all) { search.catalogs = $0 }
+            .onAppear(perform: search.resume)
+            .onDisappear(perform: search.pause)
     }
     @ViewBuilder private var systemSearch: some View {
         switch presentation {
@@ -123,7 +182,12 @@ struct LibrarySearch: View {
                     .contentMargins(.bottom, search.presented ? searchClearance : nil, for: .scrollContent)
             } else { results }
         case .navigation:
-            if #available(iOS 15, *) {
+            if #available(iOS 17.1, *) {
+                // An active field would otherwise hide the bar that holds iPad's tabs, with no other way out of Search.
+                results.searchable(text: $search.query, isPresented: $search.presented, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))
+                    .searchPresentationToolbarBehavior(.avoidHidingContent)
+                    .onSubmit(of: .search, submit)
+            } else if #available(iOS 15, *) {
                 results.searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))
                     .onSubmit(of: .search, submit)
             } else {
@@ -138,17 +202,19 @@ struct LibrarySearch: View {
         ShelfList {
             Section {
                 switch search.state {
+                case .idle where catalogs.all.isEmpty:
+                    NoLibraries()
                 case .idle:
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(l10n(search.catalog.reads ? "Find your next read." : "Find your next listen.")).font(.headline)
+                        Text(invitation).font(.headline)
                         Text(l10n("Books, podcasts, authors, series…")).foregroundColor(ShelfStyle.secondaryText)
                     }.padding(.vertical, 6)
                 case .loading:
                     ProgressView(l10n("Searching your library…")).padding(.vertical, 24).frame(maxWidth: .infinity)
                 case .failed(let error):
                     RecoveryCard(message: error, retry: submit)
-                case .results(let results):
-                    if results.isEmpty {
+                case .results(let answers, let failures):
+                    if answers.isEmpty && failures.isEmpty {
                         if shortSearch {
                             Text(l10n("No results. Try another title, author, or series."))
                                 .font(.headline).fixedSize(horizontal: false, vertical: true)
@@ -163,90 +229,117 @@ struct LibrarySearch: View {
                     }
                 }
             }
-            if case .results(let results) = search.state {
-                if !results.items.isEmpty {
-                    Section(header: itemHeading) {
-                        ForEach(results.items) { item in
-                            NavigationLink(destination: BookDetails(item: item, catalog: search.catalog, progress: nil)) {
-                                if search.presented {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(item.title).font(.headline).fixedSize(horizontal: false, vertical: true)
-                                        if !item.author.isEmpty { Text(item.author).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
-                                    }
-                                } else {
-                                    BookCard(item: item, catalog: search.catalog, listLayout: true)
-                                }
-                            }.accessibilityIdentifier("search-\(item.id)")
-                        }
+            if case .results(let answers, let failures) = search.state {
+                ForEach(answers) { answer in
+                    let found = LibrarySearchStore.Matches.allCases.filter { $0.count(in: answer.response) > 0 }
+                    ForEach(found, id: \.self) { matches in
+                        Section(header: heading(matches, in: answer.catalog, first: matches == found.first)) { rows(matches, of: answer) }
                     }
                 }
-                if !(results.episodes ?? []).isEmpty {
-                    Section(header: Text(l10n("Episodes")).foregroundColor(ShelfStyle.secondaryText)) {
-                        ForEach(results.episodes ?? []) { result in
-                            if let episode = result.libraryItem.recentEpisode {
-                                NavigationLink(destination: BookDetails(item: result.libraryItem, catalog: search.catalog, progress: nil, episode: episode)) {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(episode.title).font(.headline).foregroundColor(.primary)
-                                        Text(result.libraryItem.title).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
-                                        if let duration = episode.duration { Text(ShelfTime.describe(duration)).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
-                                    }.padding(.vertical, 4)
-                                }.accessibilityIdentifier("search-episode-\(episode.id)")
-                            }
-                        }
+                if !failures.isEmpty {
+                    Section {
+                        ForEach(failures) { failure in RecoveryCard(title: failure.catalog.library.name, message: failure.message, retry: submit) }
                     }
                 }
-                if !(results.authors ?? []).isEmpty {
-                    Section(header: Text(l10n("Authors")).foregroundColor(ShelfStyle.secondaryText)) {
-                        ForEach(results.authors ?? []) { author in
-                            relatedRow(author.name, identifier: "search-author-" + author.id, destination: RelatedAuthorView(catalog: search.catalog, authorID: author.id, name: author.name))
-                        }
-                    }
-                }
-                if !(results.series ?? []).isEmpty {
-                    Section(header: Text(l10n("Series")).foregroundColor(ShelfStyle.secondaryText)) {
-                        ForEach(results.series ?? []) { series in
-                            relatedRow(series.series.name, identifier: "search-series-" + series.id, destination: RelatedSeriesView(catalog: search.catalog, seriesID: series.id, name: series.series.name))
-                        }
-                    }
-                }
-                if !(results.narrators ?? []).isEmpty {
-                    Section(header: Text(l10n("Narrators")).foregroundColor(ShelfStyle.secondaryText)) { ForEach(results.narrators ?? []) { narrator in related(narrator.name, group: "narrators", value: narrator.name) } }
-                }
-                if !(results.tags ?? []).isEmpty {
-                    Section(header: Text(l10n("Tags")).foregroundColor(ShelfStyle.secondaryText)) { ForEach(results.tags ?? []) { tag in related(tag.name, group: "tags", value: tag.name) } }
-                }
-                if search.canShowMore(results) { Button(l10n("Show more results")) { Task { await search.search(more: true) } } }
+                if search.canShowMore(answers) { Button(l10n("Show more results")) { Task { await search.search(more: true) } } }
             }
         }
+    }
+
+    private var several: Bool { catalogs.all.count > 1 }
+    private var invitation: String {
+        if several { return l10n("Search all your libraries.") }
+        return catalogs.all.first?.reads == true ? l10n("Find your next read.") : l10n("Find your next listen.")
     }
 
     private var preview: some View {
         FacingPage {
-            Label(search.catalog.library.name, systemImage: "books.vertical").font(.headline)
-            if case .results(let results) = search.state, let item = results.items.first {
-                BookArtwork(item: item, catalog: search.catalog)
+            if case .results(let answers, _) = search.state, let first = answers.first(where: { !$0.response.items.isEmpty }), let item = first.response.items.first {
+                Label(first.catalog.library.name, systemImage: kinds.symbol(first.catalog.library)).font(.headline)
+                BookArtwork(item: item, catalog: first.catalog)
                 Text(item.title).font(.headline)
+            } else {
+                ForEach(catalogs.all) { catalog in
+                    Label(catalog.library.name, systemImage: kinds.symbol(catalog.library)).font(.headline)
+                }
             }
         }
     }
+    /// A phone's keyboard leaves little room for results while the field is in use.
+    private var compact: Bool {
+        if case .navigation = presentation { return false }
+        return search.presented
+    }
     private var searchClearance: CGFloat { shortSearch ? 64 : 80 }
-    private var shortSearch: Bool { heightClass == .compact && search.presented }
+    private var shortSearch: Bool { heightClass == .compact && compact }
 
-    @ViewBuilder private var itemHeading: some View {
-        if !search.presented {
-            Text(l10n(search.catalog.library.mediaType == "podcast" ? "Podcasts" : "Books"))
-                .foregroundColor(ShelfStyle.secondaryText)
+    /// Names the library above its first matches, and what the matches are where the rows do not show it.
+    @ViewBuilder private func heading(_ matches: LibrarySearchStore.Matches, in catalog: CatalogStore, first: Bool) -> some View {
+        let titles = matches == .titles
+        VStack(alignment: .leading, spacing: 4) {
+            if several && first { Text(catalog.library.name).font(.title3.weight(.semibold)).foregroundColor(.primary) }
+            if !titles || !several && !search.presented {
+                Text(title(of: matches, in: catalog)).foregroundColor(ShelfStyle.secondaryText)
+            }
+        }
+    }
+
+    private func title(of matches: LibrarySearchStore.Matches, in catalog: CatalogStore) -> String {
+        switch matches {
+        case .titles: return catalog.library.mediaType == "podcast" ? l10n("Podcasts") : l10n("Books")
+        case .episodes: return l10n("Episodes")
+        case .authors: return l10n("Authors")
+        case .series: return l10n("Series")
+        case .narrators: return l10n("Narrators")
+        case .tags: return l10n("Tags")
         }
     }
 
     private func submit() { search.submit() }
-    private func related(_ name: String, group: String, value: String) -> some View {
-        relatedRow(name, identifier: "search-\(group)-\(value)", destination: CatalogShelf(api: search.catalog.api, library: search.catalog.library, filter: group + "." + Data(value.utf8).base64EncodedString()))
+
+    @ViewBuilder private func rows(_ matches: LibrarySearchStore.Matches, of answer: LibrarySearchStore.Answer) -> some View {
+        let catalog = answer.catalog, response = answer.response
+        switch matches {
+        case .titles:
+            ForEach(response.items) { item in
+                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: nil)) {
+                    if compact {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                            if !item.author.isEmpty { Text(item.author).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
+                        }
+                    } else {
+                        BookCard(item: item, catalog: catalog, listLayout: true)
+                    }
+                }.accessibilityIdentifier("search-\(item.id)")
+            }
+        case .episodes:
+            ForEach(response.episodes ?? []) { result in
+                if let episode = result.libraryItem.recentEpisode {
+                    NavigationLink(destination: BookDetails(item: result.libraryItem, catalog: catalog, progress: nil, episode: episode)) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(episode.title).font(.headline).foregroundColor(.primary)
+                            Text(result.libraryItem.title).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
+                            if let duration = episode.duration { Text(ShelfTime.describe(duration)).font(.caption).foregroundColor(ShelfStyle.secondaryText) }
+                        }.padding(.vertical, 4)
+                    }.accessibilityIdentifier("search-episode-\(episode.id)")
+                }
+            }
+        case .authors:
+            ForEach(response.authors ?? []) { author in
+                NavigationLink(author.name, destination: RelatedAuthorView(catalog: catalog, authorID: author.id, name: author.name)).accessibilityIdentifier("search-author-" + author.id)
+            }
+        case .series:
+            ForEach(response.series ?? []) { series in
+                NavigationLink(series.series.name, destination: RelatedSeriesView(catalog: catalog, seriesID: series.id, name: series.series.name)).accessibilityIdentifier("search-series-" + series.id)
+            }
+        case .narrators: ForEach(response.narrators ?? []) { narrator in filtered(narrator.name, catalog, group: "narrators") }
+        case .tags: ForEach(response.tags ?? []) { tag in filtered(tag.name, catalog, group: "tags") }
+        }
     }
-    private func relatedRow<Destination: View>(_ name: String, identifier: String, destination: Destination) -> some View {
-        NavigationLink(destination: destination) {
-            Text(name).foregroundColor(.primary).padding(.vertical, 4)
-        }.accessibilityIdentifier(identifier)
+    private func filtered(_ name: String, _ catalog: CatalogStore, group: String) -> some View {
+        NavigationLink(name, destination: CatalogShelf(api: catalog.api, library: catalog.library, filter: group + "." + Data(name.utf8).base64EncodedString()))
+            .accessibilityIdentifier("search-\(group)-\(name)")
     }
 }
 

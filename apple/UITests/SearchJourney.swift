@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor final class SearchJourney: NativeJourney {
     func testSearchInputBelongsToSearchAndCancelAllowsOtherDestinations() async throws {
+        // An upright iPad keeps its tabs in the bar that an active search field can hide.
+        XCUIDevice.shared.orientation = .portrait
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
@@ -29,9 +31,8 @@ import XCTest
             reopened.typeText("Tomorrow 61\n")
         } else {
             XCTAssertEqual(emptyValue, "Tomorrow 61", "Leaving Search without Cancel retains its query")
-            reopened.typeText("\n")
         }
-        XCTAssertTrue(app.buttons["search-book-60"].waitForExistence(timeout: 10), "Re-entering Search uses the selected library")
+        XCTAssertTrue(app.buttons["search-book-60"].waitForExistence(timeout: 10), "Search offers the result again")
     }
 
     func testSelectingSearchAcceptsTypingWithoutAnotherActivation() async throws {
@@ -50,9 +51,6 @@ import XCTest
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
-        app.buttons["Change library"].tap()
-        app.buttons["library-podcasts"].tap()
-        XCTAssertTrue(mainDestination("Search", in: app).waitForExistence(timeout: 5))
         mainDestination("Search", in: app).tap()
         librarySearchField(app).tap()
         librarySearchField(app).typeText("Quiet Evening\n")
@@ -77,7 +75,7 @@ import XCTest
         sort.tap()
         app.buttons["Title Z–A"].tap()
         XCTAssertTrue(app.buttons["book-book-60"].waitForExistence(timeout: 10))
-        app.buttons["Filter library"].tap()
+        openLibraryTool("Filter library", in: app)
         app.buttons["Genres"].tap()
         app.buttons["Mystery"].tap()
         XCTAssertTrue(app.buttons["book-book-59"].waitForExistence(timeout: 10))

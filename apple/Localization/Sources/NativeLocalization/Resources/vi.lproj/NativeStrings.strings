@@ -39,8 +39,6 @@
 "Audio could not be played. Check the server connection, then reopen this item to retry." = "Không thể phát âm thanh. Hãy kiểm tra kết nối máy chủ, rồi mở lại mục này để thử lại.";
 "Audio could not be prepared at this position. Check the server connection and try again." = "Không thể chuẩn bị âm thanh tại vị trí này. Hãy kiểm tra kết nối máy chủ và thử lại.";
 "Audio volume: {0}%" = "Âm lượng: {0}%";
-"Audiobooks" = "Sách nói";
-"Audiobooks & reading" = "Sách nói và đọc sách";
 "Audiobookshelf server {0} in review" = "Tổng kết năm {0} của máy chủ Audiobookshelf";
 "Available files and unresolved records remain saved, including formats this app cannot open yet." = "Các tệp có sẵn và bản ghi chưa xử lý vẫn được lưu, kể cả các định dạng mà ứng dụng này chưa mở được.";
 "Available offline" = "Có sẵn ngoại tuyến";
@@ -64,12 +62,10 @@
 "Change library" = "Đổi thư viện";
 "Changes could not be completed. Some membership changes may already be saved. {0}" = "Không thể hoàn tất thay đổi. Một số thay đổi thành viên có thể đã được lưu. {0}";
 "Chapter progress" = "Tiến độ chương";
-"Choose a library to get started." = "Chọn một thư viện để bắt đầu.";
 "Choose export" = "Chọn bản xuất";
 "Choose the complete export package or the folder containing archive.json. An unfinished export cannot be imported." = "Hãy chọn gói xuất đầy đủ hoặc thư mục chứa archive.json. Không thể nhập bản xuất chưa hoàn tất.";
 "Choose the feedback for playback controls and library actions." = "Chọn phản hồi cho các điều khiển phát và thao tác thư viện.";
 "Choose titles" = "Chọn mục";
-"Choosing a library" = "Đang chọn thư viện";
 "Clear" = "Xóa";
 "Clear events?" = "Xóa nhật ký?";
 "Close reader" = "Đóng trình đọc";
@@ -80,6 +76,7 @@
 "Connect to your library" = "Kết nối với thư viện của bạn";
 "Connection" = "Kết nối";
 "Contacting your server…" = "Đang liên hệ máy chủ của bạn…";
+"Continue" = "Tiếp tục";
 "Continue reading" = "Đọc tiếp";
 "Continuous" = "Liên tục";
 "Copied" = "Đã sao chép";
@@ -143,17 +140,20 @@
 "Filters" = "Bộ lọc";
 "Find your next listen." = "Tìm nội dung tiếp theo để nghe.";
 "Find your next read." = "Tìm cuốn sách tiếp theo của bạn.";
+"Finished" = "Đã hoàn thành";
 "Fit page" = "Toàn trang";
 "Fit width" = "Vừa chiều rộng";
 "Font" = "Phông chữ";
 "For example, {0}" = "Ví dụ: {0}";
 "Format" = "Định dạng";
 "Forward {0} seconds" = "Tiến tới {0} giây";
+"From your library" = "Từ thư viện của bạn";
 "Go to page" = "Đi tới trang";
 "Green" = "Xanh lá";
 "Group actions" = "Thao tác nhóm";
 "Highlight" = "Tô sáng";
 "Highlights" = "Điểm nổi bật";
+"Home" = "Trang chủ";
 "Idle" = "Không hoạt động";
 "Import data" = "Nhập dữ liệu";
 "Import needs {0}; {1} is available. Free space and retry." = "Cần {0} để nhập; hiện có {1}. Hãy giải phóng dung lượng và thử lại.";
@@ -168,6 +168,7 @@
 "Larger text" = "Chữ lớn hơn";
 "Last page in chapter" = "Trang cuối của chương";
 "Letter spacing" = "Khoảng cách chữ cái";
+"Library" = "Thư viện";
 "Listen on the big screen" = "Nghe trên màn hình lớn";
 "Listening" = "Nghe";
 "Listening could not be saved on this device: {0}" = "Không thể lưu dữ liệu nghe trên thiết bị này: {0}";
@@ -275,7 +276,6 @@
 "RSS feed" = "Feed RSS";
 "Random" = "Ngẫu nhiên";
 "Read" = "Đọc";
-"Read Now" = "Đọc ngay";
 "Read {0}" = "Đọc {0}";
 "Reading" = "Đọc";
 "Reading could not be saved on this device: {0}" = "Không thể lưu tiến độ đọc trên thiết bị này: {0}";
@@ -331,6 +331,7 @@
 "Saving changes…" = "Đang lưu thay đổi…";
 "Saving your progress…" = "Đang lưu tiến độ của bạn…";
 "Scroll" = "Cuộn dọc";
+"Search all your libraries." = "Tìm trong tất cả thư viện của bạn.";
 "Search podcasts" = "Tìm podcast";
 "Search this book" = "Tìm trong sách này";
 "Searching your library…" = "Đang tìm trong thư viện của bạn…";
@@ -580,6 +581,7 @@
 "{0} pages left in chapter" = "Còn {0} trang trong chương";
 "{0} podcast minutes" = "{0} phút podcast";
 "{0} podcasts" = "{0} podcast";
+"{0} remaining" = "Còn {0}";
 "{0} seconds" = "{0} giây";
 "{0} server year in review" = "Tổng kết năm {0} của máy chủ";
 "{0} title finished" = "Đã hoàn thành {0} mục";

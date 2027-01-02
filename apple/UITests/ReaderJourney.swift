@@ -60,6 +60,7 @@ import XCTest
         let observations = try await fixtureObservations()
         XCTAssertTrue(observations.readingProgress.isEmpty, "Unreadable progress storage must not publish unsaved reading")
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["reading-save-error"].waitForExistence(timeout: 10), "The original unreadable data must remain available for recovery")
     }
@@ -77,6 +78,7 @@ import XCTest
         let listening = app.switches["Use volume buttons to navigate during playback"]
         reveal(listening, in: app).switches.firstMatch.tap(); XCTAssertEqual(listening.value as? String, "1")
         app.terminate(); app.launchArguments = []; app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap(); app.buttons["Read EPUB"].tap()
         XCTAssertTrue(app.staticTexts["First passage by the window."].waitForExistence(timeout: 10))
         customizeReader(app)
@@ -403,6 +405,7 @@ import XCTest
         XCTAssertEqual(published.ebookLocation, "2")
         XCTAssertGreaterThanOrEqual(published.currentTime ?? 0, Double(position))
         app.terminate(); app.launch()
+        openLibrary(in: app)
         app.buttons["book-book-0"].tap(); app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 2 of 4"].waitForExistence(timeout: 10))
     }
@@ -477,6 +480,7 @@ import XCTest
         readerControls(app).buttons["Close reader"].tap(); app.terminate()
         try await FixtureControl.configure("pdf-remote")
         app.launch()
+        openLibrary(in: app)
         XCTAssertTrue(app.buttons["book-book-0"].waitForExistence(timeout: 10))
         app.buttons["book-book-0"].tap(); app.buttons["Read PDF"].tap()
         XCTAssertTrue(app.staticTexts["Page 4 of 4"].waitForExistence(timeout: 10), "Newer reading on another client must survive reconnect")

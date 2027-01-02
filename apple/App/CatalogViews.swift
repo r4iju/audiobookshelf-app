@@ -1,74 +1,86 @@
 import SwiftUI
 
+/// The titles of one author, genre or the like, opened from a book or from Search.
 struct CatalogShelf: View {
-    @Environment(\.bookFold) private var fold
-    @Environment(\.verticalSizeClass) private var heightClass
-    @Environment(\.sizeCategory) private var sizeCategory
-    @Environment(\.shelfAppearance) private var appearance
-    @EnvironmentObject private var connection: ConnectionStore
     @EnvironmentObject private var realtime: NativeRealtime
     @StateObject private var catalog: CatalogStore
-    @AppStorage("previewListLayout") private var listLayout = false
-    @State private var filterOptions = false
-    @State private var addingPodcast = false
-    @ObservedObject private var kinds = LibraryKinds.shared
-    @Environment(\.nativeStrings) private var l10n
-    let listenNow: Bool
-    /// The catalog keeps the library it was opened with; this one follows a rename.
-    private let library: Library
-    init(api: APIClient, library: Library, filter: String? = nil, listenNow: Bool = false) {
-        self.listenNow = listenNow; self.library = library
+    init(api: APIClient, library: Library, filter: String) {
         _catalog = StateObject(wrappedValue: CatalogStore(api: api, library: library, filter: filter))
     }
     var body: some View {
-        Group {
-            if case .content(let content) = catalog.state, content.items.isEmpty && content.continuing.isEmpty && !content.hasMore {
-                emptyShelf
-            } else if listLayout, case .content(let content) = catalog.state, !listenNow {
-                list(content)
-            } else { grid }
-        }.accessibilityIdentifier("catalog").background(appearance.background)
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(listenNow ? l10n(catalog.reads ? "Read Now" : "Listen Now") : library.name)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    if !listenNow && heightClass != .compact {
-                        LibrarySwitcher(current: catalog.library) { Image(systemName: changeLibrarySymbol).frame(minWidth: 44, minHeight: 44) }
-                    }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if !listenNow { HStack(spacing: 0) {
-                        Menu {
-                            Button(l10n("Title A–Z")) { sort(.title, descending: false) }
-                            Button(l10n("Title Z–A")) { sort(.title, descending: true) }
-                            Button(l10n("Newest first")) { sort(.added, descending: true) }
-                            Divider()
-                            ForEach(CatalogSort.available(for: catalog.library.mediaType, reads: catalog.reads), id: \.self) { choice in Button(l10n(choice.name(reads: catalog.reads))) { sort(choice, descending: catalog.descending) } }
-                            Button(l10n(catalog.descending ? "Ascending order" : "Descending order")) { sort(catalog.sort, descending: !catalog.descending) }
-                        } label: { Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44) }.accessibilityLabel(l10n("Sort library"))
-                        Button { filterOptions = true } label: { Image(systemName: catalog.filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill").frame(width: 44, height: 44) }.accessibilityLabel(l10n("Filter library"))
-                    } }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        if !listenNow && heightClass == .compact {
-                            LibrarySwitcher(current: catalog.library) { Label(l10n("Change library"), systemImage: changeLibrarySymbol) }
-                        }
-                        if catalog.library.mediaType == "podcast", case .content(let content) = catalog.state, content.user.canManagePodcasts {
-                            Button(l10n("Add podcast")) { addingPodcast = true }
-                        }
-                        Button(l10n("Refresh")) { Task { await connection.refreshLibraries(); await catalog.reload() } }
-                    } label: { Image(systemName: "ellipsis") }.accessibilityLabel(l10n("Library actions"))
-                }
-            }.onAppear { Task { if case .loading = catalog.state { await catalog.reload() } else { await catalog.refreshProgressIfNeeded() } } }
+        CatalogPage(catalog: catalog)
+            .navigationTitle(catalog.library.name).navigationBarTitleDisplayMode(.inline)
+            .modifier(CatalogTools(catalog: catalog))
             .onReceive(realtime.events) { event in catalog.receive(event) }
-            .sheet(isPresented: $filterOptions) { CatalogFilterOptions(catalog: catalog, presented: $filterOptions) }
-            .sheet(isPresented: $addingPodcast) { AddPodcast(catalog: catalog, presented: $addingPodcast) }
+    }
+}
+
+/// Sorting, filtering and the other actions for the catalog on screen.
+struct CatalogTools: ViewModifier {
+    @Environment(\.nativeStrings) private var l10n
+    @EnvironmentObject private var connection: ConnectionStore
+    @ObservedObject private var kinds = LibraryKinds.shared
+    @ObservedObject var catalog: CatalogStore
+    @State private var filterOptions = false
+    @State private var addingPodcast = false
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            // Separate items with names, because a narrow iPad bar moves them into a menu.
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Menu {
+                    Button(l10n("Title A–Z")) { sort(.title, descending: false) }
+                    Button(l10n("Title Z–A")) { sort(.title, descending: true) }
+                    Button(l10n("Newest first")) { sort(.added, descending: true) }
+                    Divider()
+                    ForEach(CatalogSort.available(for: catalog.library.mediaType, reads: catalog.reads), id: \.self) { choice in Button(l10n(choice.name(reads: catalog.reads))) { sort(choice, descending: catalog.descending) } }
+                    Button(l10n(catalog.descending ? "Ascending order" : "Descending order")) { sort(catalog.sort, descending: !catalog.descending) }
+                } label: { Label(l10n("Sort library"), systemImage: "arrow.up.arrow.down") }
+                Button { filterOptions = true } label: {
+                    Label(l10n("Filter library"), systemImage: catalog.filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                }
+                Menu {
+                    if catalog.library.mediaType == "podcast", catalog.user?.canManagePodcasts == true {
+                        Button(l10n("Add podcast")) { addingPodcast = true }
+                    }
+                    Button(l10n("Refresh")) { Task { await connection.refreshLibraries(); await catalog.reload() } }
+                } label: { Label(l10n("Library actions"), systemImage: "ellipsis") }
+            }
+        }
+        .sheet(isPresented: $filterOptions) { CatalogFilterOptions(catalog: catalog, presented: $filterOptions) }
+        .sheet(isPresented: $addingPodcast) { AddPodcast(catalog: catalog, presented: $addingPodcast) }
     }
 
-    private var changeLibrarySymbol: String {
-        if #available(iOS 15, *) { return "rectangle.2.swap" }
-        return "arrow.left.arrow.right"
+    private func sort(_ choice: CatalogSort, descending: Bool) {
+        NativeHaptic.impact("sort")
+        Task { await catalog.changeSort(choice, descending: descending) }
+    }
+}
+
+/// Every title of one catalog, as covers or as a list.
+struct CatalogPage: View {
+    @Environment(\.bookFold) private var fold
+    @Environment(\.sizeCategory) private var sizeCategory
+    @Environment(\.shelfAppearance) private var appearance
+    @EnvironmentObject private var connection: ConnectionStore
+    @AppStorage("previewListLayout") private var listLayout = false
+    @ObservedObject private var kinds = LibraryKinds.shared
+    @Environment(\.nativeStrings) private var l10n
+    @ObservedObject var catalog: CatalogStore
+    /// False for a library kept open behind the one on screen.
+    var shown = true
+
+    var body: some View {
+        Group {
+            if case .content(let content) = catalog.state, content.items.isEmpty && !content.hasMore {
+                emptyShelf
+            } else {
+                // A layout starts at the top.
+                titles.id(listLayout)
+            }
+        }.accessibilityIdentifier("catalog").background(appearance.background)
+            .opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown)
+            .onAppear { Task { await catalog.open(); await catalog.refreshIfOutdated() } }
     }
 
     private var emptyShelf: some View {
@@ -83,24 +95,18 @@ struct CatalogShelf: View {
                 } label: {
                     Text(l10n(catalog.filter == nil ? "Refresh" : "All titles")).frame(minHeight: 44)
                 }.nativeGlassButton()
-                if !listenNow && fold == nil { groups }
+                if fold == nil { groups }
             }.frame(maxWidth: 440).frame(maxWidth: .infinity).padding(32)
         }.modifier(PhonePage())
-            .overlay(FacingPage { if !listenNow { groups } }, alignment: .trailing)
-    }
-
-    private var columns: [GridItem] {
-        if listLayout { return [GridItem(.flexible(), alignment: .top)] }
-        let range: ClosedRange<CGFloat> = sizeCategory.isAccessibilityCategory ? 300...660 : 140...210
-        return [GridItem(.adaptive(minimum: range.lowerBound, maximum: range.upperBound), spacing: 16, alignment: .top)]
+            .overlay(FacingPage { groups }, alignment: .trailing)
     }
 
     private var libraryComplete: Bool {
-        guard !listenNow, case .content(let content) = catalog.state else { return false }
+        guard case .content(let content) = catalog.state else { return false }
         return !content.hasMore
     }
 
-    private var grid: some View {
+    private var titles: some View {
         ScrollView {
             switch catalog.state {
             case .loading:
@@ -109,135 +115,78 @@ struct CatalogShelf: View {
                 RecoveryCard(message: error) { Task { await catalog.reload() } }.padding(24)
             case .content(let content):
                 VStack(alignment: .leading, spacing: 18) {
-                    if fold == nil { highlights(content) }
-                    if listenNow { home(content) } else { library(content) }
-                }.padding(20).frame(maxWidth: 1400).frame(maxWidth: .infinity)
+                    if fold == nil { groupLinks }
+                    HStack {
+                        ShelfHeading(title: l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books"))
+                        Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
+                        Spacer()
+                        Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
+                            .buttonStyle(PlainButtonStyle()).accessibilityLabel(l10n(listLayout ? "Show covers" : "Show list"))
+                    }
+                    if listLayout { rows(content) } else { cards(content) }
+                    if let error = content.pageError {
+                        RecoveryCard(message: error) { Task { await catalog.loadMore() } }
+                    } else if content.hasMore {
+                        ProgressView().frame(maxWidth: .infinity).padding(20)
+                    }
+                }.padding([.horizontal, .bottom], 20).padding(.top, 8).frame(maxWidth: listLayout ? 760 : 1400).frame(maxWidth: .infinity)
                     .background(CatalogContentMarker())
                     .id(CatalogBoundary.content)
             }
         }.modifier(CatalogPosition(libraryComplete: libraryComplete))
             .modifier(CatalogScrollEdge())
             .modifier(PhonePage())
-            .overlay(FacingPage {
-                if case .content(let content) = catalog.state { highlights(content) }
-            }, alignment: .trailing)
+            .overlay(facingPage, alignment: .trailing)
     }
 
-    @ViewBuilder private func library(_ content: CatalogStore.Catalog) -> some View {
-        HStack {
-            Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books")).font(.title3.weight(.semibold))
-            Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
-            Spacer()
-            Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
-                .buttonStyle(PlainButtonStyle())
-                .accessibilityLabel(l10n(listLayout ? "Show covers" : "Show list"))
-        }
-        cards(content.items, content)
-        if let error = content.pageError {
-            RecoveryCard(message: error) { Task { await catalog.loadMore() } }
-        } else if content.hasMore {
-            ProgressView().frame(maxWidth: .infinity).padding(20)
-        }
-    }
-
-    /// What is new and what was finished. A server that has neither shelf shows the first books of the library.
-    @ViewBuilder private func home(_ content: CatalogStore.Catalog) -> some View {
-        let fresh = content.recent.filter { $0 != opener(content) }
-        shelf("Recently added", fresh, content)
-        shelf("Finished", content.finished, content)
-        if content.recent.isEmpty && content.finished.isEmpty {
-            Text(l10n("From your library")).font(.title3.weight(.semibold))
-            cards(Array(content.items.prefix(6)), content)
-        }
-    }
-
-    private func cards(_ items: [LibraryItem], _ content: CatalogStore.Catalog) -> some View {
-        LazyVGrid(columns: columns, spacing: 22) {
-            ForEach(items, id: \.shelfID) { item in
-                NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
-                    BookCard(item: item, catalog: catalog, listLayout: listLayout || sizeCategory.isAccessibilityCategory, progress: progress(item, content))
-                }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
-                    .background(CatalogMarker(bookID: item.id))
-                    .onAppear {
-                        if !listenNow && item.id == content.items.last?.id { Task { await catalog.loadMore() } }
-                    }
+    private func cards(_ content: CatalogStore.Catalog) -> some View {
+        LazyVGrid(columns: CoverGrid.columns(sizeCategory), spacing: 22) {
+            ForEach(content.items) { item in
+                link(item, in: content) {
+                    BookCard(item: item, catalog: catalog, listLayout: sizeCategory.isAccessibilityCategory, progress: catalog.progress(of: item))
+                }
             }
         }.catalogTargets()
     }
 
-    @ViewBuilder private func shelf(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog) -> some View {
-        if !items.isEmpty {
-            Text(l10n(title)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            if sizeCategory.isAccessibilityCategory {
-                cards(Array(items.prefix(6)), content)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 16) {
-                        ForEach(items.prefix(20), id: \.shelfID) { item in
-                            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
-                                BookCard(item: item, catalog: catalog, listLayout: false, progress: progress(item, content)).frame(width: 132)
-                            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
-                        }
-                    }.padding(.horizontal, 20).padding(.bottom, 6).catalogTargets()
-                }.padding(.horizontal, -20).clipped()
-            }
-        }
-    }
-
-    /// The newest book, offered when nothing has been started.
-    private func opener(_ content: CatalogStore.Catalog) -> LibraryItem? {
-        listenNow && content.continuing.isEmpty && content.reading.isEmpty ? content.recent.first : nil
-    }
-
-    @ViewBuilder private func highlights(_ content: CatalogStore.Catalog) -> some View {
-        continueShelf("Continue listening", content.continuing, content, reading: false)
-        continueShelf("Continue reading", content.reading, content, reading: true)
-        if let item = opener(content) {
-            Text(l10n(item.media.readsOnly ? "Start reading" : "Start listening")).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                OpenerCard(item: item, catalog: catalog, large: fold != nil)
-            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier("opener-\(item.id)")
-        }
-        if !listenNow {
-            if #available(iOS 16, *) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 24) { groups }.fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: 8) { groups }
+    /// Not a `List`: VoiceOver reaches the rows of one that is hidden behind another library.
+    private func rows(_ content: CatalogStore.Catalog) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(content.items) { item in
+                link(item, in: content) {
+                    HStack(spacing: 12) {
+                        BookCard(item: item, catalog: catalog, listLayout: true, progress: catalog.progress(of: item))
+                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundColor(Color(UIColor.tertiaryLabel)).accessibilityHidden(true)
+                    }.padding(.horizontal, 16).padding(.vertical, 8).contentShape(Rectangle())
+                        .overlay(Group { if item.id != content.items.last?.id { Divider().padding(.leading, 16) } }, alignment: .bottom)
                 }
-            } else {
+            }
+        }.catalogTargets().background(RoundedRectangle(cornerRadius: 20).fill(appearance.card))
+    }
+
+    private func link<Label: View>(_ item: LibraryItem, in content: CatalogStore.Catalog, @ViewBuilder label: () -> Label) -> some View {
+        NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: catalog.progress(of: item)), label: label)
+            .buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(item.id)")
+            .background(CatalogMarker(bookID: item.id))
+            .onAppear { if item.id == content.items.last?.id { Task { await catalog.loadMore() } } }
+    }
+
+    /// The half of a folded-open phone beside the titles.
+    private var facingPage: some View {
+        FacingPage {
+            ContinueShelf(entries: catalog.continuing.latestFirst)
+            groupLinks
+        }
+    }
+
+    @ViewBuilder private var groupLinks: some View {
+        if #available(iOS 16, *) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) { groups }.fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 8) { groups }
             }
-        }
-    }
-
-    @ViewBuilder private func continueShelf(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool) -> some View {
-        if !items.isEmpty {
-            Text(l10n(title)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            if fold != nil || items.count == 1 {
-                VStack(alignment: .leading, spacing: 16) { continuing(items, content, reading: reading) }
-            } else if sizeCategory.isAccessibilityCategory {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) { continuing(items, content, reading: reading) }
-            } else if items.count == 2 {
-                let pair = GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)
-                LazyVGrid(columns: [pair], spacing: 16) { continuing(items, content, reading: reading) }
-                    .frame(maxWidth: 832)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        continuing(items, content, reading: reading, carousel: true)
-                    }.fixedSize(horizontal: false, vertical: true).catalogTargets()
-                }
-                .alignContinueCards()
-            }
-        }
-    }
-
-    private func continuing(_ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool, carousel: Bool = false) -> some View {
-        ForEach(items, id: \.shelfID) { item in
-            NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
-                ContinueCard(item: item, catalog: catalog, progress: progress(item, content), reading: reading)
-            }.buttonStyle(PlainButtonStyle()).accessibilityIdentifier((reading ? "reading-" : "continue-") + item.id)
-                .modifier(ContinueCardWidth(carousel: carousel))
+        } else {
+            VStack(alignment: .leading, spacing: 8) { groups }
         }
     }
 
@@ -253,67 +202,90 @@ struct CatalogShelf: View {
             }
         }
     }
+}
 
-    private func list(_ content: CatalogStore.Catalog) -> some View {
-        ShelfList {
-            if fold == nil {
-                continueRows("Continue listening", content.continuing, content, reading: false)
-                continueRows("Continue reading", content.reading, content, reading: true)
-            }
-            if fold == nil { Section { groups } }
-            Section(header: HStack {
-                Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books"))
-                Text("\(content.total)")
-                Spacer()
-                Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: "square.grid.2x2").frame(minWidth: 44, minHeight: 44) }
-                    .buttonStyle(PlainButtonStyle()).accessibilityLabel(l10n("Show covers"))
-            }.foregroundColor(ShelfStyle.secondaryText)) {
-                ForEach(content.items) { item in
-                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content))) {
-                        BookCard(item: item, catalog: catalog, listLayout: true, progress: progress(item, content))
-                    }.accessibilityIdentifier("book-\(item.id)")
-                        .onAppear { if item.id == content.items.last?.id { Task { await catalog.loadMore() } } }
-                }
-                if let error = content.pageError { RecoveryCard(message: error) { Task { await catalog.loadMore() } } }
-                else if content.hasMore { ProgressView().frame(maxWidth: .infinity).padding(20) }
-            }
-        }.overlay(FacingPage { highlights(content) }, alignment: .trailing)
+private enum CoverGrid {
+    static func columns(_ sizeCategory: ContentSizeCategory) -> [GridItem] {
+        let range: ClosedRange<CGFloat> = sizeCategory.isAccessibilityCategory ? 300...660 : 140...210
+        return [GridItem(.adaptive(minimum: range.lowerBound, maximum: range.upperBound), spacing: 16, alignment: .top)]
     }
+}
 
-    @ViewBuilder private func continueRows(_ title: String, _ items: [LibraryItem], _ content: CatalogStore.Catalog, reading: Bool) -> some View {
-        if !items.isEmpty {
-            Section(header: Text(l10n(title)).foregroundColor(ShelfStyle.secondaryText)) {
-                ForEach(items, id: \.shelfID) { item in
-                    NavigationLink(destination: BookDetails(item: item, catalog: catalog, progress: progress(item, content), episode: item.recentEpisode)) {
-                        HStack(spacing: 14) {
-                            BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 46 : 62)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(item.shelfTitle).font(.body.weight(.semibold)).foregroundColor(.primary)
-                                Text(item.shelfSubtitle.isEmpty ? l10n("Unknown author") : item.shelfSubtitle).font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
-                                ContinueProgress(progress: progress(item, content), reading: reading)
-                            }
-                        }.padding(.vertical, 6)
-                    }.accessibilityIdentifier((reading ? "reading-" : "continue-") + item.id)
+struct ShelfHeading: View {
+    let title: String
+    var body: some View { Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader) }
+}
+
+/// A row of covers to swipe through, or full-width entries at accessibility text sizes.
+struct TitleShelf: View {
+    @Environment(\.sizeCategory) private var sizeCategory
+    let entries: [ShelfEntry]
+    var body: some View {
+        if sizeCategory.isAccessibilityCategory {
+            LazyVGrid(columns: CoverGrid.columns(sizeCategory), spacing: 22) {
+                ForEach(entries.prefix(6)) { entry in
+                    link(entry) { BookCard(item: entry.item, catalog: entry.catalog, listLayout: true, progress: entry.progress) }
+                }
+            }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                // Upright and square covers stand on one line when libraries share the shelf. A lazy row would take its
+                // height from the first title and squeeze the covers above longer ones.
+                HStack(alignment: .coverBase, spacing: 16) {
+                    ForEach(entries.prefix(12)) { entry in
+                        link(entry) { BookCard(item: entry.item, catalog: entry.catalog, listLayout: false, progress: entry.progress) }.frame(width: 132)
+                    }
+                }.padding(.horizontal, 20).padding(.bottom, 6).catalogTargets()
+            }.padding(.horizontal, -20)
+        }
+    }
+    private func link<Label: View>(_ entry: ShelfEntry, @ViewBuilder label: () -> Label) -> some View {
+        NavigationLink(destination: BookDetails(entry: entry), label: label).buttonStyle(PlainButtonStyle()).accessibilityIdentifier("book-\(entry.item.id)")
+    }
+}
+
+/// What is being read and listened to.
+struct ContinueShelf: View {
+    @Environment(\.bookFold) private var fold
+    @Environment(\.sizeCategory) private var sizeCategory
+    @Environment(\.nativeStrings) private var l10n
+    let entries: [ShelfEntry]
+
+    var body: some View {
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                ShelfHeading(title: l10n("Continue"))
+                if fold != nil || entries.count == 1 {
+                    VStack(alignment: .leading, spacing: 16) { cards() }
+                } else if sizeCategory.isAccessibilityCategory {
+                    LazyVGrid(columns: CoverGrid.columns(sizeCategory), alignment: .leading, spacing: 16) { cards() }
+                } else if entries.count == 2 {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: ContinueCardWidth.minimum), spacing: 16)], spacing: 16) { cards() }
+                        .frame(maxWidth: 832)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 16) { cards(carousel: true) }
+                            .fixedSize(horizontal: false, vertical: true).catalogTargets()
+                    }.alignContinueCards()
                 }
             }
         }
     }
 
-    private func sort(_ choice: CatalogSort, descending: Bool) {
-        NativeHaptic.impact("sort")
-        Task { await catalog.changeSort(choice, descending: descending) }
-    }
-
-    private func progress(_ item: LibraryItem, _ content: CatalogStore.Catalog) -> MediaProgress? {
-        content.user.mediaProgress.first { $0.libraryItemId == item.id && $0.episodeId == item.recentEpisode?.id }
+    private func cards(carousel: Bool = false) -> some View {
+        ForEach(entries) { entry in
+            NavigationLink(destination: BookDetails(entry: entry)) { ContinueCard(entry: entry) }
+                .buttonStyle(PlainButtonStyle()).accessibilityIdentifier("continue-" + entry.item.id)
+                .modifier(ContinueCardWidth(carousel: carousel))
+        }
     }
 }
 
-private extension LibraryItem {
-    /// A shelf can hold several episodes of one podcast, each of them an entry of its own.
-    var shelfID: String { recentEpisode.map { id + ":" + $0.id } ?? id }
-    var shelfTitle: String { recentEpisode?.title ?? title }
-    var shelfSubtitle: String { recentEpisode == nil ? author : title }
+private extension VerticalAlignment {
+    private enum CoverBase: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.top] }
+    }
+    static let coverBase = VerticalAlignment(CoverBase.self)
 }
 
 private extension View {
@@ -323,7 +295,7 @@ private extension View {
 
     @ViewBuilder func alignContinueCards() -> some View {
         if #available(iOS 17, *) {
-            scrollTargetBehavior(.viewAligned).contentMargins(.horizontal, 20, for: .scrollContent).padding(.horizontal, -20).clipped()
+            scrollTargetBehavior(.viewAligned).contentMargins(.horizontal, 20, for: .scrollContent).padding(.horizontal, -20)
         } else { clipped() }
     }
 }
@@ -593,7 +565,12 @@ struct BookCard: View {
             } else if listLayout {
                 HStack(spacing: 16) { BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 46 : 62); labels; Spacer(minLength: 0) }
                     .padding(.vertical, 6)
-            } else { VStack(alignment: .leading, spacing: 12) { BookArtwork(item: item, catalog: catalog); labels } }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    BookArtwork(item: item, catalog: catalog).alignmentGuide(.coverBase) { $0[.bottom] }
+                    labels
+                }
+            }
         }
     }
     private var labels: some View {
@@ -628,7 +605,7 @@ struct BookCard: View {
 }
 
 /// The book the home screen opens with when nothing has been started.
-private struct OpenerCard: View {
+struct OpenerCard: View {
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.sizeCategory) private var sizeCategory
@@ -660,13 +637,21 @@ private struct OpenerCard: View {
 
 private struct ContinueProgress: View {
     @Environment(\.nativeStrings) private var l10n
-    let progress: MediaProgress?
-    let reading: Bool
+    let entry: ShelfEntry
     var body: some View {
-        let fraction = (reading ? progress?.readingFraction : progress?.fraction) ?? 0
-        ProgressView(value: fraction).accentColor(ShelfStyle.accent).accessibilityHidden(true)
-        Text(reading && fraction <= 0 ? l10n("Just started") : l10n(reading ? "{0}% read" : "{0}% listened", reading ? MediaProgress.readPercent(fraction) : Int(fraction * 100)))
-            .font(.caption).foregroundColor(ShelfStyle.secondaryText)
+        ProgressView(value: (entry.listening ? entry.progress?.fraction : entry.progress?.readingFraction) ?? 0).accentColor(ShelfStyle.accent).accessibilityHidden(true)
+        Text([entry.reading ? read : nil, entry.listening ? listened : nil].compactMap { $0 }.joined(separator: " · "))
+            .font(.caption).foregroundColor(ShelfStyle.secondaryText).fixedSize(horizontal: false, vertical: true)
+    }
+    private var read: String {
+        let fraction = entry.progress?.readingFraction ?? 0
+        return fraction > 0 ? l10n("{0}% read", MediaProgress.readPercent(fraction)) : l10n("Just started")
+    }
+    private var listened: String {
+        let episode = entry.item.recentEpisode
+        let known = [entry.progress?.duration] + (episode.map { [$0.duration, $0.audioFile?.duration] } ?? [entry.item.media.duration])
+        guard let duration = known.compactMap({ $0 }).first(where: { $0 > 0 }) else { return l10n("{0}% listened", Int((entry.progress?.fraction ?? 0) * 100)) }
+        return l10n("{0} remaining", ShelfTime.describe(duration - (entry.progress?.currentTime ?? 0)))
     }
 }
 
@@ -691,27 +676,24 @@ struct ContinueCard: View {
     @Environment(\.shelfAppearance) private var appearance
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.sizeCategory) private var sizeCategory
-    let item: LibraryItem
-    let catalog: CatalogStore
-    let progress: MediaProgress?
-    let reading: Bool
+    let entry: ShelfEntry
     /// Held separately for the same reason as in `BookCard`.
     private let title: String
     private let author: String
-    init(item: LibraryItem, catalog: CatalogStore, progress: MediaProgress?, reading: Bool = false) {
-        self.item = item; self.catalog = catalog; self.progress = progress; self.reading = reading
-        title = item.shelfTitle; author = item.shelfSubtitle
+    init(entry: ShelfEntry) {
+        self.entry = entry
+        title = entry.item.shelfTitle; author = entry.item.shelfSubtitle
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if sizeCategory.isAccessibilityCategory { heading }
             HStack(spacing: 14) {
-                BookArtwork(item: item, catalog: catalog).frame(width: catalog.reads ? 56 : 64)
+                BookArtwork(item: entry.item, catalog: entry.catalog, natural: true).frame(width: entry.item.media.readsOnly ? 56 : 64)
                 VStack(alignment: .leading, spacing: 6) {
                     if !sizeCategory.isAccessibilityCategory { heading }
                     Text(author.isEmpty ? l10n("Unknown author") : author).font(.caption).foregroundColor(ShelfStyle.secondaryText)
                         .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 1).fixedSize(horizontal: false, vertical: true)
-                    ContinueProgress(progress: progress, reading: reading)
+                    ContinueProgress(entry: entry)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }.padding(16).frame(maxHeight: .infinity).background(appearance.card).cornerRadius(18)
@@ -769,7 +751,7 @@ enum ShelfTime {
 struct CatalogStatus: View {
     @Environment(\.verticalSizeClass) private var heightClass
     let title: String
-    let message: String
+    var message = ""
     let symbol: String
     var loading = false
     var body: some View {
@@ -777,13 +759,13 @@ struct CatalogStatus: View {
             if loading { ProgressView() }
             else if heightClass != .compact { Image(systemName: symbol).font(.largeTitle).foregroundColor(ShelfStyle.secondaryText).accessibilityHidden(true) }
             Text(title).font(.headline).multilineTextAlignment(.center)
-            Text(message).font(.subheadline).foregroundColor(ShelfStyle.secondaryText).multilineTextAlignment(.center)
+            if !message.isEmpty { Text(message).font(.subheadline).foregroundColor(ShelfStyle.secondaryText).multilineTextAlignment(.center) }
         }.padding(.vertical, heightClass == .compact ? 10 : 28).frame(maxWidth: 520).frame(maxWidth: .infinity)
     }
 }
 
 /// Preserve the native bar contrast as covers and rows scroll underneath.
-private struct CatalogScrollEdge: ViewModifier {
+struct CatalogScrollEdge: ViewModifier {
     @Environment(\.shelfAppearance) private var appearance
 
     func body(content: Content) -> some View {
@@ -816,33 +798,5 @@ struct CatalogBottomFade: View {
             .offset(y: insets.bottom)
             .allowsHitTesting(false)
         }
-    }
-}
-
-/// The libraries of the account, with the open one checked. One library needs no switcher.
-struct LibrarySwitcher<Icon: View>: View {
-    @EnvironmentObject private var connection: ConnectionStore
-    @ObservedObject private var kinds = LibraryKinds.shared
-    @Environment(\.nativeStrings) private var l10n
-    let current: Library
-    @ViewBuilder let label: () -> Icon
-
-    var body: some View {
-        if connection.libraries.count > 1 {
-            Menu {
-                ForEach(connection.libraries) { library in
-                    Toggle(isOn: Binding(get: { library.id == current.id }, set: { _ in choose(library) })) {
-                        Label(library.name, systemImage: kinds.symbol(library))
-                    }.accessibilityIdentifier("library-" + library.id)
-                }
-            } label: { label() }
-                .accessibilityLabel(l10n("Change library"))
-        }
-    }
-
-    private func choose(_ library: Library) {
-        guard library.id != current.id else { return }
-        NativeHaptic.impact("library")
-        connection.select(library)
     }
 }

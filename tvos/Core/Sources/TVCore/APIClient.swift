@@ -207,8 +207,9 @@ import Foundation
         guard acknowledged.results.contains(where: { $0.id == record.id && $0.success }) else { throw ListeningRejected() }
     }
 
-    public func personalized(libraryID: String) async throws -> [PersonalizedShelf] {
-        try await get("api/libraries/\(libraryID)/personalized", query: [URLQueryItem(name: "minified", value: "1")])
+    /// Without `limit` the server decides how many titles a shelf holds.
+    public func personalized(libraryID: String, limit: Int? = nil) async throws -> [PersonalizedShelf] {
+        try await get("api/libraries/\(libraryID)/personalized", query: [URLQueryItem(name: "minified", value: "1")] + (limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? []))
     }
 
     public func libraries() async throws -> [Library] {
