@@ -11,7 +11,7 @@ Unmodified upstream sources and WASM are retained in apple/ReaderEngine/vendor. 
 Build: bash apple/scripts/bundle-reader-engine.sh (esbuild 0.25.12, IIFE, Safari 14 target). WASM bytes are embedded, so no worker, CDN, runtime fetch or server conversion is needed.
 The app adapter binds libarchive's exported functions and frees archive/image buffers. No upstream engine code is modified.
 
-engine.min.js: SHA-256 0d3b6efade1f5373e7840e942203ccfd9d92a05a54933581e679927e1fd533ae
+engine.min.js: SHA-256 55de64b145c7b799f07bdde6e4f133112d3f12b146dcd162c9f1e35f7d5a3f17
 FFLATE-LICENSE: SHA-256 0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551
 FOLIATE-LICENSE: SHA-256 b621ffc351fe263bc9b09dd0bc1c9332fda9c462a3904c1e4f0b4d3236b9c28c
 JSZIP-LICENSE: SHA-256 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4
