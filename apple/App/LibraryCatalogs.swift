@@ -98,7 +98,7 @@ import SwiftUI
             case .progress, .user: guard catalog.followsProgress else { continue }
             default: break
             }
-            if catalog.id == browsedID || catalog.loading { catalog.receive(event) } else { catalog.outdate() }
+            if catalog.id == browsedID || !catalog.listed { catalog.receive(event) } else { catalog.outdate() }
         }
         refreshSoon(changed)
     }
@@ -157,7 +157,7 @@ struct ShelfEntry: Identifiable {
 }
 
 extension CatalogStore {
-    var loading: Bool { if case .loading = state { return true } else { return false } }
+    var listed: Bool { if case .content = state { return true } else { return false } }
 
     /// Whether the library has said what is on its shelves, or that it cannot.
     var answered: Bool { shelves != nil || shelvesError != nil }

@@ -58,7 +58,7 @@ import UIKit
         paused = false
         if !text.isEmpty, answered != text { submit() }
     }
-    func submit() { pending?.cancel(); pending = Task { await search() } }
+    func submit() { pending?.cancel(); pending = Task { if !Task.isCancelled { await search() } } }
     private func schedule() {
         pending?.cancel()
         generation = UUID()

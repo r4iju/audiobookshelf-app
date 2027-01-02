@@ -12,6 +12,7 @@ final class CatalogServer: URLProtocol {
     private static let lock = NSLock()
     private static var titles: [(id: String, title: String)] = []
     private static var listening: [String: [String]] = [:]
+    private static var finished: [String: [String]] = [:]
     private static var holding: [String] = []
     private static var held: [String: () -> Void] = [:]
     private static var failing: [String] = []
@@ -22,11 +23,12 @@ final class CatalogServer: URLProtocol {
         locked {
             titles = (0..<120).map { ("book-\($0)", "Title \($0)") }
             listening = ["user-a": ["book-0"], "user-b": ["book-1"]]
-            holding = []; held = [:]; failing = []; received = []
+            finished = [:]; holding = []; held = [:]; failing = []; received = []
         }
     }
     static func rename(_ id: String, _ title: String) { locked { titles = titles.map { $0.id == id ? ($0.id, title) : $0 } } }
     static func remove(_ id: String) { locked { titles.removeAll { $0.id == id } } }
+    static func finish(_ user: String, _ id: String) { locked { finished[user, default: []].append(id) } }
     static func listen(_ user: String, to id: String) { locked { listening[user, default: []].append(id) } }
     /// Fails every request whose path and query contain `key`.
     static func fail(_ key: String) { locked { failing.append(key) } }
@@ -70,11 +72,12 @@ final class CatalogServer: URLProtocol {
     private static func answer(_ target: String, user: String) -> Any? {
         let books = titles.map { item($0.id, $0.title) }
         if target.hasPrefix("/abs/api/me?") {
-            let progress = (listening[user] ?? []).map { ["id": "progress-\($0)", "libraryItemId": $0, "currentTime": 10, "duration": 20, "progress": 0.5, "isFinished": false] as [String: Any] }
+            let progress = (listening[user] ?? []).map { ["id": "progress-\($0)", "libraryItemId": $0, "currentTime": 10, "duration": 20, "progress": 0.5, "isFinished": (finished[user] ?? []).contains($0)] as [String: Any] }
             return ["id": user, "username": user, "type": "user", "mediaProgress": progress, "permissions": [:] as [String: Any], "bookmarks": [] as [Any]]
         }
         if target.hasPrefix("/abs/api/libraries/books/personalized?") {
-            let continuing = books.filter { (listening[user] ?? []).contains($0["id"] as! String) }
+            let started = Set(listening[user] ?? []).subtracting(finished[user] ?? [])
+            let continuing = books.filter { started.contains($0["id"] as! String) }
             return [["id": "continue-listening", "type": "book", "entities": continuing]]
         }
         if target.hasPrefix("/abs/api/libraries/books/items?"), let page = URLComponents(string: target)?.queryItems?.first(where: { $0.name == "page" })?.value.flatMap(Int.init) {
@@ -149,12 +152,14 @@ final class CatalogServer: URLProtocol {
         let opening = Task { await catalogs.open() }
         try await until { CatalogServer.isHeld("personalized") }
         CatalogServer.listen("user-a", to: "book-5")
+        CatalogServer.finish("user-a", "book-0")
         catalogs.all.first?.applyProgress(try await api.me())
         CatalogServer.release("personalized")
         await opening.value
         let home = HomeShelves(catalogs)
         XCTAssertTrue(home.ready)
-        try await until { Set(home.continuing.map(\.item.id)) == ["book-0", "book-5"] }
+        XCTAssertEqual(home.continuing.map(\.item.id), [], "The older answer must not bring back a finished book")
+        try await until { home.continuing.map(\.item.id) == ["book-5"] }
     }
 
     func testARemovalBetweenTwoPagesOfAReloadHidesNoOtherTitle() async throws {

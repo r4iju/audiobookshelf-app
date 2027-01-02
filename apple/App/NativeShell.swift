@@ -96,7 +96,8 @@ struct NativeShell: View {
             modernTabs.tabViewSearchActivation(usesInlineSearch ? .automatic : .searchTabSelection)
                 .onChange(of: selected) { previous, destination in
                     if destination == .search { beforeSearch = previous }
-                    search.presented = destination == .search
+                    // Dismissing the system's field empties it, so on iPad it stays as it was left.
+                    if destination == .search || UIDevice.current.userInterfaceIdiom == .phone { search.presented = destination == .search }
                 }
         } else {
             modernTabs

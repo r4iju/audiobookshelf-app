@@ -128,15 +128,14 @@ enum CatalogSort: String, CaseIterable {
         let since = beginRequest(); defer { endRequest() }
         do {
             async let list = titles()
-            async let account = api.me()
-            let user = try await account
+            let user = try await api.me()
             guard owned else { return }
             accept(user, read: read)
             let found = try await list
             guard generation == request, owned else { return }
             show(found, since: since)
         } catch {
-            guard generation == request else { return }
+            guard generation == request, owned else { return }
             state = .failed(ConnectionStore.recovery(for: error))
         }
     }
@@ -152,15 +151,18 @@ enum CatalogSort: String, CaseIterable {
         let request = generation
         var found = Listing(), seen = Set<String>(), restarts = 0
         while true {
+            guard owned else { throw CancellationError() }
             let response = try await api.items(libraryID: library.id, page: found.page + 1, filter: filter, sort: sort.rawValue, descending: descending)
             guard generation == request else { throw CancellationError() }
             // A title that joins or leaves between two pages moves the ones after it to another page.
-            if found.page >= 0, response.total != found.total, restarts < 3 {
+            if found.page >= 0, response.total != found.total {
+                guard restarts < 3 else { throw URLError(.cannotParseResponse) }
                 found = Listing(); seen = []; restarts += 1
                 continue
             }
             let fresh = response.results.filter { seen.insert($0.id).inserted }
-            found.items += fresh; found.total = response.total; found.page += 1
+            found.items += fresh; found.total = response.total
+            if !fresh.isEmpty || found.page < 0 { found.page += 1 }
             var loaded = 0
             if case .content(let content) = state { loaded = content.items.count }
             if fresh.isEmpty || found.items.count >= min(loaded, found.total) { return found }
@@ -223,16 +225,22 @@ enum CatalogSort: String, CaseIterable {
         let read = Self.startRead()
         accept(account, read: read)
         if shelvesPending > 0 { shelvesOutdated = true }
-        if shelves != nil { shelvesRead = read }
-        shelves?.continuing.removeAll { item in
+        if let shown = shelves { shelvesRead = read; shelves = withoutEnded(shown, for: account) }
+        if followsProgress { outdate() }
+    }
+
+    /// `shelves` without the books that `account` has finished or given up.
+    private func withoutEnded(_ shelves: Shelves, for account: CurrentUser) -> Shelves {
+        var shelves = shelves
+        shelves.continuing.removeAll { item in
             guard let progress = account.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
             return progress.isFinished == true || (progress.currentTime ?? 0) <= 0
         }
-        shelves?.reading.removeAll { item in
+        shelves.reading.removeAll { item in
             guard let progress = account.mediaProgress.first(where: { $0.libraryItemId == item.id && $0.episodeId == nil }) else { return false }
             return progress.isFinished == true || (progress.ebookLocation ?? "").isEmpty && progress.readingFraction <= 0
         }
-        if followsProgress { outdate() }
+        return shelves
     }
 
     /// Lists the titles again once the library is looked at.
@@ -283,7 +291,7 @@ enum CatalogSort: String, CaseIterable {
             var first: ItemsResponse?
             if next.recent.isEmpty || LibraryKinds.shared.unknown(library) {
                 do { first = try await api.items(libraryID: library.id, page: 0) }
-                catch { if next.isEmpty { throw error } }
+                catch { if next.isEmpty && next.finished.isEmpty { throw error } }
             }
             guard read > shelvesRead, owned else { return }
             if let first {
@@ -296,6 +304,8 @@ enum CatalogSort: String, CaseIterable {
             next.finished = merged(next.finished, since: since).items
             next.titles = merged(next.titles, since: since).items
             shelvesRead = read
+            // The first answer is shown even if something changed here since it was asked for.
+            if userRead > read, let latest = self.user { next = withoutEnded(next, for: latest) }
             shelves = next
             shelvesError = nil
         } catch {
@@ -378,17 +388,18 @@ enum CatalogSort: String, CaseIterable {
         }
         let since = beginRequest(); defer { endRequest() }
         do {
-            async let account = api.me()
-            async let list = reloadItems ? titles() : nil
-            let user = try await account
+            let user = try await api.me()
             guard owns(event) else { return }
             accept(user, read: read)
-            if let found = try await list, generation == pages, owns(event) { show(found, since: since) }
+            guard reloadItems, generation == pages else { return }
+            let found = try await titles()
+            guard generation == pages, owns(event) else { return }
+            show(found, since: since)
         } catch {
-            // A visible catalog stays usable; the next change, reconnection or manual refresh retries. One that this
-            // refresh superseded while loading has nothing to show.
-            guard reloadItems, generation == pages, owns(event), case .loading = state else { return }
-            state = .failed(ConnectionStore.recovery(for: error))
+            guard reloadItems, generation == pages, owns(event) else { return }
+            // A visible catalog stays usable and is listed again before its next page. One that this refresh superseded
+            // while loading has nothing to show.
+            if case .loading = state { state = .failed(ConnectionStore.recovery(for: error)) } else { outdated = true }
         }
     }
 
