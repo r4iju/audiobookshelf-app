@@ -70,11 +70,13 @@ enum HighlightColor: String, CaseIterable, Identifiable {
     var error: String? { store.error }
     var busy: Bool { editing != nil || sharing != nil }
     var highlights: [BookAnnotation] { all.filter { $0.kind == .highlight } }
-    func open() { store.sync(api: api, itemID: book.itemID) }
-    func close() { changes = nil; shown = nil }
+    func open() { store.open(book, api: api) }
+    func close() { store.close(book); changes = nil; shown = nil }
 
     private func refresh() {
-        let next = arranged(store.annotations(in: book))
+        // Two devices that were offline can each have marked the same page.
+        var pages: Set<String> = []
+        let next = arranged(store.annotations(in: book).filter { $0.kind == .highlight || pages.insert($0.location).inserted })
         if next != all { all = next }
         if let shown, !all.contains(where: { $0.id == shown.id }) { self.shown = nil }
     }
@@ -87,28 +89,30 @@ enum HighlightColor: String, CaseIterable, Identifiable {
         list.allSatisfy { ranks[$0.id] != nil } ? list.sorted { ranks[$0.id]! < ranks[$1.id]! } : list
     }
 
-    private func keep(_ annotation: BookAnnotation) {
+    static let longestNote = 19_000
+    private func keep(_ annotation: BookAnnotation, replacing old: [BookAnnotation] = []) {
         var kept = annotation
-        kept.text = Self.limited(kept.text, 8_000); kept.note = Self.limited(kept.note, 19_000); kept.chapter = Self.limited(kept.chapter, 1_000)
+        kept.text = Self.limited(kept.text, 8_000); kept.note = Self.limited(kept.note, Self.longestNote); kept.chapter = Self.limited(kept.chapter, 1_000)
         kept.fraction = min(1, max(0, kept.fraction))
-        store.save(kept, in: book); settle()
+        store.save(kept, replacing: old, in: book); settle()
     }
     private func settle() { refresh(); store.sync(api: api) }
-    private static func limited(_ text: String, _ most: Int) -> String {
+    static func limited(_ text: String, _ most: Int) -> String {
         guard text.utf16.count > most else { return text }
-        return String(text.utf16.prefix(most)) ?? String(text.prefix(most / 8))
+        return String(text.utf16.prefix(most)) ?? String(text.utf16.prefix(most - 1)) ?? ""
     }
 
     /// Marks a passage. Earlier highlights it touches become part of it, with their notes.
     @discardableResult func highlight(_ passage: Passage) -> BookAnnotation {
-        let old = passage.over.compactMap { id in all.first { $0.id == id } }
+        var old = passage.over.compactMap { id in all.first { $0.id == id } }, notes = old.map(\.note).filter { !$0.isEmpty }.joined(separator: "\n\n")
+        // Notes too long to become one stay with the highlights they were written for.
+        if notes.utf16.count > Self.longestNote { old = []; notes = "" }
         var mark = old.first ?? BookAnnotation(kind: .highlight, format: book.format, file: book.file, location: passage.location, fraction: passage.fraction, color: HighlightColor.latest.rawValue)
         if mark.location != passage.location || old.isEmpty {
             mark.location = passage.location; mark.text = passage.text; mark.chapter = passage.chapter; mark.fraction = passage.fraction
         }
-        mark.note = old.map(\.note).filter { !$0.isEmpty }.joined(separator: "\n\n")
-        old.dropFirst().forEach { store.remove($0, in: book) }
-        if mark != old.first { keep(mark); NativeHaptic.impact("highlight") }
+        mark.note = notes
+        if mark != old.first { keep(mark, replacing: Array(old.dropFirst())); NativeHaptic.impact("highlight") }
         return mark
     }
     func bookmark(_ page: Passage) {
@@ -120,15 +124,18 @@ enum HighlightColor: String, CaseIterable, Identifiable {
         guard var mark = all.first(where: { $0.id == id }), mark.color != color.rawValue else { return }
         mark.color = color.rawValue; keep(mark)
     }
-    func note(_ id: String, _ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var mark = all.first(where: { $0.id == id }), mark.note != text else { return }
+    /// Writes a note that was changed here. An untouched one may have been changed on another device meanwhile, and a highlight that was removed there comes back with what was written.
+    func note(_ opened: BookAnnotation, _ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines), current = all.first { $0.id == opened.id }
+        guard text != opened.note, current != nil || !text.isEmpty else { return }
+        var mark = current ?? opened
         mark.note = text; keep(mark)
     }
     func remove(_ ids: [String]) {
-        let gone = all.filter { ids.contains($0.id) }
+        let pages = Set(all.filter { $0.kind == .bookmark && ids.contains($0.id) }.map(\.location))
+        let gone = store.annotations(in: book).filter { ids.contains($0.id) || $0.kind == .bookmark && pages.contains($0.location) }
         guard !gone.isEmpty else { return }
-        gone.forEach { store.remove($0, in: book) }
+        store.remove(gone, in: book)
         settle()
     }
     func remove(bookmarks ids: [String]) { remove(ids); NativeHaptic.impact("bookmark") }
@@ -300,7 +307,8 @@ private struct HighlightNoteSheet: View {
             }.padding(.horizontal, 20).padding(.top, 12)
                 .navigationTitle(l10n("Note")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(l10n("Done")) { presentation.wrappedValue.dismiss() } } }
-        }.statusBar(hidden: true).readerSettingsSheet().readerSheetColors().onDisappear { marks.note(mark.id, text) }
+        }.statusBar(hidden: true).readerSettingsSheet().readerSheetColors().onDisappear { marks.note(mark, text) }
+            .onChange(of: text) { if $0.utf16.count > ReaderMarks.longestNote { text = ReaderMarks.limited($0, ReaderMarks.longestNote) } }
     }
     @ViewBuilder private var editor: some View {
         let editor = TextEditor(text: $text).font(.body).padding(.horizontal, -5).accessibilityLabel(l10n("Note")).accessibilityIdentifier("highlight-note")
@@ -327,7 +335,7 @@ struct ReaderMarksSheet: View {
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.presentationMode) private var presentation
     @ObservedObject var marks: ReaderMarks
-    /// Comics have no text to highlight.
+    /// Comics and books of whole pictures have no text to highlight.
     var highlights = true
     let place: (BookAnnotation) -> String
     let pick: (BookAnnotation) -> Void

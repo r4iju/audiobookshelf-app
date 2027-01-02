@@ -17,6 +17,8 @@ public struct BookAnnotation: Codable, Equatable, Identifiable {
     public var color: String
     public let createdAt: Double
     public var updatedAt: Double
+    /// When the note was last written, so that a new colour from one device does not undo a note from another.
+    public var notedAt: Double = 0
 
     public init(id: String = UUID().uuidString.lowercased(), kind: Kind, format: String, file: String = "", location: String, fraction: Double, chapter: String = "", text: String = "", note: String = "", color: String = "yellow", createdAt: Double = Date().timeIntervalSince1970 * 1000) {
         self.id = id; self.kind = kind; self.format = format; self.file = file; self.location = location; self.fraction = fraction
@@ -48,9 +50,10 @@ public struct BookAnnotations: Decodable {
 extension APIClient {
     /// Sends this device's changes, if any, and returns what the server now has for the item.
     public func syncAnnotations(account: AccountIdentity, itemID: String, changes: [BookAnnotation.Change]) async throws -> BookAnnotations {
-        struct Changes: Encodable { let changes: [BookAnnotation.Change] }
+        struct Changes: Encodable { let now: Double; let changes: [BookAnnotation.Change] }
+        let signIn = authorizationRevision
         guard try await currentAccount() == account else { throw APIError.signInRequired }
-        let body = try JSONEncoder().encode(Changes(changes: changes))
-        return try JSONDecoder().decode(BookAnnotations.self, from: await request("api/me/item/\(itemID)/annotations", method: "POST", bodyData: body))
+        let body = try JSONEncoder().encode(Changes(now: Date().timeIntervalSince1970 * 1000, changes: changes))
+        return try JSONDecoder().decode(BookAnnotations.self, from: await request("api/me/item/\(itemID)/annotations", method: "POST", bodyData: body, pinned: signIn))
     }
 }

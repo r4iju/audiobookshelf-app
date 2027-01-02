@@ -572,7 +572,7 @@ struct BookReader: View {
             tools: [
                 .init(title: l10n("Contents"), symbol: "list.bullet", detail: ReaderText.percent(reading.place.fraction)) { panel = .contents },
                 .init(title: l10n("Search"), symbol: "magnifyingglass") { panel = .search },
-                .init(title: l10n("Bookmarks & Highlights"), symbol: "highlighter", detail: reading.marks.all.isEmpty ? "" : String(reading.marks.all.count)) { panel = .marks },
+                .init(title: l10n(reading.drawings ? "Bookmarks" : "Bookmarks & Highlights"), symbol: reading.drawings ? "list.star" : "highlighter", detail: reading.marks.all.isEmpty ? "" : String(reading.marks.all.count)) { panel = .marks },
                 .init(title: l10n("Themes & Settings"), symbol: "textformat.size") { panel = .settings },
             ]
         ) { frame in
@@ -584,7 +584,7 @@ struct BookReader: View {
                 switch panel {
                 case .contents: ReaderContentsSheet(chapters: reading.chapters, current: reading.chapter) { reading.go(to: $0) }
                 case .search: ReaderSearchSheet(query: $query, results: reading.results, searching: reading.searching, searched: reading.searched, search: reading.search) { reading.go(to: $0) }
-                case .marks: ReaderMarksSheet(marks: reading.marks, place: { reading.describe($0.fraction).detail }) { reading.go(to: $0) }
+                case .marks: ReaderMarksSheet(marks: reading.marks, highlights: !reading.drawings, place: { reading.describe($0.fraction).detail }) { reading.go(to: $0) }
                 case .settings: ReaderThemeSheet(scrolls: reading.scrolls)
                 }
             }

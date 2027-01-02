@@ -63,7 +63,7 @@ export async function openBook(file, options) {
   let understood = !options.location;
   if (saved) try { await goTo(saved); understood = true; } catch { understood = false; }
   if (!saved || !understood) await goTo({index: book.sections.findIndex(section => section.linear !== 'no'), anchor: 0});
-  report({contents: list, rightToLeft: book.dir === 'rtl', scrolls: !fixed && !vertical, highlights: !fixed, warning: !understood});
+  report({contents: list, rightToLeft: book.dir === 'rtl', scrolls: !fixed && !vertical, highlights: !fixed, order: view.marks.map(mark => mark.id), warning: !understood});
   if (fixed) numberDrawings();
   opened = true;
   measure({save: understood, location: understood ? options.location : null});
@@ -590,7 +590,8 @@ function describe(index, range, text) {
   return {place: view.locationOf(index, range), text, chapter: view.entryAt(index, range)?.label?.trim() ?? '', fraction: Math.min(1, (before + share * sizes[index]) / total)};
 }
 const LONGEST_PASSAGE = 4000, LONGEST_SNIPPET = 160;
-const shorten = (text, most) => text.length > most ? text.slice(0, most).replace(/\s*\S*$/, '') + '\u2026' : text;
+/** Ends at a word, unless the text has no spaces, and never inside a letter of two code units. */
+const shorten = (text, most) => text.length > most ? text.slice(0, most).replace(/\s+\S{0,40}$/, '').replace(/[\ud800-\udbff]$/, '') + '\u2026' : text;
 /** The page as a bookmark keeps it. */
 export function page() {
   if (!opened) return null;

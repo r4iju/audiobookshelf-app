@@ -43,7 +43,9 @@ test("annotations keep the newest edit of every device, stay removed and stay pr
   for (const username of users) await json("/api/users", owner, { username, password, type: "user" });
   const [reader, other] = await Promise.all(users.map(login));
   const path = `/api/me/item/${item.id}/annotations`;
-  const sync = async (changes, token = reader) => (await json(path, token, { changes })).annotations;
+  const sync = async (changes, token = reader, now = Date.now()) =>
+    (await json(path, token, { now, changes })).annotations;
+  const only = (list, id) => list.find((annotation) => annotation.id === id);
 
   const socket = io(origin, { transports: ["websocket"], reconnection: false });
   t.after(() => socket.disconnect());
@@ -68,38 +70,60 @@ test("annotations keep the newest edit of every device, stay removed and stay pr
   assert.equal((await sync([highlight, bookmark])).length, 2);
   assert.equal((await sync([highlight])).length, 2, "a retry after a lost answer adds nothing");
 
-  const noted = (await sync([{ ...highlight, note: "Later", color: "blue", updatedAt: now + 20 }])).find(
-    ({ id }) => id === highlight.id,
+  const noted = only(
+    await sync([{ ...highlight, note: "Later", color: "blue", updatedAt: now + 20, notedAt: now + 20 }]),
+    highlight.id,
   );
   assert.deepEqual([noted.note, noted.color], ["Later", "blue"]);
-  const late = (await sync([{ ...highlight, note: "Earlier", updatedAt: now + 10 }])).find(
-    ({ id }) => id === highlight.id,
+  const late = only(
+    await sync([{ ...highlight, note: "Earlier", updatedAt: now + 10, notedAt: now + 10 }]),
+    highlight.id,
   );
   assert.equal(late.note, "Later", "an older edit that arrives late loses");
+  const painted = only(await sync([{ ...highlight, color: "pink", updatedAt: now + 40 }]), highlight.id);
+  assert.deepEqual([painted.note, painted.color], ["Later", "pink"], "a new colour does not undo a note");
+  const reworded = only(
+    await sync([{ ...highlight, note: "Reworded", updatedAt: now + 30, notedAt: now + 30 }]),
+    highlight.id,
+  );
+  assert.deepEqual([reworded.note, reworded.color], ["Reworded", "pink"], "nor a note a new colour");
 
   await sync([{ id: bookmark.id, deleted: true, updatedAt: now + 30 }]);
   assert.equal((await sync([{ ...bookmark, updatedAt: now + 25 }])).length, 1, "a removal is not undone");
-  assert.equal((await sync([{ id: randomUUID(), deleted: true, updatedAt: now }])).length, 1);
+  const unknown = { ...highlight, id: randomUUID() };
+  await sync([{ id: unknown.id, deleted: true, updatedAt: now + 10 }]);
+  assert.equal((await sync([unknown])).length, 1, "nor is one this server had lost");
 
-  const ahead = { ...highlight, id: randomUUID(), note: "Ahead", updatedAt: Date.now() + 86_400_000 };
-  const stored = (await sync([ahead])).find(({ id }) => id === ahead.id);
+  const day = 86_400_000;
+  const ahead = { ...highlight, id: randomUUID(), updatedAt: Date.now() + day };
+  const stored = only(await sync([ahead], reader, Date.now() + day), ahead.id);
   assert.ok(stored.updatedAt <= Date.now(), "a fast clock cannot outrank later edits");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await sync([{ id: ahead.id, deleted: true, updatedAt: Date.now() }]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(
+    !only(await sync([ahead], reader, Date.now() + day), ahead.id),
+    "nor undo one by being sent again",
+  );
 
   assert.deepEqual(await sync([], other), [], "another reader sees none of them");
   assert.equal((await call(path, null)).status, 401);
   assert.equal((await call(`/api/me/item/${randomUUID()}/annotations`, reader)).status, 404);
   assert.equal(
-    (await call(path, reader, { changes: [{ ...highlight, kind: "scribble" }] })).status,
+    (await call(path, reader, { now, changes: [{ ...highlight, kind: "scribble" }] })).status,
     400,
     "unknown kinds are refused",
   );
   const kept = await json(path, reader);
-  assert.equal(kept.annotations.length, 2);
-  assert.deepEqual(kept.removed, [bookmark.id]);
+  assert.deepEqual(
+    kept.annotations.map(({ id }) => id),
+    [highlight.id],
+  );
+  assert.deepEqual(new Set(kept.removed), new Set([bookmark.id, unknown.id, ahead.id]));
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.equal(
     heard.length,
-    4,
+    8,
     "the reader's other devices hear of each change that was kept, and only those",
   );
   assert.ok(heard.every((id) => id === item.id));

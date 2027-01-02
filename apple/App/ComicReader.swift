@@ -192,13 +192,13 @@ import Combine
 
     // MARK: Bookmarks
 
-    /// The page a bookmark is on, which it names the way saved places do.
-    func index(of mark: BookAnnotation) -> Int? { Int(mark.location).flatMap { numbers.firstIndex(of: $0) } }
+    /// The page a bookmark is on. It counts all pages, since saved places give pages of different picture formats the same number.
+    func index(of mark: BookAnnotation) -> Int? { Int(mark.location).flatMap { names.indices.contains($0 - 1) ? $0 - 1 : nil } }
     var bookmarks: [String] { marks.all.filter { index(of: $0).map { (lead..<next).contains($0) } ?? false }.map(\.id) }
     func bookmark() {
         let here = bookmarks
         guard here.isEmpty else { marks.remove(bookmarks: here); return }
-        if numbers.indices.contains(lead) { marks.bookmark(.init(location: String(numbers[lead]), text: "", chapter: "", fraction: Double(lead) / Double(max(names.count, 1)))) }
+        if names.indices.contains(lead) { marks.bookmark(.init(location: String(lead + 1), text: "", chapter: "", fraction: Double(lead) / Double(max(names.count, 1)))) }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

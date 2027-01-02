@@ -73,7 +73,7 @@ import XCTest
         theirs.note = "From the iPad"; theirs.updatedAt += 60_000
         let replacement = try answer([json(theirs), json(highlight("Added", at: 0.9))], removed: [removed.id])
         stub.route("POST", path) { _ in replacement }
-        store.sync(api: api, itemID: "book-0")
+        store.sync(api: api, place: book.place)
         try await until("Their changes arrived") { store.annotations(in: book).map(\.text) == ["Edited", "Added"] }
         XCTAssertEqual(store.annotations(in: book).first?.note, "From the iPad")
     }
@@ -106,10 +106,41 @@ import XCTest
         try await until("It was sent") { stub.requests("POST", path).count == 1 }
         try await settled()
 
-        store.sync(api: api, itemID: "book-0")
+        store.sync(api: api, place: book.place)
         try await until("It was sent again") { stub.requests("POST", path).count == 3 }
         XCTAssertEqual(changes(stub.requests("POST", path)[2]).compactMap { $0["id"] as? String }, [mark.id])
         XCTAssertEqual(store.annotations(in: book).map(\.text), ["Kept here"])
+
+        try await settled()
+        var older = mark
+        older.updatedAt -= 60_000; older.text = "From the backup"
+        keeping([try json(older)])
+        store.sync(api: api, place: book.place)
+        try await until("A newer version was sent too") { stub.requests("POST", path).count == 5 }
+        XCTAssertEqual(changes(stub.requests("POST", path)[4]).compactMap { $0["text"] as? String }, ["Kept here"])
+    }
+
+    func testAChangeTheServerTurnsDownDoesNotHoldUpTheOthers() async throws {
+        let store = AnnotationStore(file: file), bad = highlight("Turned down"), good = highlight("Taken"), theirs = try json(highlight("From the iPad"))
+        stub.route("POST", path) { [self] request in
+            let sent = changes(request)
+            return sent.contains { $0["id"] as? String == bad.id } ? .json(400, [:]) : answer([theirs] + sent)
+        }
+        store.save(bad, in: book); store.save(good, in: book)
+        store.sync(api: api)
+        try await until("The other one was sent and theirs arrived") { Set(store.annotations(in: book).map(\.text)) == ["Turned down", "Taken", "From the iPad"] }
+        XCTAssertNotNil(store.error, "The reader must hear that one was not taken")
+    }
+
+    func testAnOpenBookIsReadAgainWhenTheConnectionComesBack() async throws {
+        stub.route("POST", path) { _ in .lost }
+        let store = AnnotationStore(file: file), added = try answer([json(highlight("Added meanwhile"))])
+        store.open(book, api: api)
+        try await until("The server was asked") { stub.requests("POST", path).count == 1 }
+        try await settled()
+        stub.route("POST", path) { _ in added }
+        store.retry(api: api)
+        try await until("Their change arrived") { store.annotations(in: book).map(\.text) == ["Added meanwhile"] }
     }
 
     func testAServerWithoutAnnotationsIsNotAskedAgainUntilRetried() async throws {
@@ -118,7 +149,7 @@ import XCTest
         store.sync(api: api)
         try await until("The server was asked") { stub.requests("POST", path).count == 1 }
         try await settled()
-        store.sync(api: api, itemID: "book-0")
+        store.sync(api: api, place: book.place)
         try await settled()
         XCTAssertEqual(stub.requests("POST", path).count, 1)
         XCTAssertEqual(store.annotations(in: book).map(\.text), ["Only here"])

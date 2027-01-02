@@ -98,11 +98,13 @@ import SwiftUI
                         switch event.change {
                         case .progress(let itemID, let episodeID, let sessionID):
                             await player.followRemoteProgress(account: event.account, itemID: itemID, episodeID: episodeID, sessionID: sessionID)
-                        case .authenticated, .user:
+                        case .authenticated:
                             await player.refreshPausedProgress(account: event.account)
-                            annotations.sync(api: connection.api)
+                            annotations.retry(api: connection.api)
+                        case .user:
+                            await player.refreshPausedProgress(account: event.account)
                         case .annotations(let itemID):
-                            annotations.sync(api: connection.api, itemID: itemID)
+                            annotations.sync(api: connection.api, place: .init(account: event.account, itemID: itemID))
                         default: break
                         }
                     }

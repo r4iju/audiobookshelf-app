@@ -282,12 +282,15 @@ private final class MarginTap: UIGestureRecognizer {
         return (page, ends.count == 2 && ends[0] >= 0 && ends[1] > ends[0] ? NSRange(location: ends[0], length: ends[1] - ends[0]) : nil)
     }
     private static func tidy(_ text: String) -> String { text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines) }
-    /// The passage on its page. A file that was replaced can have its letters elsewhere, so the words decide.
-    private func selection(_ mark: BookAnnotation) -> (page: PDFPage, selection: PDFSelection)? {
+    /// The letters of a passage on its page. A file that was replaced can have them elsewhere, so the words decide.
+    private func letters(_ mark: BookAnnotation) -> (page: PDFPage, letters: NSRange)? {
         guard let (number, letters) = Self.place(mark), let letters, let page = document?.page(at: number - 1), let text = page.string as NSString? else { return nil }
-        if NSMaxRange(letters) <= text.length, mark.text.isEmpty || Self.tidy(text.substring(with: letters)).hasPrefix(String(mark.text.prefix(200))) { return page.selection(for: letters).map { (page, $0) } }
+        if NSMaxRange(letters) <= text.length, mark.text.isEmpty || Self.tidy(text.substring(with: letters)).hasPrefix(String(mark.text.prefix(200))) { return (page, letters) }
         let found = text.range(of: mark.text)
-        return found.location == NSNotFound ? nil : page.selection(for: found).map { (page, $0) }
+        return found.location == NSNotFound ? nil : (page, found)
+    }
+    private func selection(_ mark: BookAnnotation) -> (page: PDFPage, selection: PDFSelection)? {
+        letters(mark).flatMap { found in found.page.selection(for: found.letters).map { (found.page, $0) } }
     }
     private func draw(_ all: [BookAnnotation]) {
         guard document != nil else { return }
@@ -323,8 +326,8 @@ private final class MarginTap: UIGestureRecognizer {
             let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }.filter { $0.location != NSNotFound && $0.length > 0 && NSMaxRange($0) <= text.length }
             guard var whole = ranges.first else { continue }
             ranges.dropFirst().forEach { whole = NSUnionRange(whole, $0) }
-            let over = marks.highlights.filter { mark in Self.place(mark).map { $0.page == number && $0.letters.map { NSIntersectionRange($0, whole).length > 0 } == true } ?? false }
-            over.compactMap { Self.place($0)?.letters }.forEach { whole = NSUnionRange(whole, $0) }
+            let over = marks.highlights.compactMap { mark in letters(mark).flatMap { $0.page == page && NSIntersectionRange($0.letters, whole).length > 0 ? (id: mark.id, letters: $0.letters) : nil } }
+            over.forEach { whole = NSUnionRange(whole, $0.letters) }
             let words = Self.tidy(text.substring(with: whole))
             guard !words.isEmpty else { continue }
             made = marks.highlight(.init(location: "\(number):\(whole.location)-\(NSMaxRange(whole))", text: words, chapter: chapter(at: number)?.title ?? "",

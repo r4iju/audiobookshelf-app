@@ -36,12 +36,14 @@ const within = (at, start, size) => at >= start && at <= start + size;
 
 /** One box for each line of a passage, in the chapter's own coordinates. */
 function linesOf(range, vertical) {
-  const lines = [], piece = range.startContainer.ownerDocument.createRange();
+  const lines = [], piece = range.startContainer.ownerDocument.createRange(), known = new Map();
   for (const [node, from, to] of wordsIn(range)?.nodes ?? []) {
+    const {parentElement: home} = node;
+    if (!known.has(home)) known.set(home, covered(home));
     piece.setStart(node, from); piece.setEnd(node, to);
     for (const {left, top, width, height} of piece.getClientRects()) {
       if (width < 1 || height < 1) continue;
-      const box = {left, top, width, height}, last = lines[lines.length - 1];
+      const box = {left, top, width, height, covered: known.get(home)}, last = lines[lines.length - 1];
       // Words in italics or a link are boxes of their own, which belong to the line they stand in.
       const [across, size, along, length] = vertical ? ['left', 'width', 'top', 'height'] : ['top', 'height', 'left', 'width'];
       const level = last && within(last[across] + last[size] / 2, box[across], box[size]) && within(box[across] + box[size] / 2, last[across], last[size]);
@@ -49,14 +51,16 @@ function linesOf(range, vertical) {
       const end = Math.max(last[along] + last[length], box[along] + box[length]), far = Math.max(last[across] + last[size], box[across] + box[size]);
       last[along] = Math.min(last[along], box[along]); last[length] = end - last[along];
       last[across] = Math.min(last[across], box[across]); last[size] = far - last[across];
+      last.covered ||= box.covered;
     }
   }
   return lines;
 }
 
-/** Whether the book puts a background of its own between a passage and the page. */
-const covered = ({startContainer: {parentElement}, startContainer: {ownerDocument: {defaultView, body}}}) => {
-  for (let element = parentElement; element && element !== body; element = element.parentElement) {
+/** Whether the book puts a background of its own between the words of an element and the page. */
+const covered = home => {
+  const {defaultView, body} = home.ownerDocument;
+  for (let element = home; element && element !== body; element = element.parentElement) {
     const {backgroundColor, backgroundImage} = defaultView.getComputedStyle(element);
     if (backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor)) return true;
   }
@@ -86,10 +90,10 @@ export class Marks {
     for (const mark of this.#marks) {
       mark.lines = linesOf(mark.range, vertical);
       if (!mark.lines.length) continue;
-      const {fill, ink} = colors[mark.color] ?? colors.yellow, over = covered(mark.range);
+      const {fill, ink} = colors[mark.color] ?? colors.yellow;
       for (const line of mark.lines) {
         if (mark.color === 'underline') piece(this.#over, vertical ? {...line, left: line.left + line.width, width: 2} : {...line, top: line.top + line.height - 1, height: 2}, ink, 1);
-        else if (over) piece(this.#over, line, ink + '55', 2);
+        else if (line.covered) piece(this.#over, line, ink + '55', 2);
         else piece(this.#under, line, fill, 2);
       }
       mark.flag = mark.note ? this.#flag(mark.lines[0]) : null;
