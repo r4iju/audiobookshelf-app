@@ -472,8 +472,8 @@ export async function api(request: Request) {
       const id = z.string().parse(annotationRoute[1]);
       if (request.method === "GET") return json(annotationsFor(user, id));
       if (request.method === "POST") {
-        const input = annotationChanges.parse(await body(request, MAX_ANNOTATION_BODY));
-        return json(syncAnnotations(authenticate(token), id, input));
+        const { changes } = annotationChanges.parse(await body(request, MAX_ANNOTATION_BODY));
+        return json(syncAnnotations(authenticate(token), id, changes));
       }
     }
     const resetRoute = path.match(/^\/api\/me\/progress\/([^/]+)(?:\/([^/]+))?\/reset$/);

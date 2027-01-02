@@ -25,13 +25,14 @@ class ReaderFixture(Base):
             return self.respond(401, {})
         saved = state['marks'].setdefault((self.account['id'], item), {})
         for change in changes:
-            if change['updatedAt'] >= saved.get(change['id'], change)['updatedAt']:
+            old = saved.get(change['id'])
+            if not old or not old.get('deleted') and old['versions'][-1] in change['versions']:
                 saved[change['id']] = change
         kept = [entry for entry in saved.values() if not entry.get('deleted')]
         self.observed_request['annotations'] = len(kept)
         return self.respond(200, {
             'annotations': kept,
-            'removed': [entry['id'] for entry in saved.values() if entry.get('deleted')],
+            'removed': [entry for entry in saved.values() if entry.get('deleted')],
         })
 
     def do_POST(self):

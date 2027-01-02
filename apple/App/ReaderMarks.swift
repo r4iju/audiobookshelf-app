@@ -67,7 +67,7 @@ enum HighlightColor: String, CaseIterable, Identifiable {
         refresh()
         changes = store.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.refresh() }
     }
-    var error: String? { store.error }
+    var error: String? { store.error ?? store.rejection(in: book) }
     var busy: Bool { editing != nil || sharing != nil }
     var highlights: [BookAnnotation] { all.filter { $0.kind == .highlight } }
     func open() { store.open(book, api: api) }
@@ -77,8 +77,9 @@ enum HighlightColor: String, CaseIterable, Identifiable {
         // Two devices that were offline can each have marked the same page.
         var pages: Set<String> = []
         let next = arranged(store.annotations(in: book).filter { $0.kind == .highlight || pages.insert($0.location).inserted })
+        // The controls are for the passage they were opened on, which another device may have changed.
+        if let shown, all.first(where: { $0.id == shown.id })?.location != next.first(where: { $0.id == shown.id })?.location { self.shown = nil }
         if next != all { all = next }
-        if let shown, !all.contains(where: { $0.id == shown.id }) { self.shown = nil }
     }
     func rank(_ ids: [String]) {
         ranks = Dictionary(zip(ids, ids.indices), uniquingKeysWith: { first, _ in first })
@@ -92,12 +93,12 @@ enum HighlightColor: String, CaseIterable, Identifiable {
     static let longestNote = 19_000
     private func keep(_ annotation: BookAnnotation, replacing old: [BookAnnotation] = []) {
         var kept = annotation
-        kept.text = Self.limited(kept.text, 8_000); kept.note = Self.limited(kept.note, Self.longestNote); kept.chapter = Self.limited(kept.chapter, 1_000)
+        kept.text = Self.limited(kept.text, 8_000); kept.chapter = Self.limited(kept.chapter, 1_000)
         kept.fraction = min(1, max(0, kept.fraction))
         store.save(kept, replacing: old, in: book); settle()
     }
     private func settle() { refresh(); store.sync(api: api) }
-    static func limited(_ text: String, _ most: Int) -> String {
+    private static func limited(_ text: String, _ most: Int) -> String {
         guard text.utf16.count > most else { return text }
         return String(text.utf16.prefix(most)) ?? String(text.utf16.prefix(most - 1)) ?? ""
     }
@@ -126,10 +127,12 @@ enum HighlightColor: String, CaseIterable, Identifiable {
     }
     /// Writes a note that was changed here. An untouched one may have been changed on another device meanwhile, and a highlight that was removed there comes back with what was written.
     func note(_ opened: BookAnnotation, _ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines), current = all.first { $0.id == opened.id }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines), same = all.filter { $0.id == opened.id }
+        let current = (same + highlights).first { $0.location == opened.location } ?? same.first
         guard text != opened.note, current != nil || !text.isEmpty else { return }
-        var mark = current ?? opened
-        mark.note = text; keep(mark)
+        var written = opened
+        written.note = text
+        keep(current.map { written.merged(from: opened, onto: $0) } ?? written.renewed())
     }
     func remove(_ ids: [String]) {
         let pages = Set(all.filter { $0.kind == .bookmark && ids.contains($0.id) }.map(\.location))
@@ -298,7 +301,9 @@ private struct HighlightNoteSheet: View {
     let marks: ReaderMarks
     let mark: BookAnnotation
     @State private var text: String
-    init(marks: ReaderMarks, mark: BookAnnotation) { self.marks = marks; self.mark = mark; _text = State(initialValue: mark.note) }
+    /// What was there before an edit that makes the note too long.
+    @State private var fitting: String
+    init(marks: ReaderMarks, mark: BookAnnotation) { self.marks = marks; self.mark = mark; _text = State(initialValue: mark.note); _fitting = State(initialValue: mark.note) }
     var body: some View {
         NativeNavigation {
             VStack(alignment: .leading, spacing: 14) {
@@ -308,7 +313,7 @@ private struct HighlightNoteSheet: View {
                 .navigationTitle(l10n("Note")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(l10n("Done")) { presentation.wrappedValue.dismiss() } } }
         }.statusBar(hidden: true).readerSettingsSheet().readerSheetColors().onDisappear { marks.note(mark, text) }
-            .onChange(of: text) { if $0.utf16.count > ReaderMarks.longestNote { text = ReaderMarks.limited($0, ReaderMarks.longestNote) } }
+            .onChange(of: text) { if $0.utf16.count > max(ReaderMarks.longestNote, fitting.utf16.count) { text = fitting } else { fitting = $0 } }
     }
     @ViewBuilder private var editor: some View {
         let editor = TextEditor(text: $text).font(.body).padding(.horizontal, -5).accessibilityLabel(l10n("Note")).accessibilityIdentifier("highlight-note")

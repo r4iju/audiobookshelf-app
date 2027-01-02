@@ -165,7 +165,7 @@ export function database() {
     db.exec(
       `CREATE TABLE IF NOT EXISTS identity_creation (kind TEXT NOT NULL, id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(kind,id)); INSERT OR IGNORE INTO schema_version(version) VALUES(16);`,
     );
-    db.exec(`CREATE TABLE IF NOT EXISTS ebook_annotations (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL REFERENCES catalog_items(id), id TEXT NOT NULL, updated_at REAL NOT NULL, deleted INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY(user_id,item_id,id));
+    db.exec(`CREATE TABLE IF NOT EXISTS ebook_annotations (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, item_id TEXT NOT NULL REFERENCES catalog_items(id), id TEXT NOT NULL, deleted INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY(user_id,item_id,id));
     INSERT OR IGNORE INTO schema_version(version) VALUES(17);`);
     db.exec("COMMIT");
     globalThis.leafwakeDatabase = db;

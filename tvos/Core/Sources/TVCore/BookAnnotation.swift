@@ -16,44 +16,48 @@ public struct BookAnnotation: Codable, Equatable, Identifiable {
     public var note: String
     public var color: String
     public let createdAt: Double
-    public var updatedAt: Double
-    /// When the note was last written, so that a new colour from one device does not undo a note from another.
-    public var notedAt: Double = 0
+    /// The names of its edits that went into it, the latest last. They tell what another device had seen when it changed it.
+    public var versions: [String] = []
 
     public init(id: String = UUID().uuidString.lowercased(), kind: Kind, format: String, file: String = "", location: String, fraction: Double, chapter: String = "", text: String = "", note: String = "", color: String = "yellow", createdAt: Double = Date().timeIntervalSince1970 * 1000) {
         self.id = id; self.kind = kind; self.format = format; self.file = file; self.location = location; self.fraction = fraction
-        self.chapter = chapter; self.text = text; self.note = note; self.color = color; self.createdAt = createdAt; updatedAt = createdAt
+        self.chapter = chapter; self.text = text; self.note = note; self.color = color; self.createdAt = createdAt
+    }
+    /// The same under a new name, for one that was removed elsewhere while something was being written about it.
+    public func renewed() -> BookAnnotation {
+        BookAnnotation(kind: kind, format: format, file: file, location: location, fraction: fraction, chapter: chapter, text: text, note: note, color: color, createdAt: createdAt)
     }
 
     /// What a device tells the server: the annotation as it is now, or that it is gone.
     public enum Change: Encodable {
         case saved(BookAnnotation)
-        case removed(id: String, updatedAt: Double)
-        private enum Key: CodingKey { case id, deleted, updatedAt }
+        case removed(BookAnnotation)
+        private enum Key: CodingKey { case id, deleted, versions }
         public func encode(to encoder: Encoder) throws {
             switch self {
             case .saved(let annotation): try annotation.encode(to: encoder)
-            case .removed(let id, let updatedAt):
+            case .removed(let annotation):
                 var values = encoder.container(keyedBy: Key.self)
-                try values.encode(id, forKey: .id); try values.encode(true, forKey: .deleted); try values.encode(updatedAt, forKey: .updatedAt)
+                try values.encode(annotation.id, forKey: .id); try values.encode(true, forKey: .deleted); try values.encode(annotation.versions, forKey: .versions)
             }
         }
     }
 }
 
 public struct BookAnnotations: Decodable {
+    public struct Removed: Decodable { public let id: String; public let versions: [String] }
     public let annotations: [BookAnnotation]
-    /// The ones that were removed. One the server names in neither list it never had, or lost to an older backup.
-    public let removed: [String]
+    /// One the server names in neither list it never had, or lost to an older backup.
+    public let removed: [Removed]
 }
 
 extension APIClient {
     /// Sends this device's changes, if any, and returns what the server now has for the item.
     public func syncAnnotations(account: AccountIdentity, itemID: String, changes: [BookAnnotation.Change]) async throws -> BookAnnotations {
-        struct Changes: Encodable { let now: Double; let changes: [BookAnnotation.Change] }
+        struct Changes: Encodable { let changes: [BookAnnotation.Change] }
         let signIn = authorizationRevision
         guard try await currentAccount() == account else { throw APIError.signInRequired }
-        let body = try JSONEncoder().encode(Changes(now: Date().timeIntervalSince1970 * 1000, changes: changes))
+        let body = try JSONEncoder().encode(Changes(changes: changes))
         return try JSONDecoder().decode(BookAnnotations.self, from: await request("api/me/item/\(itemID)/annotations", method: "POST", bodyData: body, pinned: signIn))
     }
 }
