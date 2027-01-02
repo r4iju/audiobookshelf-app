@@ -67,7 +67,12 @@ import XCTest
         XCTAssertTrue(continuing.waitForExistence(timeout: 10))
         let requests = try await fixtureRequests()
         XCTAssertFalse(requests.dropFirst(cursor).contains { $0.path == "/api/libraries/books/items" && $0.page == "1" }, "Home must not depend on eagerly fetching subsequent catalog pages")
-        for _ in 0..<4 where !continuing.isHittable { app.buttons["continue-book-0"].swipeLeft() }
+        let screen = app.windows.firstMatch.frame, origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<4 where !screen.contains(continuing.frame) {
+            let row = continuing.frame.midY
+            origin.withOffset(CGVector(dx: screen.width * 0.85, dy: row))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: screen.width * 0.15, dy: row)))
+        }
         continuing.tap()
         XCTAssertTrue(app.staticTexts["Stories for Tomorrow 61"].firstMatch.waitForExistence(timeout: 10))
     }

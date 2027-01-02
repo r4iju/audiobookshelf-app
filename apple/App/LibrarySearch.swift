@@ -182,8 +182,10 @@ struct LibrarySearch: View {
                     .contentMargins(.bottom, search.presented ? searchClearance : nil, for: .scrollContent)
             } else { results }
         case .navigation:
-            if #available(iOS 17, *) {
+            if #available(iOS 17.1, *) {
+                // An active field would otherwise hide the bar that holds iPad's tabs, with no other way out of Search.
                 results.searchable(text: $search.query, isPresented: $search.presented, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))
+                    .searchPresentationToolbarBehavior(.avoidHidingContent)
                     .onSubmit(of: .search, submit)
             } else if #available(iOS 15, *) {
                 results.searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: l10n("Books, podcasts, authors, series…"))

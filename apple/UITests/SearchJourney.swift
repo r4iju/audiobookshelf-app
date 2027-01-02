@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor final class SearchJourney: NativeJourney {
     func testSearchInputBelongsToSearchAndCancelAllowsOtherDestinations() async throws {
+        // An upright iPad keeps its tabs in the bar that an active search field can hide.
+        XCUIDevice.shared.orientation = .portrait
         try await FixtureControl.configure("baseline")
         connectSelectAndRestore(serverURL: "http://127.0.0.1:19765/abs", verifyRestoration: false)
         let app = XCUIApplication()
@@ -29,7 +31,6 @@ import XCTest
             reopened.typeText("Tomorrow 61\n")
         } else {
             XCTAssertEqual(emptyValue, "Tomorrow 61", "Leaving Search without Cancel retains its query")
-            reopened.typeText("\n")
         }
         XCTAssertTrue(app.buttons["search-book-60"].waitForExistence(timeout: 10), "Search offers the result again")
     }
