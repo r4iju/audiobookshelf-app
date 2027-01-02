@@ -8,7 +8,6 @@ final class PageFlipView: MTKView {
     private var leaves: [PageCurlRenderer.Leaf] = []
     private static let renderer = PageCurlRenderer(format: .bgra8Unorm)
 
-    /// Nil where Metal is missing, and pages slide instead.
     static func make() -> PageFlipView? { renderer.map(PageFlipView.init) }
     private init(renderer: PageCurlRenderer) {
         self.renderer = renderer

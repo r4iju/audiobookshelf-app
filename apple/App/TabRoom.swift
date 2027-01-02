@@ -16,8 +16,9 @@ struct ScrollTrail: Equatable {
     private var last = Double.infinity
 
     /// Where the page is and the places it starts and ends at, without the room that bars take at its edges: they come
-    /// and go with the tabs, which would otherwise look like scrolling.
-    mutating func pass(_ spot: Double, from top: Double, to end: Double) {
+    /// and go with the tabs, which would otherwise look like scrolling. A page that is laid out anew, such as when the
+    /// device turns, moves without scrolling.
+    mutating func pass(_ spot: Double, from top: Double, to end: Double, scrolling: Bool) {
         let place = min(spot, end), steady = 28.0
         // A list learns its real length on the way, and one that got shorter takes a page at its end along.
         if end < last, spot >= end { turned = place }
@@ -25,6 +26,7 @@ struct ScrollTrail: Equatable {
         // Tabs in the page's own head leave a gap there unless the page has moved on by more than their height, and
         // the page gets that much shorter without them.
         guard place > top + (away ? 12 : 120), end - top > (away ? 200 : 320) else { away = false; turned = place; return }
+        guard scrolling else { turned = place; return }
         let far = away ? max(turned ?? place, place) : min(turned ?? place, place)
         turned = far
         if abs(place - far) > steady { away.toggle(); turned = place }
@@ -57,7 +59,6 @@ extension View {
     }
 }
 
-/// Tabs inside a page, which leave together with the system's own.
 struct TabsInRoom<Tabs: View>: View {
     private let tabs: Tabs
     @ObservedObject private var room: TabRoom
@@ -74,6 +75,7 @@ struct TabsInRoom<Tabs: View>: View {
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     let front: Bool
     @State private var trail = ScrollTrail()
+    @State private var scrolling = false
     private struct Spot: Equatable { let place: Double; let top: Double; let end: Double }
 
     func body(content: Content) -> some View {
@@ -82,10 +84,11 @@ struct TabsInRoom<Tabs: View>: View {
         } action: { _, spot in
             guard front else { return }
             let before = trail.away
-            trail.pass(spot.place, from: spot.top, to: spot.end)
+            trail.pass(spot.place, from: spot.top, to: spot.end, scrolling: scrolling)
             // Only news counts: a page that another one covers still hears about the room the bars take.
             if trail.away != before { room?.set(trail.away && !assisted) }
         }
+        .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
         .onChange(of: front) { start() }
         .onChange(of: assisted) { start() }
         .onAppear { start() }
@@ -95,8 +98,9 @@ struct TabsInRoom<Tabs: View>: View {
     // Without a finger on the page there is no scrolling back to the tabs.
     private var assisted: Bool { voiceOver || switchControl }
     private func start() {
+        let waited = trail.away
         trail = ScrollTrail()
-        if front { room?.set(false) }
+        if front || waited { room?.set(false) }
     }
 }
 

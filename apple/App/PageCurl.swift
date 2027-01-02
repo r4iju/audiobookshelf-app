@@ -64,6 +64,8 @@ struct PageCurl: Equatable {
     static func pull(bendingAt place: Double, width: Double) -> Double {
         let bend = width * roundness, past = width + bend - min(width, max(0, place))
         if past >= width { return 2 * width - .pi * max(0, place) }
+        // Too little paper to reach around the bend ends in its free edge, which is then what the finger is on.
+        if past < .pi / 2 * bend { return width - min(width, place) }
         return past >= .pi * bend ? 2 * past - .pi * bend : past - bend * sin(past / bend)
     }
 

@@ -18,7 +18,8 @@ final class PageCurlTests: XCTestCase {
     func testAPageThatComesBackBendsUnderTheFinger() {
         for place in stride(from: 10.0, through: width, by: 30) {
             let curl = PageCurl(width: width, height: height, grab: 400, to: SIMD2(width - PageCurl.pull(bendingAt: place, width: width), 400))
-            XCTAssertEqual(curl.flat + curl.radius, place, accuracy: 0.5)
+            let edge = stride(from: 0, through: width, by: 0.5).map { curl.place(SIMD2($0, 400)).x }.max()
+            XCTAssertEqual(edge ?? 0, place, accuracy: 0.5)
         }
     }
 
