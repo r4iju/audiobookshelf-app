@@ -117,7 +117,7 @@ struct CatalogPage: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if fold == nil { groupLinks }
                     HStack {
-                        Text(l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books")).font(.title3.weight(.semibold))
+                        ShelfHeading(title: l10n(catalog.library.mediaType == "podcast" ? "All podcasts" : "All books"))
                         Text("\(content.total)").font(.subheadline).foregroundColor(ShelfStyle.secondaryText)
                         Spacer()
                         Button { NativeHaptic.impact("layout"); listLayout.toggle() } label: { Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet").frame(minWidth: 44, minHeight: 44) }
