@@ -31,6 +31,7 @@ private struct LibraryPickerPlacement: ViewModifier {
     @Environment(\.bookFold) private var fold
     @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.shelfAppearance) private var appearance
+    @Environment(\.tabRoom) private var tabRoom
     @ObservedObject var catalogs: LibraryCatalogs
 
     private var several: Bool { catalogs.all.count > 1 }
@@ -63,8 +64,10 @@ private struct LibraryPickerPlacement: ViewModifier {
 
     @ViewBuilder private var strip: some View {
         if several && !inBar {
-            LibraryPicker(catalogs: catalogs).padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
-                .frame(width: fold?.leading).frame(maxWidth: .infinity, alignment: fold == nil ? .center : .leading)
+            TabsInRoom(room: tabRoom) {
+                LibraryPicker(catalogs: catalogs).padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
+                    .frame(width: fold?.leading).frame(maxWidth: .infinity, alignment: fold == nil ? .center : .leading)
+            }
         }
     }
 }

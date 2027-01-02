@@ -133,7 +133,7 @@ struct CatalogPage: View {
                     .background(CatalogContentMarker())
                     .id(CatalogBoundary.content)
             }
-        }.modifier(CatalogPosition(libraryComplete: libraryComplete))
+        }.givesTabsRoom(shown).modifier(CatalogPosition(libraryComplete: libraryComplete))
             .modifier(CatalogScrollEdge())
             .modifier(PhonePage())
             .overlay(facingPage, alignment: .trailing)

@@ -665,15 +665,18 @@ function across(event, doc) {
 function listen(doc) {
   let start = null, swiped = false, selecting = false, turned = false;
   const selected = () => { const selection = doc.getSelection?.(); return !!selection && !selection.isCollapsed; };
+  // A finger that comes back to where it started has still moved the page.
+  const strays = touch => { swiped ||= Math.hypot(touch.screenX - start.x, touch.screenY - start.y) > 10; };
   const passes = event => selecting || selected() || !!event.target.closest?.('a[href]');
   doc.addEventListener('touchstart', event => {
     selecting = selected(); swiped = turned = false;
     start = event.touches.length === 1 ? {x: event.touches[0].screenX, y: event.touches[0].screenY, time: event.timeStamp, at: across(event.touches[0], doc), mark: markAt(doc, {x: event.touches[0].clientX, y: event.touches[0].clientY})} : null;
   }, {passive: true});
+  doc.addEventListener('touchmove', event => { if (start && event.touches[0]) strays(event.touches[0]); }, {passive: true});
   doc.addEventListener('touchend', event => {
     const touch = event.changedTouches[0];
     if (!start || !touch) return;
-    swiped = Math.hypot(touch.screenX - start.x, touch.screenY - start.y) > 10;
+    strays(touch);
     // The second of two quick taps never becomes a click, so a margin turns the page as the finger leaves it.
     // Where it began counts, since a turn still on its way moves the page under the finger.
     const {at} = start;

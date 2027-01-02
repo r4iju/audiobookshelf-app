@@ -102,6 +102,8 @@ targets:
       - App/LibraryKind.swift
       - App/WaitingWrites.swift
       - App/NativeRealtime.swift
+      - App/PageCurl.swift
+      - App/TabRoom.swift
       - Localization/Sources/NativeLocalization
       - Playback
       - ../tvos/Core/Sources/TVCore

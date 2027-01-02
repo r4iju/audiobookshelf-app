@@ -36,6 +36,7 @@ struct NativeShell: View {
     @StateObject private var catalogs: LibraryCatalogs
     @StateObject private var search: LibrarySearchStore
     @State private var libraryRoot = LibraryRoot()
+    @StateObject private var tabRoom = TabRoom()
 
     init(catalogs: @autoclosure @escaping () -> LibraryCatalogs) {
         _catalogs = StateObject(wrappedValue: catalogs())
@@ -50,6 +51,8 @@ struct NativeShell: View {
             }
             .onReceive(catalogs.$browsedID.dropFirst()) { connection.browsedLibrary = $0 }
             .onReceive(realtime.events) { catalogs.receive($0) }
+            .onChange(of: selected) { _ in tabRoom.set(false) }
+            .environment(\.tabRoom, tabRoom)
     }
 
     @ViewBuilder private var shell: some View {
@@ -156,7 +159,7 @@ struct NativeShell: View {
     }
 
     private func destination(_ item: ShellDestination) -> some View {
-        destinationContent(item).modifier(NativePlaybackInset())
+        destinationContent(item).modifier(NativePlaybackInset()).tabsGiveRoom(tabRoom)
     }
 
     @ViewBuilder private func destinationContent(_ item: ShellDestination) -> some View {

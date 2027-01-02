@@ -235,6 +235,7 @@ private final class WeakMessages: NSObject, WKScriptMessageHandler {
         return web
     }()
     private(set) lazy var turner = PageTurner(web: web, book: .init(
+        ends: { [weak self] in guard let place = self?.place else { return false }; return $0 ? place.atEnd : place.atStart },
         peek: { [weak self] in await self?.ask("return await reader.peek(forward)", ["forward": $0]) as? Bool ?? false },
         settle: { [weak self] in _ = await self?.ask("await reader.settle(turned)", ["turned": $0]) },
         handled: { [weak self] in self?.controls = false }))
@@ -560,7 +561,7 @@ struct BookReader: View {
     private var style: BookReading.Style? { frame.map { .init(preferences.value, palette: palette, frame: $0, language: l10n.language) } }
     private var look: PageTurner.Look {
         let motion = preferences.value.pageMotion
-        return .init(motion: motion == .scroll && !reading.scrolls ? .slide : motion, page: palette.page, dark: palette.dark, rightToLeft: reading.place.rightToLeft, paired: reading.paired)
+        return .init(motion: motion == .scroll && !reading.scrolls ? .curl : motion, page: palette.page, dark: palette.dark, rightToLeft: reading.place.rightToLeft, paired: reading.paired)
     }
     var body: some View {
         ReaderStage(

@@ -131,7 +131,7 @@ struct ReaderPreferences: Codable, Equatable {
     var theme = ReaderTheme.original.rawValue
     /// The page's day or night side: auto, light or dark.
     var appearance = "auto"
-    var motion = PageMotion.slide.rawValue
+    var motion = PageMotion.curl.rawValue
     var font = ReaderFont.original.rawValue
     var scale = 100.0
     var spacing = 150.0
@@ -147,6 +147,8 @@ struct ReaderPreferences: Codable, Equatable {
     var justified = true
     /// Either margin turns to the next page, for reading with one hand.
     var bothMargins = false
+    /// Goes up when a new default has to reach readers whose saved choice was only the old one.
+    private var edition = 1
 
     static let sizes = 70.0...300.0
     static let spacings = 110.0...300.0
@@ -154,7 +156,7 @@ struct ReaderPreferences: Codable, Equatable {
     static let wordings = 0.0...50.0
     static let bold = 45.0
     var readerTheme: ReaderTheme { ReaderTheme(rawValue: theme) ?? .original }
-    var pageMotion: PageMotion { PageMotion(rawValue: motion) ?? .slide }
+    var pageMotion: PageMotion { PageMotion(rawValue: motion) ?? .curl }
     var readerFont: ReaderFont { ReaderFont(rawValue: font) ?? .original }
 
     func isDark(_ shelf: NativeAppearance) -> Bool {
@@ -185,6 +187,8 @@ struct ReaderPreferences: Codable, Equatable {
         // Before pages had a day and a night side, each theme was one or the other.
         if let (theme, appearance) = Self.earlier[theme] { self.theme = theme; self.appearance = appearance }
         motion = try values.decodeIfPresent(String.self, forKey: .motion) ?? plain.motion
+        // Saving any choice also saved the sliding pages that used to be the default.
+        if try values.decodeIfPresent(Int.self, forKey: .edition) == nil, motion == PageMotion.slide.rawValue { motion = plain.motion }
         letters = min(max(try values.decodeIfPresent(Double.self, forKey: .letters) ?? plain.letters, Self.letterings.lowerBound), Self.letterings.upperBound)
         words = min(max(try values.decodeIfPresent(Double.self, forKey: .words) ?? plain.words, Self.wordings.lowerBound), Self.wordings.upperBound)
         bothMargins = try values.decodeIfPresent(Bool.self, forKey: .bothMargins) ?? plain.bothMargins
@@ -272,7 +276,8 @@ struct ReaderMotionPicker: View {
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @Environment(\.nativeStrings) private var l10n
     var body: some View {
-        Picker(l10n("Page turning"), selection: $preferences.value.motion) {
+        let chosen = Binding(get: { scrolls || preferences.value.pageMotion != .scroll ? preferences.value.motion : PageMotion.curl.rawValue }, set: { preferences.value.motion = $0 })
+        Picker(l10n("Page turning"), selection: chosen) {
             ForEach(Self.choices(l10n).filter { scrolls || $0.id != PageMotion.scroll.rawValue }) { Label($0.title, systemImage: $0.symbol).tag($0.id) }
         }
     }
