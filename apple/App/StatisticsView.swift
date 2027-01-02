@@ -83,7 +83,7 @@ struct StatisticsView: View {
                     }
                 }
             }
-        }.listStyle(InsetGroupedListStyle()).navigationTitle(l10n("Statistics")).navigationBarTitleDisplayMode(.inline)
+        }.listStyle(InsetGroupedListStyle()).givesTabsRoom().navigationTitle(l10n("Statistics")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(l10n("Refresh")) { Task { await store.load() } }.disabled(store.loading) } }
             .onAppear { Task { await store.load() } }
     }

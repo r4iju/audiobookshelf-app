@@ -58,7 +58,7 @@ struct DownloadsView: View {
                 }
                 network
             }, alignment: .trailing)
-                .listStyle(InsetGroupedListStyle()).buttonStyle(BorderlessButtonStyle()).navigationTitle(l10n("Downloads")).navigationBarTitleDisplayMode(.inline)
+                .listStyle(InsetGroupedListStyle()).buttonStyle(BorderlessButtonStyle()).givesTabsRoom().navigationTitle(l10n("Downloads")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .navigationBarTrailing) { if openLibrary == nil { Button(l10n("Done")) { downloads.presented = false } } } }
         }.onAppear { downloads.refresh() }.nativeLocalization()
     }
@@ -343,7 +343,7 @@ private struct OfflineDetails: View {
                 Button { NativeHaptic.impact("delete-local"); Task { await downloads.remove(entry, player: player); presentation.wrappedValue.dismiss() } } label: { DownloadActionText(l10n("Remove download")) }
                     .foregroundColor(.red).buttonStyle(BorderlessButtonStyle())
             }
-        }.navigationTitle(entry.media.title).navigationBarTitleDisplayMode(.inline)
+        }.givesTabsRoom().navigationTitle(entry.media.title).navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(item: $reader) { source in EbookReader(source: source, api: downloads.api, store: readingStore) }
     }
     private var savedLabel: some View { SavedLabel(size: downloads.size(of: entry), font: .callout) }

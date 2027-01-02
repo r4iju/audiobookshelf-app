@@ -143,7 +143,7 @@ struct AudioGroupList: View {
                 }.accessibilityIdentifier("group-\(group.id)")
             }
             if !store.loading, store.error == nil, store.groups.isEmpty { Text(l10n(store.kind.text("No collections yet.", "No playlists yet."))).foregroundColor(ShelfStyle.secondaryText) }
-        }.listStyle(InsetGroupedListStyle()).navigationTitle(l10n(store.kind.title))
+        }.listStyle(InsetGroupedListStyle()).givesTabsRoom().navigationTitle(l10n(store.kind.title))
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { Task { await store.load() } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel(l10n("Refresh"))
@@ -199,7 +199,7 @@ struct AudioGroupDetails: View {
             }
             }
             if let error = player.error { Text(error).foregroundColor(.red) }
-        }.listStyle(InsetGroupedListStyle()).navigationTitle(group.name)
+        }.listStyle(InsetGroupedListStyle()).givesTabsRoom().navigationTitle(group.name)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if store.canEdit { Button { editing = true } label: { Image(systemName: "pencil") }.accessibilityLabel(l10n(store.kind.text("Edit collection", "Edit playlist"))) }

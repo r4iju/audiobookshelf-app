@@ -76,7 +76,7 @@ struct RelatedAuthorView: View {
                 RecoveryCard(message: ConnectionStore.recovery(for: error)) { Task { await page.load() } }
             }
         }
-        .background(appearance.background).navigationTitle(page.author?.name ?? name).navigationBarTitleDisplayMode(.inline)
+        .background(appearance.background).givesTabsRoom().navigationTitle(page.author?.name ?? name).navigationBarTitleDisplayMode(.inline)
         .onAppear { if !started { started = true; Task { await page.load() } } }
         .onReceive(page.$imageData) { data in image = data.flatMap(UIImage.init(data:)) }
     }
@@ -142,7 +142,7 @@ struct RelatedSeriesView: View {
                 }
             }
         }
-        .background(appearance.background).navigationTitle(page.series?.name ?? name).navigationBarTitleDisplayMode(.inline)
+        .background(appearance.background).givesTabsRoom().navigationTitle(page.series?.name ?? name).navigationBarTitleDisplayMode(.inline)
         .onAppear { if !started { started = true; Task { await page.load() } } }
     }
 }

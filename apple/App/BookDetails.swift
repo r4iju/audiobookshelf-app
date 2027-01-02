@@ -149,13 +149,13 @@ struct BookDetails: View {
             GeometryReader { geometry in
                 let split = FoldSplit(geometry)
                 let table = split?.horizontal == true ? split : nil
-                details(table: table)
+                details(table: table).givesTabsRoom()
                     .contentMargins(.top, table == nil ? nil : 0, for: .scrollContent)
                     .overlay(alignment: .bottom) {
                         CatalogBottomFade(insets: geometry.safeAreaInsets, background: appearance.background)
                     }
             }
-        } else { details(table: nil) }
+        } else { details(table: nil).givesTabsRoom() }
     }
 
     var body: some View {

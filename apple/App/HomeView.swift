@@ -37,7 +37,7 @@ struct HomeView: View {
                     }
                 }.padding([.horizontal, .bottom], 20).padding(.top, 8).frame(maxWidth: 1400).frame(maxWidth: .infinity)
             }
-        }.modifier(CatalogScrollEdge()).modifier(PhonePage())
+        }.givesTabsRoom().modifier(CatalogScrollEdge()).modifier(PhonePage())
             .overlay(FacingPage { if shelves.ready { highlights } }, alignment: .trailing)
             .modifier(PullToRefresh {
                 await connection.refreshLibraries()

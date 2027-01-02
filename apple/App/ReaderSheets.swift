@@ -41,7 +41,7 @@ struct ReaderThemeSheet: View {
                     }.clipShape(Capsule())
                     HStack(spacing: 10) {
                         menu(ReaderAppearancePicker.choices(l10n).first { $0.id == preferences.value.appearance }) { ReaderAppearancePicker() }.accessibilityIdentifier("reader-appearance")
-                        menu(ReaderMotionPicker.choices(l10n).first { $0.id == (scrolls || preferences.value.pageMotion != .scroll ? preferences.value.motion : PageMotion.slide.rawValue) }) { ReaderMotionPicker(scrolls: scrolls) }.accessibilityIdentifier("reader-motion")
+                        menu(ReaderMotionPicker.choices(l10n).first { $0.id == (scrolls || preferences.value.pageMotion != .scroll ? preferences.value.motion : PageMotion.curl.rawValue) }) { ReaderMotionPicker(scrolls: scrolls) }.accessibilityIdentifier("reader-motion")
                     }
                     HStack(spacing: 12) {
                         Image(systemName: "sun.min").accessibilityHidden(true)
