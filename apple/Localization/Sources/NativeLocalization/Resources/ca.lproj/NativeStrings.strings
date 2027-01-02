@@ -14,10 +14,12 @@
 "Accounts" = "Comptes";
 "Active timer" = "Temporitzador actiu";
 "Add 5 minutes" = "Afegeix 5 minuts";
+"Add note" = "Afegeix una nota";
 "Add podcast" = "Afegeix un pòdcast";
 "Add selected episodes to server" = "Afegeix els episodis seleccionats al servidor";
 "Add to your library" = "Afegiu-lo a la biblioteca";
 "Additions" = "Addicions";
+"All" = "Tot";
 "All books" = "Tots els llibres";
 "All episodes" = "Tots els episodis";
 "All podcasts" = "Tots els pòdcasts";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Torna a {0}";
 "Back {0} seconds" = "Enrere {0} segons";
 "Banner" = "Bàner";
+"Blue" = "Blau";
 "Book progress" = "Progrés del llibre";
 "Book {0}" = "Llibre {0}";
+"Bookmark" = "Marcador";
+"Bookmark this page" = "Posa un marcador en aquesta pàgina";
+"Bookmarks" = "Marcadors";
+"Bookmarks & Highlights" = "Marcadors i ressaltats";
 "Books, podcasts, authors, series…" = "Llibres, pòdcasts, autors, sèries…";
 "Brightness" = "Brillantor";
 "Browser sign-in was canceled. Your saved account is retained." = "S'ha cancel·lat l'inici de sessió al navegador. Es conserva el compte desat.";
@@ -77,6 +84,7 @@
 "Continue reading" = "Continua llegint";
 "Continuous" = "Continu";
 "Copied" = "Copiat";
+"Copy" = "Copia";
 "Copy feed URL" = "Copia l'URL del canal";
 "Copy report" = "Copia l'informe";
 "Could not start from the beginning: {0}" = "No s'ha pogut començar des del principi: {0}";
@@ -112,6 +120,7 @@
 "Edit" = "Edita";
 "Edit bookmark" = "Edita el marcador";
 "Edit collection" = "Edita la col·lecció";
+"Edit note" = "Edita la nota";
 "Edit playlist" = "Edita la llista de reproducció";
 "Edit {0}" = "Edita {0}";
 "Enabled" = "Activat";
@@ -139,7 +148,9 @@
 "Format" = "Format";
 "Forward {0} seconds" = "Endavant {0} segons";
 "Go to page" = "Ves a la pàgina";
+"Green" = "Verd";
 "Group actions" = "Accions del grup";
+"Highlight" = "Ressalta";
 "Highlights" = "Destacats";
 "Idle" = "Inactiu";
 "Import data" = "Importa les dades";
@@ -202,6 +213,7 @@
 "Not now" = "Ara no";
 "Not selected" = "No seleccionat";
 "Note" = "Nota";
+"Nothing marked yet" = "Encara no hi ha res marcat";
 "Nothing to continue yet. Choose a library above to start listening." = "Encara no hi ha res per continuar. Trieu una biblioteca a dalt per començar a escoltar.";
 "Now Playing" = "Ara s'està reproduint";
 "Now listening" = "Ara s'està escoltant";
@@ -231,6 +243,7 @@
 "Pause playlist" = "Posa en pausa la llista de reproducció";
 "Paused" = "En pausa";
 "People" = "Persones";
+"Pink" = "Rosa";
 "Play again" = "Torna a reproduir";
 "Play collection" = "Reprodueix la col·lecció";
 "Play offline" = "Reprodueix fora de línia";
@@ -253,6 +266,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "El progrés es podrà descartar quan acabin la reproducció i la sincronització de l'escolta. Torneu-ho a provar.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "S'ha conservat el progrés. Un desament anterior del progrés d'aquest títol no ha rebut resposta, i el servidor encara el podria aplicar, cosa que tornaria el progrés després de descartar-lo. Demaneu aquí un reinici, reinicieu el servidor d'Audiobookshelf, confirmeu-ho i torneu a descartar-lo.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "S'ha conservat el progrés. Un desament anterior del progrés d'aquest títol no ha rebut resposta, i el servidor encara el podria aplicar, cosa que tornaria el progrés. Torneu-ho a provar per seguir els passos per reiniciar el servidor.";
+"Purple" = "Lila";
 "Queued" = "En cua";
 "Queueing on your server…" = "Posant a la cua del servidor…";
 "Read" = "Llegeix";
@@ -270,6 +284,8 @@
 "Recently added" = "Afegits recentment";
 "Refresh" = "Actualitza";
 "Refresh downloads" = "Actualitza les baixades";
+"Remove bookmark" = "Elimina el marcador";
+"Remove highlight" = "Elimina el ressaltat";
 "Remove {0}" = "Elimina {0}";
 "Repair and retry import" = "Repara i torna a provar la importació";
 "Repeated {0} times" = "Repetit {0} vegades";
@@ -299,6 +315,7 @@
 "Save progress again" = "Torna a desar el progrés";
 "Saved account" = "Compte desat";
 "Saved connections" = "Connexions desades";
+"Saved highlights could not be restored: {0}" = "No s'han pogut restaurar els ressaltats desats: {0}";
 "Saved import" = "Importació desada";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "No s'han pogut llegir ni actualitzar les dades d'escolta desades. Conserveu les dades de l'aplicació per poder-les recuperar i torneu-ho a provar.";
 "Saved listening is waiting to sync: {0}" = "L'escolta desada està pendent de sincronitzar: {0}";
@@ -317,6 +334,7 @@
 "Secure sign-in could not be prepared. Try again." = "No s'ha pogut preparar l'inici de sessió segur. Torneu-ho a provar.";
 "Seeking…" = "Desplaçant…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Seleccioneu menys episodis del canal i torneu-ho a provar. El servidor accepta sol·licituds de menys de 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Selecciona text per ressaltar-lo o afegir-hi una nota, o fes servir el botó del marcador per marcar una pàgina.";
 "Selected" = "Seleccionat";
 "Send saved listening now" = "Envia ara l'escolta desada";
 "Sending to {0}…" = "Enviant a {0}…";
@@ -328,10 +346,12 @@
 "Server totals with top authors and genres." = "Totals del servidor amb els autors i gèneres principals.";
 "Server totals with top authors and narrators." = "Totals del servidor amb els autors i narradors principals.";
 "Server {0}, signed in as {1}" = "Servidor {0}, sessió iniciada com a {1}";
+"Share" = "Comparteix";
 "Share Image" = "Comparteix la imatge";
 "Share My Year" = "Comparteix el meu any";
 "Share Server Year" = "Comparteix l'any del servidor";
 "Share Server {0}" = "Comparteix l'any {0} del servidor";
+"Share all" = "Comparteix-ho tot";
 "Share report" = "Comparteix l'informe";
 "Share year in review" = "Comparteix el resum de l'any";
 "Share {0}" = "Comparteix el {0}";
@@ -469,19 +489,23 @@
 "Two pages" = "Dues pàgines";
 "Unable to save the server login in Keychain ({0})." = "No s'ha pogut desar l'inici de sessió del servidor al Clauer ({0}).";
 "Unavailable title" = "Títol no disponible";
+"Underline" = "Subratllat";
 "Unknown author" = "Autor desconegut";
 "Unknown month" = "Mes desconegut";
 "Unreadable" = "Il·legible";
 "Up to {0} of additional space" = "Fins a {0} d'espai addicional";
 "Use cellular data?" = "Voleu fer servir les dades mòbils?";
+"Use the bookmark button to mark a page." = "Fes servir el botó del marcador per marcar una pàgina.";
 "Version" = "Versió";
 "While listening" = "Mentre s'escolta";
 "Wi-Fi only" = "Només Wi-Fi";
 "Word spacing" = "Espai entre paraules";
 "Working on your import…" = "Treballant en la importació…";
 "Year in review" = "Resum de l'any";
+"Yellow" = "Groc";
 "Your account is not allowed to do this on the server." = "El vostre compte no té permís per fer això al servidor.";
 "Your books. Your server.\nListen wherever the day takes you." = "Els vostres llibres. El vostre servidor.\nEscolteu allà on us porti el dia.";
+"Your highlight could not be saved: {0}" = "No s'ha pogut desar el ressaltat: {0}";
 "Your previous app and its original files stay available." = "L'aplicació anterior i els seus fitxers originals continuen disponibles.";
 "Your saved progress will change when this book is marked finished." = "El progrés desat canviarà quan es marqui aquest llibre com a acabat.";
 "Your session expired. Please sign in again." = "La sessió ha caducat. Torneu a iniciar la sessió.";
@@ -504,6 +528,7 @@
 "minute" = "minut";
 "minute listening" = "minut d'escolta";
 "minutes listening" = "minuts d'escolta";
+"reader::Highlights" = "Ressaltats";
 "session" = "sessió";
 "sessions" = "sessions";
 "supplementary PDF" = "PDF complementari";

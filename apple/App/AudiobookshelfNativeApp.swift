@@ -7,6 +7,7 @@ import SwiftUI
     @StateObject private var realtime: NativeRealtime
     @StateObject private var serverQueue: NativePodcastQueue
     @StateObject private var reading: ReadingStore
+    @StateObject private var annotations = AnnotationStore()
     @StateObject private var downloads: NativeDownloads
     @StateObject private var connection: ConnectionStore
     @StateObject private var player: ApplePlayback
@@ -24,6 +25,8 @@ import SwiftUI
             try? FileManager.default.removeItem(at: ListeningSync.publicationsFile)
             try? FileManager.default.removeItem(at: NativePodcastQueue.file)
             try? FileManager.default.removeItem(at: ReadingStore.file)
+            try? FileManager.default.removeItem(at: AnnotationStore.file)
+            UserDefaults.standard.removeObject(forKey: "previewHighlightColor")
             try? FileManager.default.removeItem(at: NativeDownloads.directory)
             try? FileManager.default.removeItem(at: NativeMigrationStore.root)
             try? FileManager.default.removeItem(at: NativeMigrationAdoption.directory)
@@ -82,12 +85,12 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            ConnectionRoot().environmentObject(connection).environmentObject(player).environmentObject(downloads).environmentObject(reading).environmentObject(serverQueue).environmentObject(realtime)
+            ConnectionRoot().environmentObject(connection).environmentObject(player).environmentObject(downloads).environmentObject(reading).environmentObject(annotations).environmentObject(serverQueue).environmentObject(realtime)
                 .accentColor(ShelfStyle.accent)
-                .onAppear { Task { await connection.restore(); realtime.connect(); downloads.refresh(); reading.sync(api: connection.api); await restoreImportedData() } }
-                .onChange(of: scenePhase) { phase in if phase == .active { realtime.connect(); serverQueue.retrySavingResults(); Task { await migration.sync() } } }
+                .onAppear { Task { await connection.restore(); realtime.connect(); downloads.refresh(); reading.sync(api: connection.api); annotations.sync(api: connection.api); await restoreImportedData() } }
+                .onChange(of: scenePhase) { phase in if phase == .active { realtime.connect(); serverQueue.retrySavingResults(); annotations.retry(api: connection.api); Task { await migration.sync() } } }
                 .onChange(of: player.canPublishReading) { available in if available { reading.sync(api: connection.api) } }
-                .onChange(of: connection.activeAccount) { _ in reading.sync(api: connection.api); Task { await migration.sync() } }
+                .onChange(of: connection.activeAccount) { _ in reading.sync(api: connection.api); annotations.retry(api: connection.api); Task { await migration.sync() } }
                 .onChange(of: connection.signInRevision) { _ in realtime.connect() }
                 .onReceive(realtime.events) { event in
                     Task {
@@ -95,13 +98,18 @@ import SwiftUI
                         switch event.change {
                         case .progress(let itemID, let episodeID, let sessionID):
                             await player.followRemoteProgress(account: event.account, itemID: itemID, episodeID: episodeID, sessionID: sessionID)
-                        case .authenticated, .user:
+                        case .authenticated:
                             await player.refreshPausedProgress(account: event.account)
+                            annotations.retry(api: connection.api)
+                        case .user:
+                            await player.refreshPausedProgress(account: event.account)
+                        case .annotations(let itemID):
+                            annotations.sync(api: connection.api, place: .init(account: event.account, itemID: itemID))
                         default: break
                         }
                     }
                 }
-                .sheet(isPresented: $downloads.presented) { DownloadsView().environmentObject(downloads).environmentObject(player).environmentObject(reading) }
+                .sheet(isPresented: $downloads.presented) { DownloadsView().environmentObject(downloads).environmentObject(player).environmentObject(reading).environmentObject(annotations) }
                 .environmentObject(migration)
                 .nativeLocalization()
                 .environment(\.shelfAppearance, NativeAppearance(rawValue: theme) ?? .system)

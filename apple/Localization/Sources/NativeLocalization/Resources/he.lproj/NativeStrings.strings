@@ -14,10 +14,12 @@
 "Accounts" = "חשבונות";
 "Active timer" = "טיימר פעיל";
 "Add 5 minutes" = "הוספת 5 דקות";
+"Add note" = "הוספת הערה";
 "Add podcast" = "הוספת פודקאסט";
 "Add selected episodes to server" = "הוספת הפרקים שנבחרו לשרת";
 "Add to your library" = "הוספה לספרייה שלך";
 "Additions" = "תוספות";
+"All" = "הכול";
 "All books" = "כל הספרים";
 "All episodes" = "כל הפרקים";
 "All podcasts" = "כל הפודקאסטים";
@@ -45,8 +47,13 @@
 "Back to {0}" = "חזרה אל {0}";
 "Back {0} seconds" = "אחורה {0} שניות";
 "Banner" = "באנר";
+"Blue" = "כחול";
 "Book progress" = "התקדמות בספר";
 "Book {0}" = "ספר {0}";
+"Bookmark" = "סימנייה";
+"Bookmark this page" = "הוספת סימנייה לעמוד זה";
+"Bookmarks" = "סימניות";
+"Bookmarks & Highlights" = "סימניות והדגשות";
 "Books, podcasts, authors, series…" = "ספרים, פודקאסטים, סופרים, סדרות…";
 "Brightness" = "בהירות";
 "Browser sign-in was canceled. Your saved account is retained." = "ההתחברות דרך הדפדפן בוטלה. החשבון השמור שלך נשמר.";
@@ -76,6 +83,7 @@
 "Continue reading" = "להמשיך לקרוא";
 "Continuous" = "רציף";
 "Copied" = "הועתק";
+"Copy" = "העתקה";
 "Copy feed URL" = "העתקת כתובת הערוץ";
 "Copy report" = "העתקת הדוח";
 "Could not start from the beginning: {0}" = "לא ניתן היה להתחיל מההתחלה: {0}";
@@ -109,6 +117,7 @@
 "Edit" = "עריכה";
 "Edit bookmark" = "עריכת סימנייה";
 "Edit collection" = "עריכת האוסף";
+"Edit note" = "עריכת ההערה";
 "Edit playlist" = "עריכת רשימת ההשמעה";
 "Edit {0}" = "עריכת {0}";
 "Enabled" = "מופעל";
@@ -137,7 +146,9 @@
 "Format" = "פורמט";
 "Forward {0} seconds" = "קדימה {0} שניות";
 "Go to page" = "מעבר לעמוד";
+"Green" = "ירוק";
 "Group actions" = "פעולות קבוצה";
+"Highlight" = "הדגשה";
 "Highlights" = "רגעי שיא";
 "Idle" = "לא פעיל";
 "Import data" = "ייבוא נתונים";
@@ -197,6 +208,7 @@
 "Not now" = "לא עכשיו";
 "Not selected" = "לא נבחר";
 "Note" = "הערה";
+"Nothing marked yet" = "עדיין לא סומן דבר";
 "Nothing to continue yet. Choose a library above to start listening." = "אין עדיין מה להמשיך. יש לבחור ספרייה למעלה כדי להתחיל להאזין.";
 "Now Playing" = "מתנגן כעת";
 "Now listening" = "מאזין כעת";
@@ -226,6 +238,7 @@
 "Pause playlist" = "השהיית רשימת ההשמעה";
 "Paused" = "מושהה";
 "People" = "אנשים";
+"Pink" = "ורוד";
 "Play again" = "ניגון חוזר";
 "Play collection" = "ניגון האוסף";
 "Play offline" = "ניגון לא מקוון";
@@ -248,6 +261,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "ניתן למחוק את ההתקדמות לאחר שהניגון וסנכרון ההאזנה יסתיימו. יש לנסות שוב.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "ההתקדמות נשמרה. שמירה קודמת של ההתקדמות בכותר זה לא קיבלה מענה, והשרת עדיין עשוי להחיל אותה, מה שיחזיר את ההתקדמות לאחר מחיקתה. יש לבקש כאן הפעלה מחדש, להפעיל מחדש את שרת Audiobookshelf, לאשר זאת ואז למחוק שוב.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "ההתקדמות נשמרה. שמירה קודמת של ההתקדמות בכותר זה לא קיבלה מענה, והשרת עדיין עשוי להחיל אותה, מה שיחזיר את ההתקדמות. יש לנסות שוב כדי לקבל הדרכה בהפעלה מחדש של השרת.";
+"Purple" = "סגול";
 "Queued" = "בתור";
 "Queueing on your server…" = "מוסיף לתור בשרת…";
 "Read" = "קריאה";
@@ -265,6 +279,8 @@
 "Recently added" = "נוספו לאחרונה";
 "Refresh" = "רענון";
 "Refresh downloads" = "רענון ההורדות";
+"Remove bookmark" = "הסרת הסימנייה";
+"Remove highlight" = "הסרת ההדגשה";
 "Remove {0}" = "הסרת {0}";
 "Repair and retry import" = "תיקון הייבוא וניסיון חוזר";
 "Repeated {0} times" = "חזר {0} פעמים";
@@ -295,6 +311,7 @@
 "Save progress again" = "שמירת ההתקדמות שוב";
 "Saved account" = "חשבון שמור";
 "Saved connections" = "חיבורים שמורים";
+"Saved highlights could not be restored: {0}" = "לא ניתן היה לשחזר את ההדגשות השמורות: {0}";
 "Saved import" = "ייבוא שמור";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "לא ניתן היה לקרוא או לעדכן את נתוני ההאזנה השמורים. יש לשמור את נתוני היישום לצורך שחזור ולנסות שוב.";
 "Saved listening is waiting to sync: {0}" = "ההאזנה השמורה ממתינה לסנכרון: {0}";
@@ -311,6 +328,7 @@
 "Secure sign-in could not be prepared. Try again." = "לא ניתן היה להכין התחברות מאובטחת. יש לנסות שוב.";
 "Seeking…" = "מדלג…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "יש לבחור פחות פרקים מהערוץ ולנסות שוב. השרת מקבל בקשות שקטנות מ-5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "יש לבחור טקסט כדי להדגיש אותו או להוסיף הערה, או להשתמש בכפתור הסימנייה כדי לסמן עמוד.";
 "Selected" = "נבחר";
 "Send saved listening now" = "שליחת ההאזנה השמורה עכשיו";
 "Sending to {0}…" = "שולח אל {0}…";
@@ -323,10 +341,12 @@
 "Server totals with top authors and genres." = "סיכומי השרת עם הסופרים והסגנונות המובילים.";
 "Server totals with top authors and narrators." = "סיכומי השרת עם הסופרים והמספרים המובילים.";
 "Server {0}, signed in as {1}" = "שרת {0}, מחובר בתור {1}";
+"Share" = "שיתוף";
 "Share Image" = "שיתוף התמונה";
 "Share My Year" = "שיתוף השנה שלי";
 "Share Server Year" = "שיתוף השנה של השרת";
 "Share Server {0}" = "שיתוף שנת {0} של השרת";
+"Share all" = "שיתוף הכול";
 "Share report" = "שיתוף הדוח";
 "Share year in review" = "שיתוף סקירת השנה";
 "Share {0}" = "שיתוף שנת {0}";
@@ -463,18 +483,22 @@
 "Two pages" = "שני עמודים";
 "Unable to save the server login in Keychain ({0})." = "לא ניתן היה לשמור את פרטי ההתחברות לשרת במחזיק המפתחות ({0}).";
 "Unavailable title" = "כותר לא זמין";
+"Underline" = "קו תחתון";
 "Unknown author" = "סופר לא ידוע";
 "Unknown month" = "חודש לא ידוע";
 "Unreadable" = "לא קריא";
 "Up to {0} of additional space" = "עד {0} של שטח נוסף";
 "Use cellular data?" = "להשתמש בנתונים סלולריים?";
+"Use the bookmark button to mark a page." = "יש להשתמש בכפתור הסימנייה כדי לסמן עמוד.";
 "Version" = "גרסה";
 "While listening" = "בזמן האזנה";
 "Wi-Fi only" = "Wi-Fi בלבד";
 "Word spacing" = "ריווח מילים";
 "Working on your import…" = "מעבד את הייבוא…";
+"Yellow" = "צהוב";
 "Your account is not allowed to do this on the server." = "לחשבון שלך אין הרשאה לבצע פעולה זו בשרת.";
 "Your books. Your server.\nListen wherever the day takes you." = "הספרים שלך. השרת שלך.\nלהאזין בכל מקום שאליו היום לוקח אותך.";
+"Your highlight could not be saved: {0}" = "לא ניתן היה לשמור את ההדגשה: {0}";
 "Your previous app and its original files stay available." = "היישום הקודם והקבצים המקוריים שלו נשארים זמינים.";
 "Your saved progress will change when this book is marked finished." = "ההתקדמות השמורה שלך תשתנה כשהספר יסומן כהושלם.";
 "Your session expired. Please sign in again." = "תוקף ההפעלה פג. יש להתחבר שוב.";
@@ -496,6 +520,7 @@
 "hours listening" = "שעות האזנה";
 "minute" = "דקה";
 "minute listening" = "דקת האזנה";
+"reader::Highlights" = "הדגשות";
 "session" = "הפעלה";
 "sessions" = "הפעלות";
 "supplementary PDF" = "PDF משלים";

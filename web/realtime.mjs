@@ -95,6 +95,17 @@ export function attachRealtime(server, isReady, path = "/socket.io") {
         }
       }
     }
+    if (change?.annotations) {
+      const { userId, itemId } = change.annotations;
+      for (const [socket, state] of clients)
+        if (state.token && state.snapshot?.user.id === userId)
+          try {
+            globalThis.leafwakeRealtimeItem(state.token, itemId);
+            socket.emit("item_annotations_updated", { userId, libraryItemId: itemId });
+          } catch {
+            /* A sign-in that ended or lost the item hears nothing of it. */
+          }
+    }
     if (change?.catalog) catalogDirty = true;
     if (change?.lists) listsDirty = true;
     if (change?.userId) usersDirty.add(change.userId);

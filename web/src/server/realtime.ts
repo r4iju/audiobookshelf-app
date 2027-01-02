@@ -15,6 +15,7 @@ type Change =
   | { userId: string; itemId?: string }
   | { catalog: true }
   | { lists: true }
+  | { annotations: { userId: string; itemId: string } }
   | { podcast: { name: string; itemId: string; data: unknown } };
 declare global {
   var leafwakeRealtimeSnapshot: ((token: string) => Snapshot) | undefined;

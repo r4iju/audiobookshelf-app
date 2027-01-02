@@ -387,7 +387,7 @@ import Foundation
     /// server answered with success, otherwise the error, `APIError.http` for any other answer.
     public typealias IssuingHook = @MainActor (URLRequest) throws -> @MainActor (Error?) -> Void
 
-    private func request(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: [String: Any]? = nil, bodyData: Data? = nil, retry: Bool = true, pinned: UUID? = nil, issuing: IssuingHook? = nil) async throws -> Data {
+    func request(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: [String: Any]? = nil, bodyData: Data? = nil, retry: Bool = true, pinned: UUID? = nil, issuing: IssuingHook? = nil) async throws -> Data {
         if let pinned, pinned != authGeneration { throw CancellationError() }
         guard let credentials else { throw APIError.signInRequired }
         let generation = authGeneration

@@ -8,6 +8,8 @@ public enum NativeTextContext: String, CaseIterable, Sendable {
     case theme
     /// A haptic feedback strength.
     case hapticStrength
+    /// Passages marked in a book.
+    case reader
 
     public func key(_ english: String) -> String { rawValue + "::" + english }
 }

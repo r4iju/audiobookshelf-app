@@ -15,15 +15,36 @@ parser.add_argument('--media', type=Path, required=True)
 args = parser.parse_args()
 server, _ = make_server(args.port, '/abs', 'baseline', 'modern')
 Base = server.RequestHandlerClass
-state = {'format': None, 'unknown': False, 'offline': False}
+state = {'format': None, 'unknown': False, 'offline': False, 'marks': {}}
+ANNOTATIONS = re.compile(r'/abs/api/me/item/([^/]+)/annotations')
 
 class ReaderFixture(Base):
+    def annotations(self, item, changes=()):
+        self.route()
+        if not self.authorized():
+            return self.respond(401, {})
+        saved = state['marks'].setdefault((self.account['id'], item), {})
+        for change in changes:
+            old = saved.get(change['id'])
+            if not old or not old.get('deleted') and old['versions'][-1] in change['versions']:
+                saved[change['id']] = change
+        kept = [entry for entry in saved.values() if not entry.get('deleted')]
+        self.observed_request['annotations'] = len(kept)
+        return self.respond(200, {
+            'annotations': kept,
+            'removed': [entry for entry in saved.values() if entry.get('deleted')],
+        })
+
     def do_POST(self):
+        marked = ANNOTATIONS.fullmatch(urlparse(self.path).path)
+        if marked:
+            changes = json.loads(self.rfile.read(int(self.headers['Content-Length'])))['changes']
+            return self.respond(503, {}) if state['offline'] else self.annotations(marked[1], changes)
         if urlparse(self.path).path == '/abs/__fixture__/configure':
             data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             mode = data.get('mode', '')
             match = re.fullmatch(r'(cbz|cbr|mobi|azw3)-reader', mode)
-            state.update(format=match[1] if match else None, unknown=mode in ('epub-unknown', 'pdf-unknown'), updated=time.time() * 1000, offline=mode == 'offline-library')
+            state.update(format=match[1] if match else None, unknown=mode in ('epub-unknown', 'pdf-unknown'), updated=time.time() * 1000, offline=mode == 'offline-library', marks={})
             if match or mode in ('epub-unknown', 'pdf-unknown'):
                 data['mode'] = 'pdf-audio' if match else 'pdf-reader' if mode == 'pdf-unknown' else 'epub-reader'
             raw = json.dumps(data).encode()
@@ -33,6 +54,9 @@ class ReaderFixture(Base):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        marked = ANNOTATIONS.fullmatch(path)
+        if marked:
+            return self.respond(503, {}) if state['offline'] else self.annotations(marked[1])
         fmt = state['format']
         if fmt and path in (f'/abs/api/items/book-0/file/{fmt}', f'/abs/api/items/book-0/file/{fmt}/download', f'/abs/api/items/book-0/file/extra-{fmt}', f'/abs/api/items/book-0/file/extra-{fmt}/download'):
             if state['offline']:

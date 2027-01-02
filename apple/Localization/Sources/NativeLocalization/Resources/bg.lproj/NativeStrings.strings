@@ -14,10 +14,12 @@
 "Accounts" = "Профили";
 "Active timer" = "Активен таймер";
 "Add 5 minutes" = "Добави 5 минути";
+"Add note" = "Добави бележка";
 "Add podcast" = "Добави подкаст";
 "Add selected episodes to server" = "Добави избраните епизоди към сървъра";
 "Add to your library" = "Добави в библиотеката";
 "Additions" = "Нови попълнения";
+"All" = "Всички";
 "All books" = "Всички книги";
 "All episodes" = "Всички епизоди";
 "All podcasts" = "Всички подкасти";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Назад към {0}";
 "Back {0} seconds" = "Назад с {0} сек";
 "Banner" = "Банер";
+"Blue" = "Синьо";
 "Book progress" = "Напредък в книгата";
 "Book {0}" = "Книга {0}";
+"Bookmark" = "Отметка";
+"Bookmark this page" = "Отбележи тази страница";
+"Bookmarks" = "Отметки";
+"Bookmarks & Highlights" = "Отметки и откроявания";
 "Books, podcasts, authors, series…" = "Книги, подкасти, автори, серии…";
 "Brightness" = "Яркост";
 "Browser sign-in was canceled. Your saved account is retained." = "Влизането през браузъра е отказано. Запазеният профил не е променен.";
@@ -75,6 +82,7 @@
 "Continue reading" = "Продължи четенето";
 "Continuous" = "Непрекъснато";
 "Copied" = "Копирано";
+"Copy" = "Копирай";
 "Copy feed URL" = "Копирай URL адреса на емисията";
 "Copy report" = "Копирай отчета";
 "Could not start from the beginning: {0}" = "Не може да започне отначало: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "Редактирай";
 "Edit bookmark" = "Редактирай отметката";
 "Edit collection" = "Редактирай колекцията";
+"Edit note" = "Редактирай бележката";
 "Edit playlist" = "Редактирай плейлиста";
 "Edit {0}" = "Редактирай „{0}“";
 "Enabled" = "Включено";
@@ -135,7 +144,9 @@
 "Format" = "Формат";
 "Forward {0} seconds" = "Напред с {0} сек";
 "Go to page" = "Към страница";
+"Green" = "Зелено";
 "Group actions" = "Действия с групата";
+"Highlight" = "Открои";
 "Highlights" = "Акценти";
 "Idle" = "Неактивно";
 "Import data" = "Импортирай данни";
@@ -195,6 +206,7 @@
 "Not now" = "Не сега";
 "Not selected" = "Не е избрано";
 "Note" = "Бележка";
+"Nothing marked yet" = "Още няма нищо отбелязано";
 "Nothing to continue yet. Choose a library above to start listening." = "Все още няма какво да продължиш. Избери библиотека по-горе, за да започнеш да слушаш.";
 "Now Playing" = "Сега се възпроизвежда";
 "Now listening" = "Сега слушаш";
@@ -223,6 +235,7 @@
 "Pause playlist" = "Пауза на плейлиста";
 "Paused" = "На пауза";
 "People" = "Хора";
+"Pink" = "Розово";
 "Play again" = "Пусни отново";
 "Play collection" = "Пусни колекцията";
 "Play offline" = "Пусни офлайн";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "Напредъкът може да бъде нулиран, след като възпроизвеждането и синхронизирането на слушането приключат. Опитай отново.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "Напредъкът е запазен. Сървърът не отговори на предишно запазване на напредъка в това заглавие и все още може да го приложи, което би върнало напредъка след нулирането. Поискай рестартиране тук, рестартирай сървъра Audiobookshelf, потвърди и нулирай отново.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Напредъкът е запазен. Сървърът не отговори на предишно запазване на напредъка в това заглавие и все още може да го приложи, което би върнало напредъка. Опитай отново, за да бъдеш преведен през рестартиране на сървъра.";
+"Purple" = "Лилаво";
 "Queued" = "В опашката";
 "Queueing on your server…" = "Добавяне в опашката на сървъра…";
 "Read" = "Четене";
@@ -262,6 +276,8 @@
 "Recently added" = "Наскоро добавени";
 "Refresh" = "Обнови";
 "Refresh downloads" = "Обнови свалените";
+"Remove bookmark" = "Премахни отметката";
+"Remove highlight" = "Премахни открояването";
 "Remove {0}" = "Премахни „{0}“";
 "Repair and retry import" = "Поправи и повтори импорта";
 "Repeated {0} times" = "Повторено {0} пъти";
@@ -291,6 +307,7 @@
 "Save progress again" = "Запази напредъка отново";
 "Saved account" = "Запазен профил";
 "Saved connections" = "Запазени връзки";
+"Saved highlights could not be restored: {0}" = "Запазените откроявания не можаха да бъдат възстановени: {0}";
 "Saved import" = "Запазен импорт";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Запазените данни за слушане не могат да бъдат прочетени или обновени. Запази данните на приложението за възстановяване и опитай отново.";
 "Saved listening is waiting to sync: {0}" = "Запазеното слушане чака синхронизиране: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "Защитеното влизане не може да бъде подготвено. Опитай отново.";
 "Seeking…" = "Превъртане…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Избери по-малко епизоди от емисията и опитай отново. Сървърът приема заявки под 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Изберете текст, за да го откроите или да добавите бележка, или използвайте бутона за отметка, за да отбележите страница.";
 "Selected" = "Избрано";
 "Send saved listening now" = "Изпрати запазеното слушане сега";
 "Sending to {0}…" = "Изпращане до „{0}“…";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "Обобщение за сървъра с най-слушаните автори и жанрове.";
 "Server totals with top authors and narrators." = "Обобщение за сървъра с най-слушаните автори и разказвачи.";
 "Server {0}, signed in as {1}" = "Сървър {0}, влязъл като {1}";
+"Share" = "Сподели";
 "Share Image" = "Сподели изображението";
 "Share My Year" = "Сподели моята година";
 "Share Server Year" = "Сподели годината на сървъра";
 "Share Server {0}" = "Сподели сървъра за {0}";
+"Share all" = "Сподели всички";
 "Share report" = "Сподели отчета";
 "Share year in review" = "Сподели равносметката за годината";
 "Share {0}" = "Сподели {0}";
@@ -458,18 +478,22 @@
 "Two pages" = "Две страници";
 "Unable to save the server login in Keychain ({0})." = "Данните за вход в сървъра не могат да бъдат запазени в Ключодържател ({0}).";
 "Unavailable title" = "Недостъпно заглавие";
+"Underline" = "Подчертаване";
 "Unknown author" = "Неизвестен автор";
 "Unknown month" = "Неизвестен месец";
 "Unreadable" = "Нечетимо";
 "Up to {0} of additional space" = "До {0} допълнително място";
 "Use cellular data?" = "Да се използват ли мобилни данни?";
+"Use the bookmark button to mark a page." = "Използвайте бутона за отметка, за да отбележите страница.";
 "Version" = "Версия";
 "While listening" = "По време на слушане";
 "Wi-Fi only" = "Само Wi-Fi";
 "Word spacing" = "Разстояние между думите";
 "Working on your import…" = "Импортът е в процес…";
+"Yellow" = "Жълто";
 "Your account is not allowed to do this on the server." = "Профилът ти няма разрешение да прави това на сървъра.";
 "Your books. Your server.\nListen wherever the day takes you." = "Твоите книги. Твоят сървър.\nСлушай, където и да те отведе денят.";
+"Your highlight could not be saved: {0}" = "Открояването не можа да бъде запазено: {0}";
 "Your previous app and its original files stay available." = "Предишното приложение и оригиналните му файлове остават достъпни.";
 "Your saved progress will change when this book is marked finished." = "Запазеният напредък ще се промени, когато тази книга бъде маркирана като завършена.";
 "Your session expired. Please sign in again." = "Сесията ти изтече. Влез отново.";
@@ -491,6 +515,7 @@
 "hours listening" = "часа слушане";
 "minute" = "минута";
 "minute listening" = "минута слушане";
+"reader::Highlights" = "Откроявания";
 "session" = "сесия";
 "sessions" = "сесии";
 "supplementary PDF" = "допълнителен PDF";

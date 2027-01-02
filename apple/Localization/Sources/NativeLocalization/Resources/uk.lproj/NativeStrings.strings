@@ -14,10 +14,12 @@
 "Accounts" = "Облікові записи";
 "Active timer" = "Активний таймер";
 "Add 5 minutes" = "Додати 5 хвилин";
+"Add note" = "Додати нотатку";
 "Add podcast" = "Додати подкаст";
 "Add selected episodes to server" = "Додати вибрані епізоди на сервер";
 "Add to your library" = "Додати до бібліотеки";
 "Additions" = "Поповнення";
+"All" = "Усі";
 "All books" = "Усі книги";
 "All episodes" = "Усі епізоди";
 "All podcasts" = "Усі подкасти";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Назад до {0}";
 "Back {0} seconds" = "Назад на {0} с";
 "Banner" = "Банер";
+"Blue" = "Синій";
 "Book progress" = "Прогрес книги";
 "Book {0}" = "Книга {0}";
+"Bookmark" = "Закладка";
+"Bookmark this page" = "Додати закладку на цю сторінку";
+"Bookmarks" = "Закладки";
+"Bookmarks & Highlights" = "Закладки й виділення";
 "Books, podcasts, authors, series…" = "Книги, подкасти, автори, серії…";
 "Brightness" = "Яскравість";
 "Browser sign-in was canceled. Your saved account is retained." = "Вхід через браузер скасовано. Збережений обліковий запис не змінено.";
@@ -75,6 +82,7 @@
 "Continue reading" = "Продовжити читання";
 "Continuous" = "Безперервно";
 "Copied" = "Скопійовано";
+"Copy" = "Скопіювати";
 "Copy feed URL" = "Скопіювати URL каналу";
 "Copy report" = "Скопіювати звіт";
 "Could not start from the beginning: {0}" = "Не вдалося почати спочатку: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "Змінити";
 "Edit bookmark" = "Змінити закладку";
 "Edit collection" = "Змінити добірку";
+"Edit note" = "Змінити нотатку";
 "Edit playlist" = "Змінити список відтворення";
 "Edit {0}" = "Змінити «{0}»";
 "Enabled" = "Увімкнено";
@@ -135,7 +144,9 @@
 "Format" = "Формат";
 "Forward {0} seconds" = "Уперед на {0} с";
 "Go to page" = "Перейти до сторінки";
+"Green" = "Зелений";
 "Group actions" = "Дії з групою";
+"Highlight" = "Виділити";
 "Highlights" = "Головне";
 "Idle" = "Неактивно";
 "Import data" = "Імпортувати дані";
@@ -195,6 +206,7 @@
 "Not now" = "Не зараз";
 "Not selected" = "Не вибрано";
 "Note" = "Нотатка";
+"Nothing marked yet" = "Ще нічого не позначено";
 "Nothing to continue yet. Choose a library above to start listening." = "Поки що нічого продовжувати. Виберіть бібліотеку вище, щоб почати слухати.";
 "Now Playing" = "Зараз грає";
 "Now listening" = "Зараз звучить";
@@ -223,6 +235,7 @@
 "Pause playlist" = "Призупинити список відтворення";
 "Paused" = "Пауза";
 "People" = "Люди";
+"Pink" = "Рожевий";
 "Play again" = "Відтворити знову";
 "Play collection" = "Відтворити добірку";
 "Play offline" = "Відтворити офлайн";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "Прогрес можна скинути після завершення відтворення й синхронізації прослуховування. Повторіть спробу.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "Прогрес збережено. Сервер не відповів на попереднє збереження прогресу цього твору й досі може застосувати його, і тоді прогрес повернеться після скидання. Запросіть тут перезапуск, перезапустіть сервер Audiobookshelf, підтвердьте це й знову скиньте прогрес.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Прогрес збережено. Сервер не відповів на попереднє збереження прогресу цього твору й досі може застосувати його, і тоді прогрес повернеться. Повторіть спробу, щоб покроково пройти перезапуск сервера.";
+"Purple" = "Фіолетовий";
 "Queued" = "У черзі";
 "Queueing on your server…" = "Додавання до черги на сервері…";
 "Read" = "Читати";
@@ -262,6 +276,8 @@
 "Recently added" = "Нещодавно додані";
 "Refresh" = "Оновити";
 "Refresh downloads" = "Оновити завантаження";
+"Remove bookmark" = "Видалити закладку";
+"Remove highlight" = "Видалити виділення";
 "Remove {0}" = "Прибрати «{0}»";
 "Repair and retry import" = "Виправити й повторити імпорт";
 "Repeated {0} times" = "Повторів: {0}";
@@ -291,6 +307,7 @@
 "Save progress again" = "Зберегти прогрес знову";
 "Saved account" = "Збережений обліковий запис";
 "Saved connections" = "Збережені підключення";
+"Saved highlights could not be restored: {0}" = "Не вдалося відновити збережені виділення: {0}";
 "Saved import" = "Збережений імпорт";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Не вдалося прочитати чи оновити збережені дані прослуховування. Не видаляйте дані застосунку, щоб їх можна було відновити, і повторіть спробу.";
 "Saved listening is waiting to sync: {0}" = "Збережене прослуховування чекає на синхронізацію: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "Не вдалося підготувати безпечний вхід. Повторіть спробу.";
 "Seeking…" = "Перемотування…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Виберіть менше епізодів каналу й повторіть спробу. Сервер приймає запити, менші за 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Виберіть текст, щоб виділити його або додати нотатку, чи натисніть кнопку закладки, щоб позначити сторінку.";
 "Selected" = "Вибрано";
 "Send saved listening now" = "Надіслати збережене прослуховування зараз";
 "Sending to {0}…" = "Надсилання на «{0}»…";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "Підсумки сервера з топом авторів і жанрів.";
 "Server totals with top authors and narrators." = "Підсумки сервера з топом авторів і читців.";
 "Server {0}, signed in as {1}" = "Сервер {0}, вхід виконано як {1}";
+"Share" = "Поширити";
 "Share Image" = "Поширити зображення";
 "Share My Year" = "Поширити мій рік";
 "Share Server Year" = "Поширити рік сервера";
 "Share Server {0}" = "Поширити підсумки сервера за {0}";
+"Share all" = "Поширити всі";
 "Share report" = "Поширити звіт";
 "Share year in review" = "Поширити підсумки року";
 "Share {0}" = "Поширити підсумки {0}";
@@ -458,18 +478,22 @@
 "Two pages" = "Дві сторінки";
 "Unable to save the server login in Keychain ({0})." = "Не вдалося зберегти дані входу на сервер у Звʼязці ключів ({0}).";
 "Unavailable title" = "Недоступний твір";
+"Underline" = "Підкреслення";
 "Unknown author" = "Невідомий автор";
 "Unknown month" = "Невідомий місяць";
 "Unreadable" = "Не читається";
 "Up to {0} of additional space" = "До {0} додаткового місця";
 "Use cellular data?" = "Використати стільникові дані?";
+"Use the bookmark button to mark a page." = "Натисніть кнопку закладки, щоб позначити сторінку.";
 "Version" = "Версія";
 "While listening" = "Під час прослуховування";
 "Wi-Fi only" = "Лише Wi-Fi";
 "Word spacing" = "Інтервал між словами";
 "Working on your import…" = "Виконується імпорт…";
+"Yellow" = "Жовтий";
 "Your account is not allowed to do this on the server." = "Вашому обліковому запису не дозволено виконувати цю дію на сервері.";
 "Your books. Your server.\nListen wherever the day takes you." = "Ваші книги. Ваш сервер.\nСлухайте, куди б не завів вас день.";
+"Your highlight could not be saved: {0}" = "Не вдалося зберегти виділення: {0}";
 "Your previous app and its original files stay available." = "Попередній застосунок і його вихідні файли залишаються доступними.";
 "Your saved progress will change when this book is marked finished." = "Збережений прогрес зміниться, коли цю книгу буде позначено як завершену.";
 "Your session expired. Please sign in again." = "Сеанс закінчився. Увійдіть знову.";
@@ -491,6 +515,7 @@
 "hours listening" = "год прослуховування";
 "minute" = "хвилина";
 "minute listening" = "хвилина прослуховування";
+"reader::Highlights" = "Виділення";
 "session" = "сеанс";
 "sessions" = "сеанси";
 "supplementary PDF" = "додатковий PDF";

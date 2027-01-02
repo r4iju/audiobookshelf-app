@@ -17,6 +17,25 @@ struct ReaderPalette: Equatable {
     var pageColor: Color { Self.color(page) }
     /// What floats over a page: a dark one needs its controls lighter than itself to be seen at all.
     var controlColor: Color { dark ? Self.color([16, 8, 0].reduce(0) { $0 | (((page >> $1) & 0xff) * 86 / 100 + 36) << $1 }) : pageColor }
+    /// The page with a highlighter drawn over it, no stronger than the text on it can bear.
+    func washed(_ ink: UInt32) -> UInt32 {
+        let washes = stride(from: UInt32(100), through: 30, by: -5).map { strength in
+            [16, 8, 0].reduce(UInt32(0)) {
+                let paper = (page >> $1) & 0xff, wash = (ink >> $1) & 0xff
+                return $0 | (dark ? 255 - (255 - paper) * (255 - wash * strength / 100) / 255 : paper * (255 - (255 - wash) * strength / 100) / 255) << $1
+            }
+        }
+        return washes.first { Self.contrast(text, $0) >= 4.5 } ?? washes[washes.count - 1]
+    }
+    private static func contrast(_ one: UInt32, _ other: UInt32) -> Double {
+        let light = [one, other].map { color in
+            zip([16, 8, 0], [0.2126, 0.7152, 0.0722]).reduce(0.05) {
+                let value = Double((color >> $1.0) & 0xff) / 255
+                return $0 + $1.1 * (value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4))
+            }
+        }
+        return max(light[0], light[1]) / min(light[0], light[1])
+    }
     var textColor: Color { Self.color(text) }
     var secondaryColor: Color { Self.color(secondary) }
     var accentColor: Color { Self.color(accent) }

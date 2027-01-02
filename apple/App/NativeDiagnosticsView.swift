@@ -148,7 +148,7 @@ struct NativeDiagnosticsView: View {
                 Alert(title: Text(l10n("Clear events?")), message: Text(l10n("The recorded problems are removed from this device.")),
                       primaryButton: .destructive(Text(l10n("Clear"))) { NativeHaptic.impact("logs"); diagnostics.clear() }, secondaryButton: .cancel(Text(l10n("Cancel"))))
             }
-            .sheet(isPresented: $sharing) { DiagnosticShareSheet(text: report()) }
+            .sheet(isPresented: $sharing) { TextShareSheet(text: report()) }
     }
 
     private struct StatusLine { let id: String; let label: String; let value: String; let english: String }
@@ -209,10 +209,4 @@ private struct DiagnosticReportView: View {
                 .accessibilityIdentifier("diagnostic-report")
         }.navigationTitle(l10n("Report"))
     }
-}
-
-private struct DiagnosticShareSheet: UIViewControllerRepresentable {
-    let text: String
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [text], applicationActivities: nil) }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

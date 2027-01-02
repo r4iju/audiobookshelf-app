@@ -14,10 +14,12 @@
 "Accounts" = "Účty";
 "Active timer" = "Aktivní časovač";
 "Add 5 minutes" = "Přidat 5 minut";
+"Add note" = "Přidat poznámku";
 "Add podcast" = "Přidat podcast";
 "Add selected episodes to server" = "Přidat vybrané epizody na server";
 "Add to your library" = "Přidat do knihovny";
 "Additions" = "Přírůstky";
+"All" = "Vše";
 "All books" = "Všechny knihy";
 "All episodes" = "Všechny epizody";
 "All podcasts" = "Všechny podcasty";
@@ -45,8 +47,13 @@
 "Back to {0}" = "Zpět na {0}";
 "Back {0} seconds" = "Zpět o {0} s";
 "Banner" = "Banner";
+"Blue" = "Modrá";
 "Book progress" = "Průběh knihy";
 "Book {0}" = "Díl {0}";
+"Bookmark" = "Záložka";
+"Bookmark this page" = "Přidat záložku na tuto stránku";
+"Bookmarks" = "Záložky";
+"Bookmarks & Highlights" = "Záložky a zvýraznění";
 "Books, podcasts, authors, series…" = "Knihy, podcasty, autoři, série…";
 "Brightness" = "Jas";
 "Browser sign-in was canceled. Your saved account is retained." = "Přihlášení v prohlížeči bylo zrušeno. Uložený účet zůstává zachován.";
@@ -75,6 +82,7 @@
 "Continue reading" = "Pokračovat ve čtení";
 "Continuous" = "Souvisle";
 "Copied" = "Zkopírováno";
+"Copy" = "Kopírovat";
 "Copy feed URL" = "Kopírovat URL kanálu";
 "Copy report" = "Kopírovat hlášení";
 "Could not start from the beginning: {0}" = "Nelze začít od začátku: {0}";
@@ -108,6 +116,7 @@
 "Edit" = "Upravit";
 "Edit bookmark" = "Upravit záložku";
 "Edit collection" = "Upravit kolekci";
+"Edit note" = "Upravit poznámku";
 "Edit playlist" = "Upravit seznam skladeb";
 "Edit {0}" = "Upravit: {0}";
 "Enabled" = "Zapnuto";
@@ -135,7 +144,9 @@
 "Format" = "Formát";
 "Forward {0} seconds" = "Vpřed o {0} s";
 "Go to page" = "Přejít na stránku";
+"Green" = "Zelená";
 "Group actions" = "Akce skupiny";
+"Highlight" = "Zvýraznit";
 "Highlights" = "To nejlepší";
 "Idle" = "Nečinné";
 "Import data" = "Importovat data";
@@ -195,6 +206,7 @@
 "Not now" = "Teď ne";
 "Not selected" = "Nevybráno";
 "Note" = "Poznámka";
+"Nothing marked yet" = "Zatím nic označeno";
 "Nothing to continue yet. Choose a library above to start listening." = "Zatím není v čem pokračovat. Vyberte výše knihovnu a začněte poslouchat.";
 "Now Playing" = "Právě hraje";
 "Now listening" = "Právě posloucháte";
@@ -223,6 +235,7 @@
 "Pause playlist" = "Pozastavit seznam skladeb";
 "Paused" = "Pozastaveno";
 "People" = "Lidé";
+"Pink" = "Růžová";
 "Play again" = "Přehrát znovu";
 "Play collection" = "Přehrát kolekci";
 "Play offline" = "Přehrát offline";
@@ -245,6 +258,7 @@
 "Progress can be discarded once playback and listening sync finish. Try again." = "Pokrok lze zahodit, až skončí přehrávání a synchronizace poslechu. Zkuste to znovu.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back after it is discarded. Ask for a restart here, restart the Audiobookshelf server, confirm it, then discard again." = "Pokrok byl zachován. Na dřívější uložení pokroku tohoto titulu nepřišla odpověď a server ho může stále použít, čímž by se pokrok po zahození vrátil. Požádejte zde o restart, restartujte server Audiobookshelf, potvrďte to a pak pokrok zahoďte znovu.";
 "Progress was kept. An earlier save of this title's progress got no answer, and the server may still apply it, which would bring the progress back. Try again to be guided through a server restart." = "Pokrok byl zachován. Na dřívější uložení pokroku tohoto titulu nepřišla odpověď a server ho může stále použít, čímž by se pokrok vrátil. Zkuste to znovu a projděte restartem serveru krok za krokem.";
+"Purple" = "Fialová";
 "Queued" = "Ve frontě";
 "Queueing on your server…" = "Zařazování do fronty na serveru…";
 "Read" = "Číst";
@@ -262,6 +276,8 @@
 "Recently added" = "Nedávno přidané";
 "Refresh" = "Obnovit";
 "Refresh downloads" = "Obnovit stažené";
+"Remove bookmark" = "Odebrat záložku";
+"Remove highlight" = "Odebrat zvýraznění";
 "Remove {0}" = "Odstranit: {0}";
 "Repair and retry import" = "Opravit a zopakovat import";
 "Repeated {0} times" = "Opakováno {0}×";
@@ -291,6 +307,7 @@
 "Save progress again" = "Znovu uložit pokrok";
 "Saved account" = "Uložený účet";
 "Saved connections" = "Uložená připojení";
+"Saved highlights could not be restored: {0}" = "Uložená zvýraznění se nepodařilo obnovit: {0}";
 "Saved import" = "Uložený import";
 "Saved listening data could not be read or updated. Keep the app's data for recovery and try again." = "Uložená data poslechu nelze přečíst ani aktualizovat. Ponechte data aplikace pro obnovení a zkuste to znovu.";
 "Saved listening is waiting to sync: {0}" = "Uložený poslech čeká na synchronizaci: {0}";
@@ -307,6 +324,7 @@
 "Secure sign-in could not be prepared. Try again." = "Zabezpečené přihlášení nelze připravit. Zkuste to znovu.";
 "Seeking…" = "Posouvání…";
 "Select fewer feed episodes and try again. The server accepts requests smaller than 5 MB." = "Vyberte méně epizod z kanálu a zkuste to znovu. Server přijímá požadavky menší než 5 MB.";
+"Select text to highlight it or add a note, or use the bookmark button to mark a page." = "Vyberte text, který chcete zvýraznit nebo opatřit poznámkou, nebo označte stránku tlačítkem záložky.";
 "Selected" = "Vybráno";
 "Send saved listening now" = "Odeslat uložený poslech nyní";
 "Sending to {0}…" = "Odesílání na: {0}…";
@@ -318,10 +336,12 @@
 "Server totals with top authors and genres." = "Souhrny serveru s nejoblíbenějšími autory a žánry.";
 "Server totals with top authors and narrators." = "Souhrny serveru s nejoblíbenějšími autory a vypravěči.";
 "Server {0}, signed in as {1}" = "Server {0}, přihlášený uživatel {1}";
+"Share" = "Sdílet";
 "Share Image" = "Sdílet obrázek";
 "Share My Year" = "Sdílet můj rok";
 "Share Server Year" = "Sdílet rok serveru";
 "Share Server {0}" = "Sdílet rok {0} serveru";
+"Share all" = "Sdílet vše";
 "Share report" = "Sdílet hlášení";
 "Share year in review" = "Sdílet přehled roku";
 "Share {0}" = "Sdílet rok {0}";
@@ -458,18 +478,22 @@
 "Two pages" = "Dvě stránky";
 "Unable to save the server login in Keychain ({0})." = "Přihlašovací údaje serveru nelze uložit do Klíčenky ({0}).";
 "Unavailable title" = "Nedostupný titul";
+"Underline" = "Podtržení";
 "Unknown author" = "Neznámý autor";
 "Unknown month" = "Neznámý měsíc";
 "Unreadable" = "Nečitelné";
 "Up to {0} of additional space" = "Až {0} dalšího místa";
 "Use cellular data?" = "Použít mobilní data?";
+"Use the bookmark button to mark a page." = "Označte stránku tlačítkem záložky.";
 "Version" = "Verze";
 "While listening" = "Během poslechu";
 "Wi-Fi only" = "Jen Wi-Fi";
 "Word spacing" = "Mezery mezi slovy";
 "Working on your import…" = "Probíhá import…";
+"Yellow" = "Žlutá";
 "Your account is not allowed to do this on the server." = "Váš účet nemá na serveru oprávnění k této akci.";
 "Your books. Your server.\nListen wherever the day takes you." = "Vaše knihy. Váš server.\nPoslouchejte, kamkoli vás den zavede.";
+"Your highlight could not be saved: {0}" = "Zvýraznění se nepodařilo uložit: {0}";
 "Your previous app and its original files stay available." = "Předchozí aplikace a její původní soubory zůstanou dostupné.";
 "Your saved progress will change when this book is marked finished." = "Po označení této knihy jako dokončené se uložený pokrok změní.";
 "Your session expired. Please sign in again." = "Platnost relace vypršela. Přihlaste se prosím znovu.";
@@ -491,6 +515,7 @@
 "hours listening" = "h poslechu";
 "minute" = "minuta";
 "minute listening" = "minuta poslechu";
+"reader::Highlights" = "Zvýraznění";
 "session" = "relace";
 "sessions" = "Relace";
 "supplementary PDF" = "doplňkové PDF";

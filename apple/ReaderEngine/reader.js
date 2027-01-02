@@ -2,12 +2,12 @@
 // every client already understands: a CFI for EPUB and mobi:1:<section>:<block> for MOBI and AZW3.
 import './vendor/foliate/fixed-layout.js';
 import { isCFI } from './vendor/foliate/epubcfi.js';
-import { Overlayer } from './vendor/foliate/overlayer.js';
 import { openEPUB, openMOBI } from './archives.js';
 import { foldQuery, matches } from './search.js';
 import { BookView } from './view.js';
 import { Pages } from './pages.js';
 import { PageCount } from './count.js';
+import { wordsIn } from './marks.js';
 
 const BLOCKS = 'p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,figure,img,table,dt,dd';
 const blocksOf = doc => [...doc.body.querySelectorAll(BLOCKS)].filter(block => !block.querySelector(BLOCKS));
@@ -26,7 +26,7 @@ let pages, fixed, count;
 const MOST_COUNTED = 64 << 20;
 let heavy = false;
 let opened = false, last = null, home = null, pagesSinceJump = 0, known = [];
-let moving = Promise.resolve(), searching = 0, marked = null;
+let moving = Promise.resolve(), searching = 0;
 
 const host = () => document.getElementById('viewer');
 const painted = () => Promise.race([
@@ -34,7 +34,7 @@ const painted = () => Promise.race([
 ]);
 
 export async function openBook(file, options) {
-  opened = false; last = home = marked = null; searching++;
+  opened = false; last = home = null; searching++;
   clear(); book?.destroy?.();
   ({format, style} = options); heavy = format !== 'epub' && file.size > MOST_COUNTED; known = options.counted ?? [];
   book = format === 'epub' ? await openEPUB(file) : await openMOBI(file);
@@ -55,6 +55,7 @@ export async function openBook(file, options) {
   paired = columns() === 2;
   view = new BookView(book);
   await view.open();
+  view.marks = options.marks ?? [];
   const list = await contents();
   mount();
 
@@ -62,7 +63,7 @@ export async function openBook(file, options) {
   let understood = !options.location;
   if (saved) try { await goTo(saved); understood = true; } catch { understood = false; }
   if (!saved || !understood) await goTo({index: book.sections.findIndex(section => section.linear !== 'no'), anchor: 0});
-  report({contents: list, rightToLeft: book.dir === 'rtl', scrolls: !fixed && !vertical, warning: !understood});
+  report({contents: list, rightToLeft: book.dir === 'rtl', scrolls: !fixed && !vertical, highlights: !fixed, order: view.marks.map(mark => mark.id), warning: !understood});
   if (fixed) numberDrawings();
   opened = true;
   measure({save: understood, location: understood ? options.location : null});
@@ -91,7 +92,7 @@ function mount() {
     return;
   }
   pages = new Pages(host(), book.sections, {prepare, fit, plan});
-  pages.addEventListener('leaf', ({detail}) => view.drawMarks(detail));
+  pages.addEventListener('leaf', ({detail}) => view.drawMarks(detail, look));
   pages.addEventListener('moved', ({detail}) => relocated(detail.reason));
   count = new PageCount({
     sections: book.sections, host: document.getElementById('measure'), prepare,
@@ -167,7 +168,7 @@ function layout() {
   if (scrolling || heavy) count.stop();
   else {
     const {font, scale, spacing, stroke, letters, words, justified} = style;
-    count.start(JSON.stringify([shape, font, scale, spacing, stroke, letters, words, justified]), {css: css(), plan, fit, known}).catch(failed);
+    count.start(JSON.stringify([LAYOUT, shape, font, scale, spacing, stroke, letters, words, justified]), {css: css(), plan, fit, known}).catch(failed);
   }
   // Numbers of the earlier layout are wrong in this one.
   if (numbered && !count.pages) { report({pages: {total: 0, sections: [], chapters: []}}); if (opened) measure({}); }
@@ -192,8 +193,9 @@ function numberDrawings() {
 /** The number of the first page on show, counted from one, or nothing while the book is still being counted. */
 const pageNumber = () => fixed ? drawnIndex + 1 : pages && !pages.scrolling && count.pages ? count.before[pages.index] + pages.current.page * plan(pages.current.vertical).count + 1 : 0;
 
-/** Page numbers sit under the pages like they do in print, and turn with them. */
+/** What is printed around the text turns with its page: the numbers under it, like in print, and the ribbon of a bookmark. */
 function drawNumbers() {
+  drawRibbon();
   const row = document.getElementById('numbers'), number = pages?.current ? pageNumber() : 0;
   if (!number) { row.replaceChildren(); return; }
   const {count: beside, left, width} = plan(pages.current.vertical), digits = new Intl.NumberFormat(style.locale, {useGrouping: false});
@@ -206,6 +208,20 @@ function drawNumbers() {
   });
   row.style.direction = book.dir === 'rtl' ? 'rtl' : 'ltr';
   row.replaceChildren(...numbers);
+}
+
+/** The controls stand where the ribbon hangs, and say themselves that the page is marked. */
+let controls = false;
+export function setControls(shown) { controls = shown; drawRibbon(); }
+function drawRibbon() {
+  const ribbon = document.getElementById('ribbon'), shown = !controls && !!pages?.current && !pages.scrolling && bookmarksHere().length > 0;
+  ribbon.hidden = !shown;
+  if (!shown) return;
+  const {left, width, margin} = plan(pages.current.vertical), {insets, ribbon: clear} = style;
+  const side = book.dir === 'rtl'
+    ? Math.max(clear.left, left + Math.max(4, margin - 22))
+    : Math.min(display().width - clear.right - 18, left + width - Math.max(22, margin));
+  Object.assign(ribbon.style, {left: side + 'px', height: Math.max(20, Math.min(54, insets.top - 8)) + 'px'});
 }
 
 /** What a chapter needs each time its columns change. */
@@ -342,7 +358,7 @@ function prepare(doc, index, live) {
   view.speak(doc);
   if (live) view.adopt(doc, index, {link: followLink, external: href => report({link: href})});
   plate(doc);
-  if (!fixed) freeSizes(doc);
+  if (!fixed) { freeSizes(doc); joinBreaks(doc); }
   // Centred and right-aligned passages keep their alignment; only running prose follows the reader's choice.
   for (const block of doc.body.querySelectorAll('p,li,dd,blockquote,div')) {
     const {textAlign, direction} = doc.defaultView.getComputedStyle(block);
@@ -350,6 +366,30 @@ function prepare(doc, index, live) {
     if (['start', 'justify', start, '-webkit-auto'].includes(textAlign)) block.setAttribute('data-reader-prose', '');
   }
   if (live) listen(doc);
+}
+
+/** Changes with what decides where pages end, so that counts a device kept from an earlier version are not trusted. */
+const LAYOUT = 2;
+
+/** Where the break after one block meets the break before the next, WebKit makes both and leaves an empty page between. */
+function joinBreaks(doc) {
+  const {body, defaultView} = doc, forced = /^(always|all|page|column|left|right|recto|verso)$/;
+  const breaks = (element, side) => forced.test(defaultView.getComputedStyle(element)[side]);
+  const beside = (element, step) => {
+    let node = element[step];
+    while (node && !(node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE && node.data.trim())) node = node[step];
+    return node;
+  };
+  for (const block of body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,div,section,article,figure,hr')) {
+    if (!breaks(block, 'breakBefore')) continue;
+    let first = block, twice = false;
+    while (!twice && first !== body && !beside(first, 'previousSibling')) { first = first.parentElement; twice = breaks(first, 'breakBefore'); }
+    if (twice) { block.style.setProperty('break-before', 'auto', 'important'); continue; }
+    if (first === body) continue;
+    for (let last = beside(first, 'previousSibling'); last?.nodeType === Node.ELEMENT_NODE; last = last.lastElementChild && !beside(last.lastElementChild, 'nextSibling') ? last.lastElementChild : null) {
+      if (breaks(last, 'breakAfter')) last.style.setProperty('break-after', 'auto', 'important');
+    }
+  }
 }
 
 /** A page holding one picture and no words, such as a cover, shows it whole in the middle of the page. */
@@ -404,7 +444,7 @@ function relocated(reason) {
   if (!opened) return;
   if (reason === 'page' || reason === 'scroll') {
     if (home && ++pagesSinceJump > RETURN_PAGES) home = null;
-    unmark();
+    find(null);
   }
   measure({save: reason !== 'layout'});
   tidy();
@@ -425,6 +465,7 @@ function measure({save = false, location = null}) {
   last = {key: placeKey(), index, location: location ?? locationOf(index, range), fraction: read, page: pageNumber(), numbering: count?.pages};
   if (save) report({warning: false});
   report({
+    bookmarks: bookmarksHere(),
     place: {
       fraction: read, chapter: chapter?.label?.trim() ?? '', chapterID: chapter?.id ?? -1, left: fixed || pages.scrolling ? -1 : pagesLeft(index, chapter),
       atStart: fixed ? sharesSpread(index, 0) : pages.atStart, atEnd: end, back: home && home.key !== last.key ? home.fraction : -1, backPage: home && home.numbering === count?.pages ? home.page : 0,
@@ -483,7 +524,7 @@ function jump(to) {
     if (!opened) return;
     if (!home || pagesSinceJump > 0) home = last;
     pagesSinceJump = 0;
-    unmark();
+    find(null);
     await to();
     if (fixed) measure({save: true});
     await painted();
@@ -505,25 +546,82 @@ export function goToFraction(fraction) {
   return jump(() => goTo(fraction <= 0 ? {index: readable[0], anchor: 0} : fraction >= 1 ? {index: readable[readable.length - 1], anchor: 1} : view.share(fraction)));
 }
 export function goToResult(cfi) {
-  return jump(async () => {
-    await goTo(view.resolve(cfi));
-    if (fixed) return;
-    marked = cfi;
-    view.mark(cfi, cfi, Overlayer.highlight, {color: style.highlight});
-    view.drawMarks(pages.current);
-  });
+  return jump(async () => { await goTo(view.resolve(cfi)); if (!fixed) find(cfi); });
 }
 export function goBack() {
   const target = home;
   if (!target) return null;
-  return moving = moving.then(async () => { home = null; unmark(); await goTo(resolveLocation(target.location)); if (fixed) measure({save: true}); await painted(); }).catch(failed);
+  return moving = moving.then(async () => { home = null; find(null); await goTo(resolveLocation(target.location)); if (fixed) measure({save: true}); await painted(); }).catch(failed);
 }
-function unmark() {
-  if (!marked) return;
-  const leaf = pages?.open(view.unmark(marked));
-  marked = null;
-  if (leaf) view.drawMarks(leaf);
+function find(place) { redraw(view.find(place)); }
+
+// MARK: Highlights and bookmarks
+
+const look = () => style.marks;
+const redraw = indices => { for (const leaf of pages?.leaves ?? []) if (indices.includes(leaf.index)) view.drawMarks(leaf, look); };
+/** A highlight or a bookmark is a CFI in every format, since it has to name letters. */
+export function setMarks(list) {
+  if (!view) return;
+  const was = view.marks.map(mark => mark.index);
+  view.marks = list;
+  redraw([...was, ...view.marks.map(mark => mark.index)]);
+  drawRibbon();
+  report({order: view.marks.map(mark => mark.id), bookmarks: bookmarksHere()});
 }
+/** The bookmarks on the page, or near the top of the screen in a long scroll. */
+function bookmarksHere() {
+  const index = indexNow();
+  return view.marks.filter(mark => {
+    if (mark.kind !== 'bookmark') return false;
+    if (fixed) return sharesSpread(index, mark.index);
+    if (mark.index !== index) return false;
+    const leaf = pages.current;
+    try {
+      const anchor = mark.anchor(leaf.doc) ?? 0;
+      if (!pages.scrolling) return leaf.pageOf(anchor) === leaf.page;
+      const at = leaf.window.getBoundingClientRect().top + leaf.offsetOf(anchor) - style.insets.top;
+      return at > -30 && at < display().height - style.insets.top - style.insets.bottom;
+    } catch { return false; }
+  }).map(mark => mark.id);
+}
+/** What a list shows of a passage: where it is, and the words themselves. */
+function describe(index, range, text) {
+  const before = sizes.slice(0, index).reduce((sum, size) => sum + size, 0), share = range ? pages.open(index).shareOf(range) : 0;
+  return {place: view.locationOf(index, range), text, chapter: view.entryAt(index, range)?.label?.trim() ?? '', fraction: Math.min(1, (before + share * sizes[index]) / total)};
+}
+const LONGEST_PASSAGE = 4000, LONGEST_SNIPPET = 160;
+/** Ends at a word, unless the text has no spaces, and never inside a letter of two code units. */
+const shorten = (text, most) => text.length > most ? text.slice(0, most).replace(/\s+\S{0,40}$/, '').replace(/[\ud800-\udbff]$/, '') + '\u2026' : text;
+/** The page as a bookmark keeps it. */
+export function page() {
+  if (!opened) return null;
+  if (fixed) return describe(drawnIndex, null, '');
+  const range = pages.visible(), words = wordsIn(range), start = range.cloneRange();
+  start.collapse(true);
+  return describe(pages.index, start, shorten(words?.text.replace(/\n/g, ' ') ?? '', LONGEST_SNIPPET));
+}
+const selectionIn = leaf => { const selection = leaf.doc.getSelection?.(); return selection && !selection.isCollapsed ? selection : null; };
+/** Turns the selected text into a passage to highlight. One that touches earlier highlights takes them in. */
+export function highlight() {
+  const leaf = [...pages?.leaves ?? []].find(selectionIn);
+  if (!leaf) return null;
+  const selection = selectionIn(leaf), words = wordsIn(selection.getRangeAt(0));
+  selection.removeAllRanges();
+  if (!words) return null;
+  const over = leaf.marks?.over(words.range) ?? [], {range} = words;
+  for (const {range: other} of over) {
+    if (range.compareBoundaryPoints(Range.START_TO_START, other) > 0) range.setStart(other.startContainer, other.startOffset);
+    if (range.compareBoundaryPoints(Range.END_TO_END, other) < 0) range.setEnd(other.endContainer, other.endOffset);
+  }
+  return {...describe(leaf.index, range, shorten(wordsIn(range).text, LONGEST_PASSAGE)), over: over.map(mark => mark.id)};
+}
+/** Where a highlight is on the display. */
+export function boxOf(id) { return [...pages?.leaves ?? []].filter(leaf => !leaf.away).map(leaf => leaf.marks?.shown(id)).find(Boolean) ?? null; }
+/** The book can have changed since, so a passage that is gone leads to where it was. */
+export function goToMark(place, fraction) {
+  return jump(async () => { try { await goTo(view.resolve(place)); } catch { await goTo(view.share(fraction)); } });
+}
+const markAt = (doc, {x, y}) => [...pages?.leaves ?? []].find(leaf => leaf.doc === doc)?.marks?.at(x, y);
 
 // MARK: Turning
 
@@ -570,7 +668,7 @@ function listen(doc) {
   const passes = event => selecting || selected() || !!event.target.closest?.('a[href]');
   doc.addEventListener('touchstart', event => {
     selecting = selected(); swiped = turned = false;
-    start = event.touches.length === 1 ? {x: event.touches[0].screenX, y: event.touches[0].screenY, time: event.timeStamp, at: across(event.touches[0], doc)} : null;
+    start = event.touches.length === 1 ? {x: event.touches[0].screenX, y: event.touches[0].screenY, time: event.timeStamp, at: across(event.touches[0], doc), mark: markAt(doc, {x: event.touches[0].clientX, y: event.touches[0].clientY})} : null;
   }, {passive: true});
   doc.addEventListener('touchend', event => {
     const touch = event.changedTouches[0];
@@ -579,7 +677,7 @@ function listen(doc) {
     // The second of two quick taps never becomes a click, so a margin turns the page as the finger leaves it.
     // Where it began counts, since a turn still on its way moves the page under the finger.
     const {at} = start;
-    if (swiped || at >= 0.25 && at <= 0.75 || event.touches.length || event.timeStamp - start.time > 500 || pages?.scrolling || passes(event)) return;
+    if (swiped || at >= 0.25 && at <= 0.75 || event.touches.length || event.timeStamp - start.time > 500 || pages?.scrolling || start.mark || passes(event)) return;
     event.preventDefault();
     turned = true;
     report({tapped: at < 0.25 ? 'left' : 'right'});
@@ -587,7 +685,8 @@ function listen(doc) {
   doc.addEventListener('selectionchange', () => report({selecting: selected()}));
   doc.addEventListener('click', event => {
     if (swiped || turned || passes(event)) return;
-    const at = across(event, doc);
+    const at = across(event, doc), mark = markAt(doc, {x: event.clientX, y: event.clientY});
+    if (mark) { report({mark: {id: mark.id, box: boxOf(mark.id)}}); return; }
     if (at < 0.25) report({tapped: 'left'});
     else if (at > 0.75) report({tapped: 'right'});
     else if (!showPicture(event.target)) report({tapped: 'middle'});

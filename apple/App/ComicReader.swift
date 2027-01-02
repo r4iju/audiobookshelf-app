@@ -2,6 +2,7 @@ import SwiftUI
 import WebKit
 import UIKit
 import ImageIO
+import Combine
 
 @MainActor private final class ComicReading: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     @Published private(set) var names: [String] = []
@@ -14,6 +15,8 @@ import ImageIO
     @Published private(set) var back: Int?
     @Published var controls = true
     let source: ReadingSource
+    let marks: ReaderMarks
+    private var changes: AnyCancellable?
     let hardware = ReaderHardware()
     private let api: APIClient
     private let store: ReadingStore
@@ -33,13 +36,20 @@ import ImageIO
     var show: ((Int, Bool) -> Void)?
     /// How many pages are side by side.
     var span = 1
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) { self.source = source; self.api = api; self.store = store; images.countLimit = 8 }
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
+        self.source = source; self.api = api; self.store = store
+        marks = ReaderMarks(source: source, api: api, store: annotations)
+        super.init()
+        images.countLimit = 8
+        changes = marks.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+    }
 
     var ready: Bool { !names.isEmpty && error == nil }
     func open() {
         guard task == nil, names.isEmpty else { return }
         let id = UUID(); generation = id
         error = nil
+        marks.open()
         if !shellReady { web.load(URLRequest(url: ReaderFiles.page)) }
         task = Task {
             defer { if generation == id { task = nil } }
@@ -76,7 +86,7 @@ import ImageIO
         if let failure { throw failure }
     }
     func close() {
-        hardware.detach(); show = nil
+        hardware.detach(); marks.close(); show = nil
         generation = UUID(); task?.cancel(); stopLoading()
         shell?.resume(); shell = nil
         web.configuration.userContentController.removeScriptMessageHandler(forName: "reader")
@@ -178,6 +188,17 @@ import ImageIO
     private func save(_ shown: Int) {
         do { try source.save(String(numbers[shown]), fraction: atEnd ? 1 : Double(shown) / Double(names.count), api: api, store: store); savingError = nil }
         catch { savingError = NativeStrings.current("Reading could not be saved: {0}", error.localizedDescription) }
+    }
+
+    // MARK: Bookmarks
+
+    /// The page a bookmark is on. It counts all pages, since saved places give pages of different picture formats the same number.
+    func index(of mark: BookAnnotation) -> Int? { Int(mark.location).flatMap { names.indices.contains($0 - 1) ? $0 - 1 : nil } }
+    var bookmarks: [String] { marks.all.filter { index(of: $0).map { (lead..<next).contains($0) } ?? false }.map(\.id) }
+    func bookmark() {
+        let here = bookmarks
+        guard here.isEmpty else { marks.remove(bookmarks: here); return }
+        if names.indices.contains(lead) { marks.bookmark(.init(location: String(lead + 1), text: "", chapter: "", fraction: Double(lead) / Double(max(names.count, 1)))) }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -372,16 +393,16 @@ private struct ComicArchiveCanvas: UIViewRepresentable {
 }
 
 struct ComicReader: View {
-    private enum Panel: String, Identifiable { case contents, settings; var id: String { rawValue } }
+    private enum Panel: String, Identifiable { case contents, marks, settings; var id: String { rawValue } }
     @Environment(\.nativeStrings) private var l10n
     @Environment(\.shelfAppearance) private var appearance
     @StateObject private var reading: ComicReading
     @ObservedObject private var preferences = ReaderPreferenceStore.shared
     @State private var panel: Panel?
     private let store: ReadingStore
-    init(source: ReadingSource, api: APIClient, store: ReadingStore) {
+    init(source: ReadingSource, api: APIClient, store: ReadingStore, annotations: AnnotationStore) {
         self.store = store
-        _reading = StateObject(wrappedValue: ComicReading(source: source, api: api, store: store))
+        _reading = StateObject(wrappedValue: ComicReading(source: source, api: api, store: store, annotations: annotations))
     }
     private var count: Int { reading.names.count }
     private var place: ReaderPlace {
@@ -394,10 +415,12 @@ struct ComicReader: View {
         ReaderStage(
             store: store, title: reading.source.title, palette: preferences.value.palette(appearance), controls: $reading.controls, ready: reading.ready,
             opening: l10n("Opening {0}…", reading.source.ebook.format.uppercased()), error: reading.error, retry: reading.open,
-            place: place, warning: reading.locationWarning, savingError: reading.savingError,
+            place: place, warning: reading.locationWarning, savingError: reading.savingError ?? reading.marks.error,
             turn: reading.turn, seek: { reading.jump(to: page(at: $0)) }, preview: { ReaderSpot(title: "", detail: l10n("Page {0} of {1}", page(at: $0) + 1, count)) }, goBack: reading.goBack,
+            bookmarked: !reading.bookmarks.isEmpty, bookmark: reading.bookmark,
             tools: [
                 .init(title: l10n("Contents"), symbol: "list.bullet") { panel = .contents },
+                .init(title: l10n("Bookmarks"), symbol: "list.star", detail: reading.marks.all.isEmpty ? "" : String(reading.marks.all.count)) { panel = .marks },
                 .init(title: l10n("Reading settings"), symbol: "slider.horizontal.3") { panel = .settings },
             ]
         ) { frame in
@@ -411,6 +434,7 @@ struct ComicReader: View {
                 case .contents:
                     ReaderContentsSheet(chapters: [], current: nil, details: reading.details,
                                         pages: PageThumbnails(count: count, page: reading.page, name: { (reading.names[$0] as NSString).lastPathComponent }, picture: reading.thumbnail) { reading.jump(to: $0) }) { _ in }
+                case .marks: ReaderMarksSheet(marks: reading.marks, highlights: false, place: { mark in reading.index(of: mark).map { l10n("Page {0} of {1}", $0 + 1, count) } ?? "" }) { if let index = reading.index(of: $0) { reading.jump(to: index) } }
                 case .settings: ReaderSettingsSheet(title: l10n("Reading settings"), content: .comic) { EmptyView() }
                 }
             }

@@ -95,6 +95,7 @@ targets:
       - path: Adoption
         excludes: ["*.md"]
       - App/NativeDownloads.swift
+      - App/AnnotationStore.swift
       - App/ReadingStore.swift
       - App/CatalogStore.swift
       - App/LibraryKind.swift
