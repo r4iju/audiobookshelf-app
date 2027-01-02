@@ -69,8 +69,8 @@ enum PageMotion: String, CaseIterable, Identifiable {
         /// The height at which the edge is held, and how far that point has been lifted since.
         var grab = 0.0
         var rise = 0.0
-        /// Nobody holds the edge of one turned by a tap, so its corner may lead further and lift off.
-        var tapped = false
+        /// How freely its corner leads and lifts off: 1 as long as nobody holds the edge, as after a tap.
+        var loose = 0.0
         /// A page taken by its middle comes to the finger first: how far it has to go, and the share of that still left.
         var behind = (amount: 0.0, rise: 0.0)
         /// Where the finger went down on it, which undoes the turn when it comes back there. Nil for a leaf caught in the air.
@@ -143,7 +143,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
             next.stuck = ends
             next.leaf.old = letFall(before: forward) ?? (finish() ?? staying)?.leaf.old ?? flip.picture(of: web)
             next.leaf.grab = finger.map { Double($0.y) } ?? Double(bounds.height) * 0.9
-            if let finger { next.leaf.taken = down.x; next.leaf.behind.amount = -reach(finger, of: next); next.leaf.catching.value = 1 } else { next.leaf.tapped = true }
+            if let finger { next.leaf.taken = down.x; next.leaf.behind.amount = -reach(finger, of: next); next.leaf.catching.value = 1 } else { next.leaf.loose = 1 }
             turn = next
             present()
             if finger == nil { release(1, velocity: 1.8) } else { run() }
@@ -349,8 +349,9 @@ enum PageMotion: String, CaseIterable, Identifiable {
         let sheet = sheet(turn), leaf = turn.leaf, width = sheet.width, height = sheet.size.y
         let over = returns(turn) ? 1 - turn.amount : turn.amount, lead = height > 0 ? min(1, max(-1, leaf.grab / height * 2 - 1)) : 0
         // The lead would lift the edge away from the finger, so the finger holds it that much nearer to the corner.
-        let sway = lead * (leaf.tapped ? 0.42 : 0.14) * 4 * over * (1 - over) * width, grab = min(height, max(0, leaf.grab + sway))
-        let curl = PageCurl(width: width, height: height, grab: grab, to: SIMD2(width * (1 - 2 * over), (leaf.tapped ? grab - sway : leaf.grab) - leaf.rise)), known = Float(leaf.known)
+        let sway = lead * (0.14 + 0.28 * leaf.loose) * 4 * over * (1 - over) * width, grab = min(height, max(0, leaf.grab + sway))
+        let edge = leaf.grab + (grab - sway - leaf.grab) * leaf.loose - leaf.rise
+        let curl = PageCurl(width: width, height: height, grab: grab, to: SIMD2(width * (1 - 2 * over), edge)), known = Float(leaf.known)
         return returns(turn) ? .init(face: leaf.new, beneath: leaf.old, faceKnown: known, curl: curl) : .init(face: leaf.old, beneath: leaf.new, beneathKnown: known, curl: curl)
     }
     /// How far over a leaf is when the finger there holds its edge. A page that comes back is held by its bend, which
@@ -365,6 +366,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
         let behind = turn.leaf.behind, share = turn.leaf.catching.value
         turn.amount = min(1, max(0, reach(finger, of: turn) + behind.amount * share))
         turn.leaf.rise = turn.leaf.grab - Double(finger.y) + behind.rise * share
+        turn.leaf.loose = min(turn.leaf.loose, share)
     }
     /// A leaf in the air that is on its way to the other side.
     private func reverses(_ turn: Turn, _ forward: Bool) -> Bool {
@@ -396,6 +398,8 @@ enum PageMotion: String, CaseIterable, Identifiable {
     private var way: CGVector { let place = pan.location(in: self); return CGVector(dx: place.x - down.x, dy: place.y - down.y) }
     /// When the finger last moved. The recognizer remembers the speed of one that has come to rest since.
     private var moved = 0.0
+    /// Which way a swipe goes that began before the page of a jump was there. It turns the page once it is complete.
+    private var early: Bool?
     /// A finger that has moved the page is no tap, even back where it started: by then another page lies under it.
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         !(other is UILongPressGestureRecognizer || other is UITapGestureRecognizer)
@@ -408,7 +412,7 @@ enum PageMotion: String, CaseIterable, Identifiable {
             moved = CACurrentMediaTime()
             let forward = (way.dx < 0) != look.rightToLeft
             book.handled()
-            if jumping != nil { turn(forward); return }
+            if jumping != nil { early = forward; return }
             if grasp(place, forward: forward) { return }
             begin(forward, finger: place)
             if turn?.motion == .fade { turn?.finger = nil }
@@ -425,6 +429,11 @@ enum PageMotion: String, CaseIterable, Identifiable {
             turn = current
             present()
         case .ended, .cancelled, .failed:
+            if let forward = early {
+                early = nil
+                if gesture.state == .ended, abs(way.dx) > 20, ((way.dx < 0) != look.rightToLeft) == forward { turn(forward) }
+                return
+            }
             guard let current = turn, current.finger != nil else { return }
             if current.stuck { turn?.finger = nil; stop(); return }
             let toward: CGFloat = current.forward == look.rightToLeft ? 1 : -1, speed = CACurrentMediaTime() - moved > 0.1 ? 0 : Double(toward * gesture.velocity(in: self).x), width = Double(max(bounds.width, 1))
