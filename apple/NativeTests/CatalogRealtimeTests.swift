@@ -32,6 +32,7 @@ final class CatalogServer: URLProtocol {
     static func listen(_ user: String, to id: String) { locked { listening[user, default: []].append(id) } }
     /// Fails every request whose path and query contain `key`.
     static func fail(_ key: String) { locked { failing.append(key) } }
+    static func recover() { locked { failing = [] } }
     /// Holds the next request whose path and query contain `key`.
     static func hold(_ key: String) { locked { holding.append(key) } }
     static func isHeld(_ key: String) -> Bool { locked { held[key] != nil } }
@@ -160,6 +161,18 @@ final class CatalogServer: URLProtocol {
         XCTAssertTrue(home.ready)
         XCTAssertEqual(home.continuing.map(\.item.id), [], "The older answer must not bring back a finished book")
         try await until { home.continuing.map(\.item.id) == ["book-5"] }
+    }
+
+    func testTheNextPageStillLoadsAfterAFailedReconnection() async throws {
+        CatalogServer.fail("api/me")
+        let before = CatalogServer.requests.count
+        store.receive(event(.authenticated))
+        try await until { CatalogServer.requests.count > before }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        CatalogServer.recover()
+        await store.loadMore()
+        XCTAssertEqual(content?.items.count, 120)
+        XCTAssertEqual(content?.loadingMore, false)
     }
 
     func testARemovalBetweenTwoPagesOfAReloadHidesNoOtherTitle() async throws {

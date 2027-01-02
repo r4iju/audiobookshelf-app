@@ -53,7 +53,7 @@ enum CatalogSort: String, CaseIterable {
         var finished: [LibraryItem] = []
         /// The first titles of the library, for a server that does not say what is new.
         var titles: [LibraryItem] = []
-        var isEmpty: Bool { continuing.isEmpty && reading.isEmpty && recent.isEmpty && titles.isEmpty }
+        var isEmpty: Bool { continuing.isEmpty && reading.isEmpty && recent.isEmpty && titles.isEmpty && finished.isEmpty }
     }
     @Published private(set) var state: State = .loading
     @Published private(set) var shelves: Shelves?
@@ -178,8 +178,8 @@ enum CatalogSort: String, CaseIterable {
     }
 
     func loadMore() async {
-        if outdated { await refreshIfOutdated(); return }
-        guard owned, case .content(var catalog) = state, !catalog.loadingMore, catalog.hasMore else { return }
+        if outdated { await refreshIfOutdated() }
+        guard owned, !outdated, case .content(var catalog) = state, !catalog.loadingMore, catalog.hasMore else { return }
         let request = generation
         catalog.loadingMore = true
         catalog.pageError = nil
@@ -291,7 +291,7 @@ enum CatalogSort: String, CaseIterable {
             var first: ItemsResponse?
             if next.recent.isEmpty || LibraryKinds.shared.unknown(library) {
                 do { first = try await api.items(libraryID: library.id, page: 0) }
-                catch { if next.isEmpty && next.finished.isEmpty { throw error } }
+                catch { if next.isEmpty { throw error } }
             }
             guard read > shelvesRead, owned else { return }
             if let first {
